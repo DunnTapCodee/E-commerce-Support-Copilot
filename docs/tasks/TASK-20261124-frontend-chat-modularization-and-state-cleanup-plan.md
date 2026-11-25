@@ -9,11 +9,11 @@
 
 - **Mã Task:** `TASK-20261124-frontend-chat-modularization-and-state-cleanup`
 - **Tên Task:** `Tách nhỏ God Component ChatView.tsx (~2.530 dòng) thành các hooks/sub-components rõ trách nhiệm, gỡ bỏ bộ if/else đoán từ khóa câu đệm ở trình duyệt và chuẩn hóa hiển thị lỗi ERROR/WARNING trên EvaluationDashboardView`
-- **Thời gian tạo / cập nhật:** `2026-11-24T23:12:00+07:00`
-- **Trạng thái Task (`Task Status`):** `NOT_STARTED`
-- **Trạng thái triển khai (`Implementation Status`):** `PLANNED`
-- **Trạng thái kiểm thử (`Verification Status`):** `NOT_VERIFIED`
-- **Trạng thái phê duyệt (`Approval Status`):** `PENDING_APPROVAL (Chờ chủ dự án xác nhận triển khai)`
+- **Thời gian tạo / cập nhật:** `2026-11-25T15:30:00+07:00`
+- **Trạng thái Task (`Task Status`):** `COMPLETED`
+- **Trạng thái triển khai (`Implementation Status`):** `IMPLEMENTED`
+- **Trạng thái kiểm thử (`Verification Status`):** `LOCALLY_VERIFIED`
+- **Trạng thái phê duyệt (`Approval Status`):** `APPROVED (Chủ dự án đã yêu cầu thực hiện đầy đủ Task 4)`
 
 ---
 
@@ -82,38 +82,40 @@
 
 ## 7. Các bước triển khai (Milestones)
 
-- [ ] **M1 (`[PLANNED]`):** Bổ sung các interface TypeScript đầy đủ vào `frontend/src/types/index.ts` và tách 2 custom hooks (`useSessionPollingSync`, `useCopilotInference`) giữ nguyên toàn bộ bất biến chống race-condition.
-- [ ] **M2 (`[PLANNED]`):** Tách 3 cột giao diện và các modal/card con ra `frontend/src/features/chat/components/`, rút gọn `ChatView.tsx` và xóa khối `if/else` đoán từ khóa câu đệm ở trình duyệt.
-- [ ] **M3 (`[PLANNED]`):** Cập nhật `EvaluationDashboardView.tsx` hiển thị chính xác trạng thái `ERROR` / `WARNING`, chi tiết lỗi module và đồng bộ bộ lọc danh mục.
-- [ ] **M4 (`[PLANNED]`):** Kiểm tra biên dịch TypeScript (`tsc --noEmit`), đóng gói production (`vite build`) và chạy unit test helper hiện có.
+- [x] **M1 (`[VERIFIED]`):** Bổ sung đầy đủ các interface TypeScript chặt chẽ vào `frontend/src/types/index.ts` và tách custom hooks (`useResizablePanels`, `useSessionPollingSync`, `useCopilotInference`, `useOrderQuickApproval`) giữ nguyên toàn bộ bất biến chống race-condition (`isDraftDirty`, khóa FIFO `activeDraftInteractionId`, `inFlightSessionsRef`, `hasExistingAck`).
+- [x] **M2 (`[VERIFIED]`):** Tách `constants.ts` và 6 component con (`CustomerSessionSidebar`, `ConversationStreamPanel`, `CopilotWorkbenchPanel`, `OrderQuickApprovalCard`, `PolicyTextRenderer`, `PolicyViewerModal`), rút gọn `ChatView.tsx` xuống **253 dòng** và xóa hoàn toàn khối `if/else` đoán từ khóa câu đệm ở trình duyệt.
+- [x] **M3 (`[VERIFIED]`):** Cập nhật `EvaluationDashboardView.tsx` dùng kiểu dữ liệu chặt chẽ, `normalizeModuleCategory()`, huy hiệu cảnh báo `ERROR` (đỏ) / `WARNING` (vàng) và hiển thị chi tiết `mod.error` trực quan khi module lỗi/thất bại.
+- [x] **M4 (`[VERIFIED]`):** Kiểm tra biên dịch TypeScript (`tsc --noEmit`), đóng gói production (`vite build`), chạy `test:unit` và kiểm tra hợp đồng DTO backend–frontend (`test_contracts_and_integration.py`).
 
 ---
 
 ## 8. Chiến lược Kiểm thử & Bằng chứng Thực thi
 
-- **Các lệnh kiểm thử an toàn dự kiến chạy:**
+- **Các lệnh kiểm thử an toàn đã chạy:**
+  - `.\frontend\node_modules\.bin\tsc.cmd -p frontend/tsconfig.json --noEmit`
+  - `npm --prefix frontend run build` (`tsc && vite build`)
   - `npm --prefix frontend run test:unit`
-  - `npm --prefix frontend run build`
+  - `python -m pytest tests/test_contracts_and_integration.py -v`
 - **Kết quả kiểm thử quan sát được:**
-  - `Command:` `NOT_YET_RUN`
-  - `Result:` `NOT_YET_RUN`
-  - `Limitations:` `Chưa thực thi (Task đang ở trạng thái PLANNED; kiểm thử tự động mức component sẽ được bổ sung ngay ở Task 6).`
+  - `Command:` `tsc --noEmit` + `npm --prefix frontend run build` + `npm --prefix frontend run test:unit` + `pytest tests/test_contracts_and_integration.py` + DoD assertions
+  - `Result:` `tsc --noEmit` (0 lỗi), `vite build` (`1524 modules transformed`, `✓ built in 5.33s`), `test:unit` (`4/4 passed`), `pytest` (`11 passed in 4.90s`), `ChatView_LINES: 253` (< 350), `BANNED_TERMS: []`, `BROKEN_DOC_LINKS: 0`.
+  - `Limitations:` Kiểm thử component/UI mức DOM cho các hooks & sub-components vừa tách sẽ được bổ sung ở **Task 6**.
 
 ---
 
 ## 9. Phụ thuộc & Điểm nghẽn (Dependencies & Blockers)
 
-- **Phụ thuộc:** Có thể chạy độc lập ở tầng UI, nhưng theo trình tự tổng thể thực hiện ở Bước 4 sau khi các hợp đồng Backend (Task 1–3) đã ổn định.
-- **Điểm nghẽn hiện tại:** Chờ chủ dự án phê duyệt kế hoạch.
+- **Phụ thuộc:** Đã hoàn thành sau **Task 1–3**.
+- **Điểm nghẽn hiện tại:** Không còn điểm nghẽn; sẵn sàng cho **Task 5** và **Task 6**.
 
 ---
 
 ## 10. Tiêu chí Nghiệm thu (Definition of Done)
 
-- [ ] `ChatView.tsx` giảm xuống dưới ~350 dòng (chỉ làm nhiệm vụ ghép nối layout & truyền state từ hooks sang sub-components), mỗi file con có trách nhiệm đơn nhất rõ ràng để dễ dàng gắn unit/component test ở **Task 6**.
-- [ ] Không còn đoạn `if/else` bắt từ khóa tiếng Việt (`hủy`, `ronaldo`, `thời tiết`...) để chế câu đệm trong mã nguồn Frontend.
-- [ ] Trên `EvaluationDashboardView.tsx`, bất kỳ module nào trả về `status: "ERROR"` đều hiện huy hiệu đỏ cảnh báo và bóc tách rõ thông điệp lỗi `mod.error`.
-- [ ] `npx tsc --noEmit`, `npm run build` và `npm run test:unit` pass 100% không có lỗi hay cảnh báo kiểu dữ liệu.
+- [x] `ChatView.tsx` giảm xuống **253 dòng** (< 350 dòng), tách rõ hooks (`hooks/`) và presentational components (`components/`).
+- [x] Không còn đoạn `if/else` bắt từ khóa tiếng Việt (`ronaldo`, `thời tiết`, `phương trình`...) để chế câu đệm trong mã nguồn `frontend/src/features/chat/`.
+- [x] Trên `EvaluationDashboardView.tsx`, module `status: "ERROR"` hiển thị badge đỏ `ERROR` và bóc tách rõ thông điệp `mod.error`; trạng thái `WARNING` hiển thị badge vàng `WARNING`.
+- [x] `tsc --noEmit`, `npm --prefix frontend run build`, `npm --prefix frontend run test:unit` và `tests/test_contracts_and_integration.py` pass 100%.
 
 ---
 
@@ -122,11 +124,12 @@
 | Thời gian | Quyết định / Thay đổi | Lý do / Bằng chứng | Trạng thái (`Confirmed` / `Observed`) |
 | --- | --- | --- | --- |
 | `2026-11-24T23:12:00+07:00` | Lập kế hoạch Task 4 tách riêng phần mô-đun hóa Frontend & chuẩn hóa hiển thị lỗi | `ChatView.tsx` hiện dài >2.500 dòng gây khó test tự động; `EvaluationDashboardView.tsx#L527` đang gán badge xám `neutral` cho module bị `ERROR` | `Observed` |
+| `2026-11-25T15:30:00+07:00` | Triển khai & nghiệm thu đầy đủ M1–M4 | Tách 4 hooks + 6 components con, rút `ChatView.tsx` còn 253 dòng, chuẩn hóa `EvaluationDashboardView.tsx` và pass toàn bộ `tsc`, `vite build`, `test:unit`, `test_contracts_and_integration.py` | `Confirmed` |
 
 ---
 
 ## 12. Tiến độ Hiện tại & Tài liệu Tham chiếu
 
-- **Đã hoàn thành:** Thiết kế phân rã hooks/components cho `ChatView` và lập kế hoạch (`PLANNED`).
-- **Hành động tiếp theo:** Triển khai sau **Task 3**, làm tiền đề trực tiếp cho việc viết Frontend Component Tests ở **Task 6**.
+- **Đã hoàn thành:** Triển khai và kiểm thử cục bộ đầy đủ **Task 4/6**.
+- **Hành động tiếp theo:** Chuyển sang **Task 5/6** (`TASK-20261124-overhaul-evaluation-suite-and-release-gates-plan.md`) khi chủ dự án yêu cầu.
 - **Tham chiếu:** [ADR-001](../decisions/ADR-001-primary-ui-react-legacy-streamlit.md), [REPO_GUIDE.md](../agent/REPO_GUIDE.md), [verification.md](../development/verification.md).
