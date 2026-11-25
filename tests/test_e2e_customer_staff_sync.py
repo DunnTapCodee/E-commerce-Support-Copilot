@@ -180,6 +180,52 @@ class TestE2ECustomerStaffSynchronization(unittest.TestCase):
         # interaction_id remains stable
         self.assertEqual(d2["pendingDrafts"][0]["interactionId"], "int_call_1")
 
+    def test_memory_excludes_acknowledgements_and_refreshes_summary_on_staff_reply(self):
+        """Task 3 Regression: state.turns skips buffer acknowledgements while persist_chat_message updates summary."""
+        import asyncio
+        from unittest.mock import patch
+        import services.conversation_service.src.main as conv_main
+
+        sess = "sess_memory_ssot"
+        self.store.get_or_create(sess, "CUST-1001")
+        self.store.add_turn_record(sess, role="customer", content="Đơn ORD-1001 khi nào giao?")
+        self.store.add_turn_record(
+            sess,
+            role="acknowledgement",
+            content="Dạ anh/chị đợi em một xíu em kiểm tra ngay ạ!",
+            is_acknowledgement=True,
+        )
+
+        # Details endpoint still retains acknowledgement for customer UI chat log
+        details = self.store.get_full_session_details(sess)
+        self.assertEqual([m["role"] for m in details["messages"]], ["customer", "acknowledgement"])
+
+        # Dialogue memory state.turns excludes buffer acknowledgement
+        loaded_before = self.store.get_or_create(sess, "CUST-1001")
+        self.assertEqual(len(loaded_before.turns), 1)
+        self.assertEqual(loaded_before.turns[0].customer_query, "Đơn ORD-1001 khi nào giao?")
+        self.assertEqual(loaded_before.turns[0].agent_response, "")
+
+        # When staff sends the real response via /api/v1/conversation/message, state.turns + context_summary refresh
+        real_reply = "Dạ đơn ORD-1001 đang giao qua GHN và dự kiến tới trong hôm nay [POL-SHIP-001] ạ."
+        with patch.object(conv_main, "state_store", self.store):
+            res = asyncio.run(
+                conv_main.persist_chat_message(
+                    {
+                        "session_id": sess,
+                        "customer_id": "CUST-1001",
+                        "role": "agent",
+                        "content": real_reply,
+                        "is_acknowledgement": False,
+                    }
+                )
+            )
+        self.assertEqual(res["status"], "saved")
+        loaded_after = self.store.get_or_create(sess, "CUST-1001")
+        self.assertEqual([t.agent_response for t in loaded_after.turns if t.agent_response], [real_reply])
+        self.assertIsNotNone(loaded_after.context_summary)
+        self.assertIn("CUST-1001", loaded_after.context_summary)
+
 
 if __name__ == "__main__":
     unittest.main()

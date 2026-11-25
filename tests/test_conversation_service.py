@@ -530,6 +530,176 @@ class TestAcknowledgementAndDraftEngines(unittest.TestCase):
             for marker in banned_markers:
                 self.assertNotIn(marker, src, f"Offline fallback constant '{marker}' leaked back into {mod.__name__}")
 
+    def test_turn_finalizer_grounding_components_and_main_hygiene(self):
+        """Task 3 Regression: Unified turn finalizer covers computed_summary, live OPENAI_MODEL, and zero scripts imports."""
+        import inspect
+        from unittest.mock import patch
+        import services.conversation_service.src.main as conv_main
+        from services.conversation_service.src.policies.turn_finalizer import (
+            SAFE_ESCALATION_DRAFT,
+            build_components_used,
+            build_grounding_order_data,
+            finalize_draft_with_safety,
+        )
+
+        main_src = inspect.getsource(conv_main)
+        self.assertNotIn("scripts.", main_src)
+        self.assertNotIn("AUTO_LLM", main_src)
+        self.assertNotIn("gpt-oss", main_src.lower())
+        self.assertIn('human_action="DRAFT_GENERATED"', main_src)
+
+        multi_ctx = {
+            "candidates": [{"order_id": "ORD-1001", "total_amount": 350000, "order_status": "Processing"}],
+            "computed_summary": {"total_orders": 1, "paid_order_count": 1, "total_paid_amount": 350000},
+        }
+        grounded = build_grounding_order_data(order_data=None, multi_order_context=multi_ctx)
+        self.assertIsNotNone(grounded)
+        self.assertIn("candidates", grounded)
+        self.assertEqual(grounded["computed_summary"]["total_paid_amount"], 350000)
+
+        guard_ok = GuardrailResult(allow_llm=True, action_type="PROCEED_TO_LLM", reason="Safe")
+        cite = [
+            RetrievedDocument(
+                doc_id="POL-ORD-001",
+                title="Quy định đơn hàng",
+                content="Khách hàng thanh toán đúng số tiền trên đơn.",
+                is_active=True,
+            )
+        ]
+        safe_draft, final_guard, final_mode = finalize_draft_with_safety(
+            customer_query="Tổng tiền đã thanh toán của tôi?",
+            raw_draft="Dạ tổng tiền mình đã thanh toán là 999,999,000đ và được hoàn 888,000đ ngay ạ.",
+            guard=guard_ok,
+            order_data=None,
+            multi_order_context=multi_ctx,
+            citations=cite,
+            fallback_draft="Fallback",
+            faithfulness_threshold=0.70,
+            gen_mode="proceed_to_llm",
+        )
+        self.assertFalse(final_guard.allow_llm)
+        self.assertEqual(final_mode, "blocked_safety_envelope")
+        self.assertEqual(safe_draft, SAFE_ESCALATION_DRAFT)
+
+        prep_stub = {
+            "intent_model_label": "LLM Intent Classifier (deepseek-v4.1-flash)",
+            "rewriter_label": "LLM Query Rewriter (llm_query_rewriter)",
+            "rag_label": "BM25 + Semantic Vector Retrieval (1 tài liệu)",
+            "gen_mode": "proceed_to_llm",
+        }
+        with patch.dict(os.environ, {"OPENAI_MODEL": "custom-test-model-v2"}, clear=False):
+            comps = build_components_used(prep_stub, guard_ok, "fallback-model", gen_mode="proceed_to_llm")
+        self.assertEqual(comps["draft_engine"], "LLM Draft Engine (custom-test-model-v2)")
+        self.assertNotIn("gpt-oss", comps["draft_engine"].lower())
+
+    def test_chat_and_chat_stream_runtime_parity_and_draft_persistence(self):
+        """Task 3 Regression: /chat and /chat_stream share safety blocking on ungrounded portfolio sums & persist real draft."""
+        import json
+        from unittest.mock import AsyncMock, patch
+        from fastapi.testclient import TestClient
+        from contracts.schemas import QueryRequest
+        import services.conversation_service.src.main as conv_main
+        from services.conversation_service.src.dialogue_state.sqlite_state_store import PersistentStateStore
+        from services.conversation_service.src.policies.turn_finalizer import SAFE_ESCALATION_DRAFT
+
+        multi_ctx = {
+            "candidates": [{"order_id": "ORD-1001", "total_amount": 350000, "order_status": "Delivered"}],
+            "computed_summary": {"total_orders": 1, "paid_order_count": 1, "total_paid_amount": 350000},
+        }
+        fake_intent = IntentPredictionResponse(
+            intent="track_order",
+            confidence=0.93,
+            is_in_scope=True,
+            model_name="vantoanbk57/deepseek-v4.1-flash",
+            all_probabilities={"track_order": 0.93},
+        )
+        fake_prep = {
+            "input_type": "new_question",
+            "new_facts": {},
+            "input_conf": 0.95,
+            "ml_intent_resp": fake_intent,
+            "effective_intent": "track_order",
+            "effective_conf": 0.93,
+            "final_intent_resp": fake_intent,
+            "rewritten_query": "Tổng tiền đơn hàng của tôi?",
+            "rewrite_method": "llm_query_rewriter",
+            "effective_query_for_rag": "Tổng tiền đơn hàng của tôi?",
+            "citations": [
+                RetrievedDocument(
+                    doc_id="POL-ORD-001",
+                    title="Kiểm tra đơn",
+                    content="Khách hàng thanh toán đúng giá trị đơn hàng.",
+                    is_active=True,
+                )
+            ],
+            "has_expired_policy": False,
+            "guard": GuardrailResult(allow_llm=True, action_type="PROCEED_TO_LLM", reason="Safe"),
+            "draft_fallback": "Fallback",
+            "suggested_macro": None,
+            "agent_guidance": "Kiểm tra kỹ thông tin.",
+            "gen_mode": "proceed_to_llm",
+            "customer_ack": "Dạ anh/chị đợi em một xíu nhé ạ.",
+            "intent_model_label": "LLM Intent Classifier (vantoanbk57/deepseek-v4.1-flash)",
+            "rewriter_label": "LLM Query Rewriter (llm_query_rewriter)",
+            "rag_label": "BM25 + Semantic Vector Retrieval (1 tài liệu)",
+        }
+
+        async def _fake_stream(**kwargs):
+            yield "Dạ tổng tiền mình đã thanh toán là 999,999,000đ và hoàn 888,000đ ngay ạ."
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
+            tmp_store = PersistentStateStore(Path(tmpdir) / "parity.sqlite3")
+            memory_calls = []
+
+            async def _fake_memory(**kwargs):
+                memory_calls.append(kwargs)
+
+            with (
+                patch.object(conv_main, "state_store", tmp_store),
+                patch.object(conv_main, "_resolve_scoped_order_and_guard", new=AsyncMock(return_value=(None, None, multi_ctx))),
+                patch.object(conv_main, "execute_dialogue_preprocessing", new=AsyncMock(return_value=dict(fake_prep))),
+                patch.object(conv_main.CopilotDraftEngine, "generate_draft", new=AsyncMock(return_value="Dạ tổng tiền mình đã thanh toán là 999,999,000đ và hoàn 888,000đ ngay ạ.")),
+                patch.object(conv_main.CopilotDraftEngine, "generate_draft_stream", side_effect=_fake_stream),
+                patch.object(conv_main.MemoryWorker, "update_memory_task", side_effect=_fake_memory),
+                patch.object(conv_main.telemetry_client, "record_audit_log", new=AsyncMock()),
+                patch.dict(os.environ, {"OPENAI_MODEL": "deepseek-parity-model", "DISABLE_CONTINUAL_LEARNING_CSV_EXPORT": "true"}, clear=False),
+            ):
+                with TestClient(conv_main.app) as client:
+                    r_chat = client.post(
+                        "/api/v1/conversation/chat",
+                        json={"query": "Tổng tiền đã thanh toán?", "session_id": "sess-parity-1", "customer_id": "CUST-1"},
+                    )
+                    self.assertEqual(r_chat.status_code, 200)
+                    chat_data = r_chat.json()
+                    self.assertEqual(chat_data["draft_text"], SAFE_ESCALATION_DRAFT)
+                    self.assertFalse(chat_data["guardrail"]["allow_llm"])
+                    self.assertNotIn("gpt-oss", json.dumps(chat_data["components_used"]).lower())
+
+                    r_stream = client.post(
+                        "/api/v1/conversation/chat_stream",
+                        json={"query": "Tổng tiền đã thanh toán?", "session_id": "sess-parity-2", "customer_id": "CUST-1"},
+                    )
+                    self.assertEqual(r_stream.status_code, 200)
+                    self.assertIn("event: meta", r_stream.text)
+                    self.assertIn("event: token", r_stream.text)
+                    self.assertIn("event: done", r_stream.text)
+
+                    events = {}
+                    for block in r_stream.text.strip().split("\n\n"):
+                        lines = block.splitlines()
+                        ev_name = lines[0].replace("event:", "").strip()
+                        ev_data = json.loads(lines[1].replace("data:", "", 1).strip())
+                        events[ev_name] = ev_data
+
+                    self.assertEqual(events["done"]["draft_text"], SAFE_ESCALATION_DRAFT)
+                    self.assertEqual(events["meta"]["dynamic_components"]["draft_engine"], "LLM Draft Engine (deepseek-parity-model)")
+
+            # MemoryWorker received the finalized draft, NEVER the waiting customer_ack
+            self.assertGreaterEqual(len(memory_calls), 2)
+            for call_kw in memory_calls:
+                self.assertEqual(call_kw["agent_response"], SAFE_ESCALATION_DRAFT)
+                self.assertNotEqual(call_kw["agent_response"], fake_prep["customer_ack"])
+
 
 if __name__ == "__main__":
     unittest.main()

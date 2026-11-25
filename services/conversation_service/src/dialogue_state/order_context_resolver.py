@@ -279,9 +279,9 @@ async def resolve_scoped_order_and_guard(
             },
         )
 
-    # 3c. Semantic / product match across customer's orders
+    # 3c. Semantic / product match across customer's live orders (SSoT from telemetry_service)
     try:
-        matcher = get_order_matcher()
+        matcher = get_order_matcher(orders=customer_orders if customer_orders else None)
         if hasattr(matcher, "match_all"):
             product_matches = matcher.match_all(customer_query, customer_id=customer_id, limit=6)
             if len(product_matches) > 1:

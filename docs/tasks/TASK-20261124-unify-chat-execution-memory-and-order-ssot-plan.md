@@ -9,11 +9,11 @@
 
 - **Mã Task:** `TASK-20261124-unify-chat-execution-memory-and-order-ssot`
 - **Tên Task:** `Xóa bỏ trùng lặp code giữa /chat và /chat_stream, sửa lỗi lưu nhầm câu chờ vào bộ nhớ ngữ cảnh hội thoại, chuẩn hóa xuất Continual Learning CSV và đồng bộ Single Source of Truth cho dữ liệu đơn hàng`
-- **Thời gian tạo / cập nhật:** `2026-11-24T23:12:00+07:00`
-- **Trạng thái Task (`Task Status`):** `NOT_STARTED`
-- **Trạng thái triển khai (`Implementation Status`):** `PLANNED`
-- **Trạng thái kiểm thử (`Verification Status`):** `NOT_VERIFIED`
-- **Trạng thái phê duyệt (`Approval Status`):** `PENDING_APPROVAL (Chờ chủ dự án xác nhận triển khai)`
+- **Thời gian tạo / cập nhật:** `2026-11-25T13:51:00+07:00`
+- **Trạng thái Task (`Task Status`):** `COMPLETED`
+- **Trạng thái triển khai (`Implementation Status`):** `IMPLEMENTED`
+- **Trạng thái kiểm thử (`Verification Status`):** `LOCALLY_VERIFIED`
+- **Trạng thái phê duyệt (`Approval Status`):** `APPROVED (Chủ dự án đã yêu cầu thực hiện đầy đủ Task 3)`
 
 ---
 
@@ -78,37 +78,37 @@
 
 ## 7. Các bước triển khai (Milestones)
 
-- [ ] **M1 (`[PLANNED]`):** Trích xuất bộ hậu xử lý dùng chung cho `/chat` và `/chat_stream`, xóa bỏ chuỗi `"Mô hình LLM gpt-oss"` và đồng bộ `grounding_order_data` có đủ `computed_summary`.
-- [ ] **M2 (`[PLANNED]`):** Cập nhật `MemoryWorker` và `persist_chat_message` để `state.turns` & `context_summary` lưu câu trả lời thật của nhân viên/Copilot thay vì câu chờ `customer_ack`.
-- [ ] **M3 (`[PLANNED]`):** Tách tiện ích `continual_learning` khỏi `scripts/` (giữ tương thích ngược cho script CLI và test quyền riêng tư) và sửa nhãn hành động trung thực.
-- [ ] **M4 (`[PLANNED]`):** Cấp danh sách đơn hàng sống từ `telemetry_service` cho `OrderMatcher` (chống lệch trạng thái sau khi hủy/đổi địa chỉ) và bổ sung test kiểm chứng toàn diện.
+- [x] **M1 (`[VERIFIED]`):** Tách bộ hậu xử lý dùng chung tại `services/conversation_service/src/policies/turn_finalizer.py` cho cả `/chat` và `/chat_stream`, dùng `OPENAI_MODEL` động (không còn chuỗi `"gpt-oss"`), và hợp nhất `build_grounding_order_data` có đủ `computed_summary`.
+- [x] **M2 (`[VERIFIED]`):** Cập nhật `PersistentStateStore.get_or_create()` (`sqlite_state_store.py`), `MemoryWorker.update_memory_task` (`async_worker.py`), và `persist_chat_message` (`main.py`) để `state.turns` loại bỏ câu chờ `acknowledgement`, lưu bản nháp / câu trả lời thật của nhân viên và làm mới `context_summary` ngay khi nhân viên gửi phản hồi.
+- [x] **M3 (`[VERIFIED]`):** Tách tiện ích `continual_learning` sang `contracts/continual_learning.py`, giữ re-export tương thích ngược tại `scripts/export_continual_learning_dataset.py`, xóa bỏ hoàn toàn import `scripts.` trong `conversation_service`, và đổi nhãn mặc định sang `DRAFT_GENERATED` (giữ nguyên `redact_pii()` & `DISABLE_CONTINUAL_LEARNING_CSV_EXPORT`).
+- [x] **M4 (`[VERIFIED]`):** Truyền danh sách đơn hàng sống `customer_orders` từ `telemetry_service` vào `get_order_matcher(orders=customer_orders if customer_orders else None)` tại nhánh `3c` của `order_context_resolver.py` và bổ sung test hồi quy cho toàn bộ M1–M4.
 
 ---
 
 ## 8. Chiến lược Kiểm thử & Bằng chứng Thực thi
 
-- **Các lệnh kiểm thử an toàn dự kiến chạy (`DISABLE_EXTERNAL_LLM=true`, `DISABLE_CONTINUAL_LEARNING_CSV_EXPORT=true`):**
-  - `python -m pytest tests/test_contracts_and_integration.py tests/test_conversation_service.py tests/test_e2e_customer_staff_sync.py tests/test_order_actions_and_proactive_delay.py tests/test_multi_order_disambiguation.py -v`
+- **Các lệnh kiểm thử an toàn đã chạy (`DISABLE_EXTERNAL_LLM=true`, `DISABLE_CONTINUAL_LEARNING_CSV_EXPORT=true`):**
+  - `$env:DISABLE_EXTERNAL_LLM="true"; $env:DISABLE_CONTINUAL_LEARNING_CSV_EXPORT="true"; python -m pytest tests/test_contracts_and_integration.py tests/test_conversation_service.py tests/test_e2e_customer_staff_sync.py tests/test_order_actions_and_proactive_delay.py tests/test_multi_order_disambiguation.py tests/test_guardrails.py -v`
 - **Kết quả kiểm thử quan sát được:**
-  - `Command:` `NOT_YET_RUN`
-  - `Result:` `NOT_YET_RUN`
-  - `Limitations:` `Chưa thực thi (Task đang ở trạng thái PLANNED).`
+  - `Command:` Pytest 6 bộ test + kiểm tra `SCRIPTS_IMPORTS_IN_CONV` & `BROKEN_DOC_LINKS`
+  - `Result:` `83 passed in 5.80s` (`0 failed`, `SCRIPTS_IMPORTS_IN_CONV: []`, `BROKEN_DOC_LINKS: 0`).
+  - `Limitations:` Kiểm thử chạy ở chế độ offline deterministic (`DISABLE_EXTERNAL_LLM=true`) với FastAPI `TestClient` và mock transport/SQLite tạm; chưa gọi live LLM API hay full-stack React UI (thuộc Task 4/5/6).
 
 ---
 
 ## 9. Phụ thuộc & Điểm nghẽn (Dependencies & Blockers)
 
-- **Phụ thuộc:** Thực hiện sau **Task 1** và **Task 2** để tránh xung đột hợp nhất trên `services/conversation_service/src/main.py`.
-- **Điểm nghẽn hiện tại:** Chờ chủ dự án phê duyệt kế hoạch.
+- **Phụ thuộc:** Đã hoàn thành sau **Task 1**, **Task 2**, **Task 2b**, **Task 2c**.
+- **Điểm nghẽn hiện tại:** Không còn điểm nghẽn; sẵn sàng chuyển sang **Task 4** (`frontend/`).
 
 ---
 
 ## 10. Tiêu chí Nghiệm thu (Definition of Done)
 
-- [ ] `/chat` và `/chat_stream` dùng chung 100% logic kiểm định an toàn, trích xuất đề xuất thao tác đơn, lưu nháp và tạo nhãn `components_used` (không còn chuỗi `"gpt-oss"` cứng ở chế độ streaming).
-- [ ] Ở hội thoại nhiều lượt, sau khi nhân viên duyệt gửi câu trả lời ở Lượt 1, `state.turns` và `context_summary` ở Lượt 2 chứa nội dung câu trả lời thật chứ không phải câu chờ.
-- [ ] Sau khi nhân viên duyệt đổi địa chỉ hoặc hủy đơn trên `telemetry_service`, truy vấn tiếp theo tìm đơn theo tên sản phẩm qua `OrderMatcher` nhận được ngay trạng thái/địa chỉ mới nhất (không đọc đè bản cũ từ `mock_orders.json`).
-- [ ] `conversation_service` không còn import ngược vào thư mục `scripts/`; toàn bộ bài kiểm thử hợp đồng & quyền riêng tư (`TestPrivacyContinualLearningCsvExport`) pass 100%.
+- [x] `/chat` và `/chat_stream` dùng chung logic kiểm định an toàn (`finalize_draft_with_safety`), trích xuất đề xuất thao tác đơn (`build_pending_order_action_and_guidance`), lưu nháp (`persist_copilot_draft_safe`) và tạo nhãn `components_used` (`build_components_used`, không còn chuỗi `"gpt-oss"` cứng).
+- [x] `state.turns` loại bỏ `acknowledgement`, và sau khi nhân viên gửi câu trả lời thật qua `POST /api/v1/conversation/message`, `state.turns` và `context_summary` cập nhật nội dung câu trả lời thật.
+- [x] Truy vấn tìm đơn theo sản phẩm qua nhánh `3c` của `OrderMatcher` nhận dữ liệu sống `customer_orders` từ `telemetry_service` thay vì đọc tĩnh `mock_orders.json`.
+- [x] `conversation_service` không còn import vào `scripts/`; toàn bộ bài kiểm thử hợp đồng, bộ nhớ, SSoT đơn hàng và quyền riêng tư pass 100% (`83/83`).
 
 ---
 
@@ -117,11 +117,12 @@
 | Thời gian | Quyết định / Thay đổi | Lý do / Bằng chứng | Trạng thái (`Confirmed` / `Observed`) |
 | --- | --- | --- | --- |
 | `2026-11-24T23:12:00+07:00` | Lập kế hoạch Task 3 tách riêng việc hợp nhất điều phối, sửa bộ nhớ lượt chat & đồng bộ SSoT đơn hàng | Phát hiện lệch code giữa `/chat` và `/chat_stream` (`main.py#L778`, `#L824`), lưu nhầm `customer_ack` vào `state.turns`, và khớp nối chéo sang `scripts/` + `mock_orders.json` | `Observed` |
+| `2026-11-25T13:51:00+07:00` | Triển khai & nghiệm thu đầy đủ M1–M4 | Tạo `turn_finalizer.py` & `contracts/continual_learning.py`; cập nhật `main.py`, `sqlite_state_store.py`, `async_worker.py`, `order_context_resolver.py`; chạy pytest đạt `83 passed in 5.80s` | `Confirmed` |
 
 ---
 
 ## 12. Tiến độ Hiện tại & Tài liệu Tham chiếu
 
-- **Đã hoàn thành:** Xác định đầy đủ các điểm lệch điều phối/dữ liệu và lập kế hoạch (`PLANNED`).
-- **Hành động tiếp theo:** Triển khai sau khi hoàn thành **Task 2**.
+- **Đã hoàn thành:** Triển khai và kiểm thử cục bộ đầy đủ **Task 3/6** (`83/83 passed`).
+- **Hành động tiếp theo:** Chuyển sang **Task 4** (`TASK-20261124-frontend-chat-modularization-and-state-cleanup-plan.md`) khi chủ dự án yêu cầu.
 - **Tham chiếu:** [overview.md](../architecture/overview.md), [copilot-workflow.md](../specs/copilot-workflow.md), [verification.md](../development/verification.md).

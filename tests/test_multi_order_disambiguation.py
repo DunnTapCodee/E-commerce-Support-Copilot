@@ -298,6 +298,43 @@ class TestMultiOrderDisambiguation(unittest.TestCase):
             self.assertIsNone(multi)
             mock_load.assert_not_awaited()
 
+    def test_order_matcher_branch_uses_live_telemetry_orders_over_static_json(self):
+        """Task 3 Regression: Branch 3c product matching uses fresh customer_orders (SSoT), not stale mock_orders.json."""
+        from services.conversation_service.src.dialogue_state.order_context_resolver import (
+            resolve_scoped_order_and_guard,
+        )
+
+        # Clone ORD-1001 from mock_orders.json and mutate shipping_address / order_status as telemetry SQLite would after HITL edit
+        ord_1001_live = dict(next(o for o in self.demo_orders if o.get("order_id") == "ORD-1001"))
+        ord_1001_live["shipping_address"] = "99 Đường SSoT Mới, Quận 1, TP.HCM"
+        ord_1001_live["order_status"] = "Address_Updated_Live"
+        live_orders = [ord_1001_live] + [o for o in self.demo_orders if o.get("order_id") != "ORD-1001"]
+
+        product_name = ord_1001_live["items"][0]["name"]
+
+        async def _run():
+            state = ConversationState(session_id="s-ssot-product", customer_id="demo-customer")
+            mock_load = AsyncMock(return_value=live_orders)
+            mock_tele = AsyncMock()
+            mock_tools = AsyncMock()
+            order_data, unauth, multi = await resolve_scoped_order_and_guard(
+                customer_query=f"Kiểm tra đơn hàng có {product_name} của tôi đang ở trạng thái gì rồi?",
+                state=state,
+                customer_id="demo-customer",
+                telemetry_client=mock_tele,
+                order_tools=mock_tools,
+                load_customer_orders_fn=mock_load,
+            )
+            self.assertIsNone(unauth)
+            self.assertIsNone(multi)
+            self.assertIsNotNone(order_data)
+            self.assertEqual(order_data["order_id"], "ORD-1001")
+            self.assertEqual(order_data["shipping_address"], "99 Đường SSoT Mới, Quận 1, TP.HCM")
+            self.assertEqual(order_data["order_status"], "Address_Updated_Live")
+
+        asyncio.run(_run())
+
+
         asyncio.run(_run())
 
 
