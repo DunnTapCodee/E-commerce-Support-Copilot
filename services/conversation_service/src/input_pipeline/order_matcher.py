@@ -15,6 +15,16 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from contracts.llm_failover import (
+    call_chat_completion_with_failover,
+    get_available_api_keys,
+    is_external_llm_disabled,
+)
+from services.conversation_service.src.config import OPENAI_MODEL
+from services.conversation_service.src.input_pipeline.offline_order_matcher_fallback import (
+    OfflineOrderMatcherFallback,
+)
+
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent
 ORDERS_JSON_PATH = ROOT_DIR / "data" / "mock_orders.json"
 
@@ -110,41 +120,8 @@ def extract_entities_advanced(
         if m_base:
             extracted_order = m_base.group(0).upper()
 
-    # 4. Action intent detection
-    q_lower = query.lower()
-    cancel_keywords = [
-        "hủy đơn", "hủy hàng", "cancel", "bỏ đơn", "không mua nữa",
-        "trả lại tiền", "hủy giúp", "hủy ord", "muốn hủy", "hủy order", "stop order"
-    ]
-    status_keywords = [
-        "trạng thái", "tới đâu", "ở đâu", "giao chưa", "khi nào nhận",
-        "vận chuyển", "tracking", "bưu tá", "bao giờ tới", "bao giờ nhận",
-        "lịch trình", "đi tới", "người giao", "thời gian giao", "kiểm tra",
-        "tra cứu", "check", "track", "status", "where is", "delivery"
-    ]
-    details_keywords = [
-        "chi tiết", "những món gì", "tổng tiền", "hóa đơn", "xem đơn",
-        "mua gì", "món gì", "detail", "details", "item", "items"
-    ]
-    customer_list_keywords = [
-        "các đơn", "danh sách đơn", "tất cả đơn", "lịch sử đơn",
-        "đã mua những gì", "list order", "all orders", "my orders"
-    ]
-
-    if any(k in q_lower for k in cancel_keywords):
-        action_type = "cancel"
-    elif any(k in q_lower for k in details_keywords):
-        action_type = "details"
-    elif any(k in q_lower for k in status_keywords):
-        action_type = "status"
-    elif any(k in q_lower for k in customer_list_keywords):
-        action_type = "customer_orders"
-
-    cancel_reason = "Khách hàng yêu cầu hủy đơn qua chat"
-    if "vì" in q_lower:
-        cancel_reason = query.split("vì", 1)[1].strip(" .,?!")
-    elif "do" in q_lower:
-        cancel_reason = query.split("do", 1)[1].strip(" .,?!")
+    # 4. Offline coarse action & cancellation reason fallback (delegated cleanly)
+    action_type, cancel_reason = OfflineOrderMatcherFallback.infer_offline_action_and_reason(query)
 
     return {
         "order_id": extracted_order,
@@ -229,6 +206,43 @@ class RuleOrderMatcher:
             details={"entities": entities},
         )
 
+    def match_all(self, query: str, customer_id: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
+        """Return all owned orders matching explicit IDs, tracking codes, or phone in query."""
+        from contracts.safety import is_order_owned_by_customer
+        from services.conversation_service.src.input_pipeline.fact_extractor import extract_all_order_ids
+
+        results: List[Dict[str, Any]] = []
+        seen: set[str] = set()
+
+        for trk in RE_TRACKING.findall(query or ""):
+            cand = self.orders_by_tracking.get(trk.upper())
+            if cand and (not customer_id or is_order_owned_by_customer(cand, customer_id)):
+                oid = str(cand.get("order_id", ""))
+                if oid and oid not in seen:
+                    seen.add(oid)
+                    results.append(cand)
+
+        for oid in extract_all_order_ids(query or ""):
+            cand = self.orders_by_id.get(oid.upper())
+            if cand and (not customer_id or is_order_owned_by_customer(cand, customer_id)):
+                key = str(cand.get("order_id", ""))
+                if key and key not in seen:
+                    seen.add(key)
+                    results.append(cand)
+
+        if not results:
+            entities = extract_entities_advanced(query or "")
+            if entities.get("phone"):
+                ph = re.sub(r"\D", "", str(entities["phone"]))
+                for cand in self.orders_by_phone.get(ph, []):
+                    if not customer_id or is_order_owned_by_customer(cand, customer_id):
+                        key = str(cand.get("order_id", ""))
+                        if key and key not in seen:
+                            seen.add(key)
+                            results.append(cand)
+
+        return results[:limit]
+
 
 class EmbeddingOrderMatcher:
     """Method 2: Semantic keyword / TF-IDF matching across order item descriptions."""
@@ -281,8 +295,7 @@ class EmbeddingOrderMatcher:
         from contracts.safety import is_order_owned_by_customer
 
         q_lower = query.lower()
-        general_intents = ["có bán", "mua ở đâu", "tư vấn giúp", "tổng đài", "thời gian làm việc", "mã giảm giá"]
-        is_general = any(gi in q_lower for gi in general_intents) and not any(k in q_lower for k in ["đơn", "order", "ord", "giao", "hủy"])
+        is_general = customer_id is None and OfflineOrderMatcherFallback.is_non_order_store_inquiry(query)
 
         matched_order = None
         best_score = 0.0
@@ -332,6 +345,51 @@ class EmbeddingOrderMatcher:
             matched_by="semantic_similarity" if matched_order else "none",
             details={"top_score": best_score},
         )
+
+    def match_all(
+        self,
+        query: str,
+        threshold: float = 0.22,
+        customer_id: Optional[str] = None,
+        limit: int = 10,
+    ) -> List[Dict[str, Any]]:
+        """Return all owned orders above similarity threshold, sorted descending."""
+        from contracts.safety import is_order_owned_by_customer
+
+        scored: List[tuple[float, Dict[str, Any]]] = []
+        if self.vectorizer is not None and self.matrix is not None and len(self.orders) > 0:
+            try:
+                from sklearn.metrics.pairwise import cosine_similarity
+
+                q_vec = self.vectorizer.transform([query])
+                sims = cosine_similarity(q_vec, self.matrix).flatten()
+                tokens = [t for t in re.split(r"\W+", (query or "").lower()) if len(t) > 2]
+                for idx in sims.argsort()[::-1]:
+                    score = float(sims[idx])
+                    if score < threshold:
+                        break
+                    cand = self.orders[idx]
+                    if customer_id and not is_order_owned_by_customer(cand, customer_id):
+                        continue
+                    items_txt = " ".join(it.get("name", "").lower() for it in cand.get("items", []))
+                    if score < 0.45 and not any(t in items_txt for t in tokens):
+                        continue
+                    scored.append((score, cand))
+            except Exception:
+                scored = []
+
+        if not scored:
+            tokens = [t for t in re.split(r"\W+", (query or "").lower()) if len(t) > 2]
+            for cand in self.orders:
+                if customer_id and not is_order_owned_by_customer(cand, customer_id):
+                    continue
+                items = " ".join(it.get("name", "").lower() for it in cand.get("items", []))
+                overlap = sum(1 for t in tokens if t in items)
+                if overlap >= 2:
+                    scored.append((min(0.85, 0.4 + overlap * 0.15), cand))
+            scored.sort(key=lambda pair: pair[0], reverse=True)
+
+        return [cand for _, cand in scored[:limit]]
 
 
 class HybridOrderMatcher:
@@ -384,20 +442,81 @@ class HybridOrderMatcher:
             },
         )
 
+    def match_all(self, query: str, customer_id: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
+        """Return all owned orders matching exact rules or semantic similarity."""
+        exact = self.rule_matcher.match_all(query, customer_id=customer_id, limit=limit)
+        if exact:
+            return exact
+        return self.embedding_matcher.match_all(query, customer_id=customer_id, limit=limit)
+
 
 class PromptOrderMatcher:
-    """Method 4: Prompt-based / LLM Entity Extraction Fallback."""
+    """Method 4: LLM Structured Entity Extraction with honest rule_fallback."""
 
     name = "pure_prompt"
 
     def __init__(self, orders: Optional[List[Dict[str, Any]]] = None):
         self.orders = orders if orders is not None else load_all_orders()
         self.rule_matcher = RuleOrderMatcher(self.orders)
+        self.embedding_matcher = EmbeddingOrderMatcher(self.orders)
 
     async def match(self, query: str, customer_id: Optional[str] = None) -> MatchResult:
-        # Calls rule matcher first, then reports as prompt extraction method
+        """Use OpenAI-compatible LLM to extract order references; report honest rule_fallback when unavailable."""
+        start = time.perf_counter()
+        if not is_external_llm_disabled() and get_available_api_keys():
+            prompt = (
+                "Trích xuất thông tin định danh đơn hàng từ câu hỏi khách hàng.\n"
+                "Trả về DUY NHẤT một JSON hợp lệ: "
+                '{"order_id": "ORD-XXXX hoặc null", "tracking_code": "mã vận đơn hoặc null", '
+                '"phone": "SĐT hoặc null", "product_hint": "tên sản phẩm hoặc null"}.\n'
+                f'Câu hỏi: "{query}"'
+            )
+            payload = {
+                "model": OPENAI_MODEL,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.0,
+                "max_tokens": 120,
+            }
+            try:
+                data = await call_chat_completion_with_failover(payload, timeout=10.0)
+                if data and data.get("choices"):
+                    raw_text = (data["choices"][0].get("message", {}).get("content") or "").strip()
+                    m = re.search(r"\{.*\}", raw_text, re.DOTALL)
+                    if m:
+                        parsed = json.loads(m.group(0))
+                        lookup_bits = [
+                            str(parsed.get(k) or "").strip()
+                            for k in ("order_id", "tracking_code", "phone")
+                            if parsed.get(k)
+                        ]
+                        if lookup_bits:
+                            rule_hit = self.rule_matcher.match(" ".join(lookup_bits), customer_id=customer_id)
+                            if rule_hit.order:
+                                return MatchResult(
+                                    order=rule_hit.order,
+                                    method=self.name,
+                                    confidence=rule_hit.confidence,
+                                    latency_ms=round((time.perf_counter() - start) * 1000, 2),
+                                    matched_by=f"prompt_{rule_hit.matched_by}",
+                                    details={"extracted": parsed},
+                                )
+                        product_hint = str(parsed.get("product_hint") or "").strip()
+                        if product_hint:
+                            emb_hit = self.embedding_matcher.match(product_hint, customer_id=customer_id)
+                            if emb_hit.order:
+                                return MatchResult(
+                                    order=emb_hit.order,
+                                    method=self.name,
+                                    confidence=emb_hit.confidence,
+                                    latency_ms=round((time.perf_counter() - start) * 1000, 2),
+                                    matched_by="prompt_product_hint",
+                                    details={"extracted": parsed},
+                                )
+            except Exception as exc:
+                print(f"[PromptOrderMatcher] LLM extraction failed, falling back to rule_fallback: {exc}")
+
         res = self.rule_matcher.match(query, customer_id=customer_id)
-        res.method = self.name
+        res.method = "rule_fallback"
         return res
 
 
