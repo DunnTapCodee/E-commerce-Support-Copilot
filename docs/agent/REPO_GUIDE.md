@@ -21,6 +21,8 @@
 - `docs/assumptions.md` — Canonical Assumptions Register (`ASM-001`..`ASM-007`).
 - `docs/decisions/` — Architecture Decision Records (`ADR-001` UI, `ADR-002` Intent LLM/ML fallback, `ADR-003` Vietnam timezone, `ADR-004` TLS verification).
 - `docs/development/verification.md` — **Canonical Verification Matrix, test side-effect classification, safe offline/CI commands, and AI/ML eval blockers.**
+- `docs/testing/` — **Testing Theory & Master Checklist (29 verification items across Ch. 14–18, 24, 27–28).**
+- `docs/evaluation/` — **Evaluation Theory, 3-Tier Metrics Hierarchy & Master Checklist (20 measurement items across Ch. 5, 9, 14–15, 18–19, 29 + benchmark schemas).**
 - `docs/agent/CONTEXT_AND_MEMORY.md` & `docs/agent/templates/` (`EXECUTION_PLAN.md`, `SESSION_HANDOFF.md`) — Reusable Core protocol and templates for progressive context loading, task memory, and cross-session recovery.
 - `.agents/skills/`, `scripts/validate_skills.py`, `docs/agent/SKILLS_AND_AUTOMATION.md` — Repository-scoped Agent Skills (`repo-onboarding`, `task-resume`, `change-impact-analysis`), stdlib skill validator, activation evals, and hooks/subagents assessment.
 - `docs/agent/AGENT_EVALUATION.md`, `evaluation/agent_harness/` — Coding Agent Harness evaluation protocol, task manifest, deterministic graders, and offline smoke runner (distinct from product AI/ML evaluations in `evaluation/*.py`).
