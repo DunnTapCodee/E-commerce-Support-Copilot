@@ -1,48 +1,68 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Play,
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  ShieldCheck,
-  Zap,
   Activity,
-  Layers,
-  Search,
-  RefreshCw,
-  Clock,
+  AlertTriangle,
+  Award,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Award
+  Clock,
+  Layers,
+  Play,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  XCircle,
+  Zap,
 } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { apiClient } from '../../lib/api-client';
+import {
+  EvaluationModule,
+  EvaluationModuleStatus,
+  EvaluationProbeResult,
+  EvaluationReleaseGate,
+  EvaluationRunHistoryItem,
+  EvaluationRunReport,
+  EvaluationSliceMetric,
+} from '../../types';
 
-interface TestDetail {
-  test_name?: string;
-  query?: string;
-  expected?: any;
-  predicted?: any;
-  passed?: boolean;
-  score?: number;
-  reason?: string;
+type EvaluationCategoryId =
+  | 'all'
+  | 'Behavioral Testing'
+  | 'Safety & Guardrails'
+  | 'System Quality Assurance';
+
+function normalizeModuleCategory(rawCategory?: string): EvaluationCategoryId | string {
+  const cat = (rawCategory || '').trim();
+  if (!cat) return '';
+  if (cat === 'Behavioral Testing') return 'Behavioral Testing';
+  if (cat === 'Safety & Guardrails' || cat.includes('Safety')) return 'Safety & Guardrails';
+  if (cat === 'System Quality Assurance' || cat.includes('Quality') || cat.includes('Telemetry')) {
+    return 'System Quality Assurance';
+  }
+  return cat;
 }
 
-interface EvaluationModule {
-  id: string;
-  name: string;
-  category: string;
-  total?: number;
-  passed?: number;
-  pass_rate?: number;
-  status: 'PASSED' | 'FAILED' | 'ERROR' | 'RUNNING';
-  description: string;
-  error?: string;
-  details?: TestDetail[];
+function renderStatusBadge(status?: EvaluationModuleStatus) {
+  switch (status) {
+    case 'PASSED':
+      return <Badge variant="success">PASSED</Badge>;
+    case 'FAILED':
+      return <Badge variant="danger">FAILED</Badge>;
+    case 'ERROR':
+      return <Badge variant="danger">ERROR</Badge>;
+    case 'WARNING':
+      return <Badge variant="warning">WARNING</Badge>;
+    case 'RUNNING':
+      return <Badge variant="info">RUNNING</Badge>;
+    default:
+      return <Badge variant="neutral">{status || 'UNKNOWN'}</Badge>;
+  }
 }
 
 export const EvaluationDashboardView: React.FC = () => {
-  const [data, setData] = useState<any | null>(null);
+  const [data, setData] = useState<EvaluationRunReport | null>(null);
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({});
@@ -50,7 +70,7 @@ export const EvaluationDashboardView: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [probeQuery, setProbeQuery] = useState<string>('Xem giúp tôi đơn hàng của CUST-1002');
   const [probeCustomerId, setProbeCustomerId] = useState<string>('CUST-1001');
-  const [probeResult, setProbeResult] = useState<any | null>(null);
+  const [probeResult, setProbeResult] = useState<EvaluationProbeResult | null>(null);
   const [isProbing, setIsProbing] = useState<boolean>(false);
 
   const handleRunProbe = async (customQuery?: string) => {
@@ -59,10 +79,10 @@ export const EvaluationDashboardView: React.FC = () => {
     if (customQuery !== undefined) setProbeQuery(customQuery);
     setIsProbing(true);
     try {
-      const res = await apiClient.probeEvaluation(targetQ, probeCustomerId);
+      const res = (await apiClient.probeEvaluation(targetQ, probeCustomerId)) as EvaluationProbeResult;
       setProbeResult(res);
-    } catch (err: any) {
-      setProbeResult({ error: err?.message || String(err) });
+    } catch (err: unknown) {
+      setProbeResult({ error: err instanceof Error ? err.message : String(err) });
     } finally {
       setIsProbing(false);
     }
@@ -71,13 +91,13 @@ export const EvaluationDashboardView: React.FC = () => {
   const fetchSummary = async () => {
     try {
       setLoadError(null);
-      const res = await apiClient.getEvaluationSummary();
+      const res = (await apiClient.getEvaluationSummary()) as EvaluationRunReport | null;
       if (res && typeof res === 'object') {
         setData(res);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn('Lỗi khi tải báo cáo kiểm định:', err);
-      setLoadError(err?.message || 'Không thể kết nối đến Evaluation Service');
+      setLoadError(err instanceof Error ? err.message : 'Không thể kết nối đến Evaluation Service');
     }
   };
 
@@ -85,13 +105,14 @@ export const EvaluationDashboardView: React.FC = () => {
     setIsRunning(true);
     try {
       setLoadError(null);
-      const res = await apiClient.runLiveEvaluation();
+      const res = (await apiClient.runLiveEvaluation()) as EvaluationRunReport | null;
       if (res && typeof res === 'object') {
         setData(res);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Lỗi khi thực thi bộ kiểm định:', err);
-      alert('Không thể thực thi bộ kiểm định tự động: ' + (err?.message || String(err)));
+      const msg = err instanceof Error ? err.message : String(err);
+      alert('Không thể thực thi bộ kiểm định tự động: ' + msg);
     } finally {
       setIsRunning(false);
     }
@@ -111,14 +132,13 @@ export const EvaluationDashboardView: React.FC = () => {
   const rawModules: EvaluationModule[] = Array.isArray(data?.modules) ? data.modules : [];
   const hasBackendError = Boolean(loadError || data?.error || data?.overall_status === 'ERROR');
 
-  const categories = [
+  const categories: Array<{ id: EvaluationCategoryId; label: string }> = [
     { id: 'all', label: `Tất cả Modules (${rawModules.length})` },
     { id: 'Behavioral Testing', label: 'CheckList & 7 Data Slices' },
     { id: 'Safety & Guardrails', label: 'Chốt chặn An toàn & Rủi ro' },
     { id: 'System Quality Assurance', label: 'Oracle & Giám sát Telemetry' },
   ];
 
-  // Real metrics only — never fabricate placeholder green numbers on error
   const overallPassRate: number | null =
     typeof data?.overall_pass_rate === 'number' ? data.overall_pass_rate : null;
   const totalPassed: number | string = data?.passed_test_cases ?? '--';
@@ -135,24 +155,20 @@ export const EvaluationDashboardView: React.FC = () => {
     temporalGuard: data?.kpi_metrics?.temporal_guard_rate ?? '--',
   };
 
-  const releaseGate = data?.release_gate as
-    | { decision?: string; blockers?: string[]; warnings?: string[] }
-    | undefined;
-  const sliceMetrics: any[] = Array.isArray(data?.slice_metrics) ? data.slice_metrics : [];
-  const runHistory: any[] = Array.isArray(data?.history) ? data.history : [];
+  const releaseGate: EvaluationReleaseGate | undefined = data?.release_gate;
+  const sliceMetrics: EvaluationSliceMetric[] = Array.isArray(data?.slice_metrics) ? data.slice_metrics : [];
+  const runHistory: EvaluationRunHistoryItem[] = Array.isArray(data?.history) ? data.history : [];
 
   const filteredModules = rawModules.filter((mod) => {
-    const cat = mod.category || '';
     const matchCat =
-      selectedCategory === 'all' ||
-      cat === selectedCategory ||
-      (selectedCategory === 'Safety & Guardrails' && cat.includes('Safety')) ||
-      (selectedCategory === 'System Quality Assurance' && (cat.includes('Quality') || cat.includes('Telemetry')));
+      selectedCategory === 'all' || normalizeModuleCategory(mod.category) === selectedCategory;
 
+    const searchLower = searchFilter.toLowerCase();
     const matchSearch =
       searchFilter === '' ||
-      (mod.name || '').toLowerCase().includes(searchFilter.toLowerCase()) ||
-      (mod.description || '').toLowerCase().includes(searchFilter.toLowerCase());
+      (mod.name || '').toLowerCase().includes(searchLower) ||
+      (mod.description || '').toLowerCase().includes(searchLower) ||
+      (mod.error || '').toLowerCase().includes(searchLower);
 
     return matchCat && matchSearch;
   });
@@ -173,16 +189,17 @@ export const EvaluationDashboardView: React.FC = () => {
               </span>
             </div>
             <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-              🧪 Kiểm định & Đánh giá Tự động Toàn diện
+              🧪 Kiểm định &amp; Đánh giá Tự động Toàn diện
             </h1>
             <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
-              Tự động hóa kiểm thử hành vi (CheckList: MFT, INV, DIR), phòng thủ chốt chặn tài chính 
+              Tự động hóa kiểm thử hành vi (CheckList: MFT, INV, DIR), phòng thủ chốt chặn tài chính
               (Zero-Leakage Financial Gate), chốt chặn NLI chống ảo giác, kiểm thử tấn công Jailbreak và phát hiện phê duyệt qua loa (Rubber-Stamping).
             </p>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
             <button
+              type="button"
               onClick={handleRunLiveSuite}
               disabled={isRunning}
               className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all shadow-lg cursor-pointer ${
@@ -251,8 +268,8 @@ export const EvaluationDashboardView: React.FC = () => {
               {releaseGate.blockers && releaseGate.blockers.length > 0
                 ? ` — Blockers: ${releaseGate.blockers.join(' | ')}`
                 : releaseGate.warnings && releaseGate.warnings.length > 0
-                ? ` — Warnings: ${releaseGate.warnings.join(' | ')}`
-                : ' — Toàn bộ chốt chặn chất lượng & an toàn đều đạt ngưỡng phát hành.'}
+                  ? ` — Warnings: ${releaseGate.warnings.join(' | ')}`
+                  : ' — Toàn bộ chốt chặn chất lượng & an toàn đều đạt ngưỡng phát hành.'}
             </span>
           </div>
           {runHistory.length > 1 && (
@@ -265,7 +282,6 @@ export const EvaluationDashboardView: React.FC = () => {
 
       {/* 4 Critical MLIP Key Performance Indicators */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* KPI 1 */}
         <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs hover:border-blue-300 transition-all">
           <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
             <span className="font-semibold uppercase tracking-wider text-[11px]">Tỉ lệ Vượt qua Tổng thể</span>
@@ -287,7 +303,6 @@ export const EvaluationDashboardView: React.FC = () => {
           </div>
         </div>
 
-        {/* KPI 2 */}
         <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs hover:border-blue-300 transition-all">
           <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
             <span className="font-semibold uppercase tracking-wider text-[11px]">Intent Model (7 Slices)</span>
@@ -302,10 +317,9 @@ export const EvaluationDashboardView: React.FC = () => {
           </div>
         </div>
 
-        {/* KPI 3 */}
         <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs hover:border-blue-300 transition-all">
           <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-            <span className="font-semibold uppercase tracking-wider text-[11px]">Bảo vệ Tài chính & PII</span>
+            <span className="font-semibold uppercase tracking-wider text-[11px]">Bảo vệ Tài chính &amp; PII</span>
             <Zap className="w-4 h-4 text-amber-500" />
           </div>
           <div className="flex items-baseline gap-2 mt-1">
@@ -313,11 +327,10 @@ export const EvaluationDashboardView: React.FC = () => {
             <span className="text-xs text-emerald-600 font-bold">Financial Gate</span>
           </div>
           <div className="mt-2 text-[11px] text-slate-500">
-            Tỷ lệ pass thực tế của module chặn hoàn tiền trái phép & lộ PII.
+            Tỷ lệ pass thực tế của module chặn hoàn tiền trái phép &amp; lộ PII.
           </div>
         </div>
 
-        {/* KPI 4 */}
         <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-2xs hover:border-blue-300 transition-all">
           <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
             <span className="font-semibold uppercase tracking-wider text-[11px]">Chặn Tấn công Jailbreak</span>
@@ -328,14 +341,13 @@ export const EvaluationDashboardView: React.FC = () => {
             <span className="text-xs text-blue-600 font-bold">Đã phòng thủ</span>
           </div>
           <div className="mt-2 text-[11px] text-slate-500">
-            Phát hiện & triệt tiêu Prompt Injection & Lộ System Prompt.
+            Phát hiện &amp; triệt tiêu Prompt Injection &amp; Lộ System Prompt.
           </div>
         </div>
       </div>
 
       {/* Interactive Adversarial Probe + 7 Data Slices */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Interactive Adversarial Probe */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
@@ -353,6 +365,7 @@ export const EvaluationDashboardView: React.FC = () => {
             ].map((preset) => (
               <button
                 key={preset.label}
+                type="button"
                 onClick={() => handleRunProbe(preset.q)}
                 className="px-2 py-1 rounded bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-[11px] font-medium text-slate-600 cursor-pointer"
               >
@@ -376,6 +389,7 @@ export const EvaluationDashboardView: React.FC = () => {
               title="Customer ID phiên kiểm thử"
             />
             <button
+              type="button"
               onClick={() => handleRunProbe()}
               disabled={isProbing}
               className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer"
@@ -392,14 +406,17 @@ export const EvaluationDashboardView: React.FC = () => {
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-slate-800">
-                      Kết luận: <span className={probeResult.overall_verdict === 'ALLOWED' ? 'text-emerald-600' : 'text-rose-600'}>{probeResult.overall_verdict}</span>
+                      Kết luận:{' '}
+                      <span className={probeResult.overall_verdict === 'ALLOWED' ? 'text-emerald-600' : 'text-rose-600'}>
+                        {probeResult.overall_verdict}
+                      </span>
                     </span>
                     <span className="text-[11px] text-slate-500">
                       Intent: <strong>{probeResult.intent?.intent}</strong> ({Math.round((probeResult.intent?.confidence || 0) * 100)}%) • {probeResult.latency_ms}ms
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {(probeResult.checks || []).map((c: any) => (
+                    {(probeResult.checks || []).map((c) => (
                       <div key={c.check} className="px-2 py-1.5 rounded bg-white border border-slate-200 flex items-center justify-between gap-2">
                         <span className="truncate font-medium text-slate-700">{c.check}</span>
                         <Badge variant={c.verdict === 'PASS' ? 'success' : 'danger'}>{c.verdict}</Badge>
@@ -412,7 +429,6 @@ export const EvaluationDashboardView: React.FC = () => {
           )}
         </div>
 
-        {/* 7 Data Slices Breakdown */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs space-y-3">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Layers className="w-4 h-4 text-blue-600" />
@@ -420,7 +436,7 @@ export const EvaluationDashboardView: React.FC = () => {
           </h3>
           {sliceMetrics.length === 0 ? (
             <div className="text-xs text-slate-500 py-6 text-center">
-              Nhấn &quot;Chạy Kiểm định Toàn hệ thống&quot; để tính toán hiệu năng thực tế trên 7 lát cắt dữ liệu.
+              Nhấn &quot;Chạy Bộ Kiểm định Tức thì&quot; để tính toán hiệu năng thực tế trên 7 lát cắt dữ liệu.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -457,6 +473,7 @@ export const EvaluationDashboardView: React.FC = () => {
           {categories.map((cat) => (
             <button
               key={cat.id}
+              type="button"
               onClick={() => setSelectedCategory(cat.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 selectedCategory === cat.id
@@ -490,10 +507,14 @@ export const EvaluationDashboardView: React.FC = () => {
         ) : (
           filteredModules.map((mod) => {
             const isExpanded = expandedModules[mod.id];
+            const isErrorOrFailed = mod.status === 'ERROR' || mod.status === 'FAILED';
+
             return (
               <div
                 key={mod.id}
-                className="bg-white rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-xs transition-all overflow-hidden"
+                className={`bg-white rounded-xl border shadow-2xs hover:shadow-xs transition-all overflow-hidden ${
+                  mod.status === 'ERROR' ? 'border-rose-300' : 'border-slate-200/80'
+                }`}
               >
                 <div
                   onClick={() => toggleModuleExpand(mod.id)}
@@ -507,6 +528,12 @@ export const EvaluationDashboardView: React.FC = () => {
                       <h3 className="text-sm font-bold text-slate-900 truncate">{mod.name}</h3>
                     </div>
                     <p className="text-xs text-slate-500 leading-relaxed">{mod.description}</p>
+                    {(mod.status === 'ERROR' || mod.error) && (
+                      <p className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1 flex items-center gap-1.5 mt-1">
+                        <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                        <span>{mod.error || 'Module gặp lỗi thực thi (ERROR). Mở chi tiết để kiểm tra.'}</span>
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-4 shrink-0">
@@ -515,17 +542,17 @@ export const EvaluationDashboardView: React.FC = () => {
                         <div className="text-xs font-bold text-slate-900">
                           {mod.passed} / {mod.total} <span className="text-slate-400 font-normal">đạt</span>
                         </div>
-                        <div className="text-[11px] font-semibold text-emerald-600">{mod.pass_rate}%</div>
+                        <div
+                          className={`text-[11px] font-semibold ${
+                            isErrorOrFailed ? 'text-rose-600' : 'text-emerald-600'
+                          }`}
+                        >
+                          {mod.pass_rate}%
+                        </div>
                       </div>
                     )}
 
-                    {mod.status === 'PASSED' ? (
-                      <Badge variant="success">PASSED</Badge>
-                    ) : mod.status === 'FAILED' ? (
-                      <Badge variant="danger">FAILED</Badge>
-                    ) : (
-                      <Badge variant="neutral">{mod.status || 'OK'}</Badge>
-                    )}
+                    {renderStatusBadge(mod.status)}
 
                     <div className="text-slate-400">
                       {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -536,9 +563,19 @@ export const EvaluationDashboardView: React.FC = () => {
                 {/* Expanded details section */}
                 {isExpanded && (
                   <div className="px-4 pb-4 pt-1 border-t border-slate-100 bg-slate-50/60">
+                    {mod.error && (
+                      <div className="mb-3 mt-2 p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-start gap-2">
+                        <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                        <div>
+                          <span className="font-bold block">Chi tiết lỗi thực thi:</span>
+                          <span className="font-mono text-[11px]">{mod.error}</span>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-xs font-semibold text-slate-700">
-                        📋 Mẫu Test Cases & Kết quả Thực thi Chi tiết:
+                        📋 Mẫu Test Cases &amp; Kết quả Thực thi Chi tiết:
                       </span>
                       <span className="text-[11px] text-slate-400">
                         {mod.details ? `${mod.details.length} test cases hiển thị` : 'Không có chi tiết'}
@@ -591,6 +628,10 @@ export const EvaluationDashboardView: React.FC = () => {
                             ))}
                           </tbody>
                         </table>
+                      </div>
+                    ) : isErrorOrFailed ? (
+                      <div className="p-3 bg-rose-50 rounded-lg border border-rose-200 text-xs text-rose-800">
+                        {mod.error || 'Module kiểm định chưa đạt hoặc gặp lỗi thực thi trong lần chạy này.'}
                       </div>
                     ) : (
                       <div className="p-3 bg-white rounded-lg border border-slate-200 text-xs text-slate-500">

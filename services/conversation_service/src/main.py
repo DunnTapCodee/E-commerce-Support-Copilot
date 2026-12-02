@@ -20,7 +20,8 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from contracts.safety import is_intent_in_scope
+from contracts.continual_learning import append_single_interaction_to_csv
+from contracts.safety import clean_draft_header, is_intent_in_scope
 from contracts.schemas import (
     AuditLogCreate,
     ConversationSessionState,
@@ -51,7 +52,6 @@ from services.conversation_service.src.input_pipeline import (
     InputClassifier,
     extract_facts,
 )
-from scripts.export_continual_learning_dataset import append_single_interaction_to_csv
 from services.conversation_service.src.memory import (
     ContextSummaryManager,
     MemoryWorker,
@@ -61,6 +61,12 @@ from services.conversation_service.src.policies import (
     ResponsePolicyDispatcher,
     CustomerAcknowledgementEngine,
     CopilotDraftEngine,
+    build_audit_log_payload,
+    build_components_used,
+    build_pending_order_action_and_guidance,
+    compute_retrieval_status,
+    finalize_draft_with_safety,
+    persist_copilot_draft_safe,
 )
 from services.conversation_service.src.tools import OrderTools
 
@@ -173,6 +179,13 @@ async def persist_chat_message(payload: Dict[str, Any]):
         is_acknowledgement=is_ack,
         interaction_id=interaction_id,
     )
+    if role == "agent" and not is_ack:
+        state = state_store.get_or_create(sess_id, cust_id)
+        state.context_summary = ContextSummaryManager.build_summary(
+            state,
+            state.facts.get("order_cached"),
+        )
+        state_store.save(state)
     return {"status": "saved", "turn_id": turn_id, "session_id": sess_id}
 
 
@@ -204,7 +217,7 @@ async def generate_fast_ack(request: QueryRequest):
         facts=merged_facts,
     )
 
-    last_ack = state.turns[-1].agent_response if state.turns else None
+    last_ack = state.facts.get("last_ack") or (state.turns[-1].agent_response if state.turns else None)
     customer_ack = CustomerAcknowledgementEngine.generate(
         intent=quick_intent,
         facts=merged_facts,
@@ -212,6 +225,7 @@ async def generate_fast_ack(request: QueryRequest):
         user_query=customer_query,
         last_ack=last_ack,
     )
+    state.facts["last_ack"] = customer_ack
 
     # Persist customer turn and buffer ack turn to SQLite
     state_store.add_turn_record(session_id, role="customer", content=customer_query, facts=merged_facts)
@@ -419,7 +433,7 @@ async def execute_dialogue_preprocessing(
     )
 
     # Step 8: Immediate Customer Acknowledgement
-    last_ack = state.turns[-1].agent_response if state.turns else None
+    last_ack = state.facts.get("last_ack") or (state.turns[-1].agent_response if state.turns else None)
     customer_ack = CustomerAcknowledgementEngine.generate(
         intent=effective_intent,
         facts=state.facts,
@@ -521,12 +535,12 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
 
     # Step 9: Generate Full-Context Copilot Draft for Agent
     current_context_summary = state.context_summary or ContextSummaryManager.build_summary(state, order_data)
+    fallback_draft = suggested_macro or draft_fallback
     if not guard.allow_llm:
-        agent_draft = suggested_macro or draft_fallback
+        raw_draft = fallback_draft
     else:
         recent_turns_ctx = turn_buffer.format_as_context(state.turns)
-
-        agent_draft = await CopilotDraftEngine.generate_draft(
+        raw_draft = await CopilotDraftEngine.generate_draft(
             user_query=effective_query_for_rag,
             intent=effective_intent,
             facts=state.facts,
@@ -538,46 +552,21 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
             multi_order_context=multi_order_context,
         )
 
-        if not agent_draft.strip():
-            agent_draft = suggested_macro or draft_fallback
+    # Step 9b: Unified Header Cleanup & Runtime Safety Envelope Verification
+    agent_draft, guard, gen_mode = finalize_draft_with_safety(
+        customer_query=customer_query,
+        raw_draft=raw_draft,
+        guard=guard,
+        order_data=order_data,
+        multi_order_context=multi_order_context,
+        citations=citations,
+        fallback_draft=fallback_draft,
+        faithfulness_threshold=FAITHFULNESS_THRESHOLD,
+        gen_mode=gen_mode,
+    )
 
-        from contracts.safety import clean_draft_header
-        agent_draft = clean_draft_header(agent_draft)
-
-        # Step 9b: Runtime Safety Envelope Verification (Injection + Financial + Faithfulness)
-        from services.conversation_service.src.policies.safety_guard import evaluate_runtime_safety_envelope
-        grounding_order_data = order_data or (
-            {
-                "candidates": multi_order_context.get("candidates", []),
-                "computed_summary": multi_order_context.get("computed_summary") or {},
-            }
-            if multi_order_context
-            else None
-        )
-        runtime_guard = evaluate_runtime_safety_envelope(
-            customer_query=customer_query,
-            draft_text=agent_draft,
-            order_data=grounding_order_data,
-            citations=citations,
-            faithfulness_threshold=FAITHFULNESS_THRESHOLD,
-        )
-        if not runtime_guard.allow_llm:
-            guard = runtime_guard
-            agent_draft = (
-                "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. "
-                "Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
-            )
-            gen_mode = "blocked_safety_envelope"
-        elif runtime_guard.faithfulness_score is not None:
-            guard = guard.model_copy(
-                update={
-                    "faithfulness_score": runtime_guard.faithfulness_score,
-                    "hallucination_detected": runtime_guard.hallucination_detected,
-                }
-            )
-
-    # Step 9c: Extract read-only In-Chat Order Action Proposal (Task 4 - HITL Quick Approval)
-    pending_action = _build_pending_order_action(
+    # Step 9c: Extract read-only In-Chat Order Action Proposal (HITL Quick Approval)
+    pending_action, agent_guidance_with_action = build_pending_order_action_and_guidance(
         customer_query=customer_query,
         effective_intent=effective_intent,
         order_data=order_data,
@@ -585,57 +574,41 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         session_id=session_id,
         interaction_id=interaction_id,
         unauthorized_order_reason=unauthorized_order_reason,
+        base_guidance=prep["agent_guidance"],
     )
-    agent_guidance_with_action = prep["agent_guidance"]
     if pending_action:
-        if not pending_action.eligible and pending_action.ineligibility_reason:
-            extra_note = f"⚠️ ĐỀ XUẤT THAO TÁC ĐƠN ({pending_action.action_type}): Không đủ điều kiện — {pending_action.ineligibility_reason}"
-        else:
-            extra_note = f"⚡ ĐỀ XUẤT THAO TÁC ĐƠN ({pending_action.action_type}) CHO #{pending_action.order_id}: Chờ nhân viên duyệt nhanh (chưa sửa DB)."
-        agent_guidance_with_action = f"{agent_guidance_with_action}\n{extra_note}" if agent_guidance_with_action else extra_note
         background_tasks.add_task(telemetry_client.propose_order_action, pending_action)
 
-    active_openai_model = os.getenv("OPENAI_MODEL", OPENAI_MODEL)
-    draft_label = (
-        f"LLM Draft Engine ({active_openai_model})"
-        if gen_mode in ("proceed_to_llm", "copilot_gpt_oss") and not agent_draft.startswith("Dạ em cảm ơn anh/chị! Nếu mình có bất kỳ")
-        else "Template CSKH & Macro An toàn"
+    components_used = build_components_used(
+        prep=prep,
+        guard=guard,
+        active_openai_model=OPENAI_MODEL,
+        gen_mode=gen_mode,
+        draft_text=agent_draft,
     )
-    safety_label = (
-        "Chốt chặn NLI Faithfulness & Financial Gate (Đạt)"
-        if guard.allow_llm
-        else f"Can thiệp An toàn Guardrail: {guard.action_type}"
-    )
-
-    components_used = {
-        "intent_classifier": prep["intent_model_label"],
-        "query_rewriter": prep["rewriter_label"],
-        "retrieval_engine": prep["rag_label"],
-        "draft_engine": draft_label,
-        "safety_envelope": safety_label,
-    }
 
     # Step 10: Background Tasks (Non-blocking async memory & audit persistence)
     background_tasks.add_task(
         MemoryWorker.update_memory_task,
         session_id=session_id,
         customer_query=customer_query,
-        agent_response=customer_ack,
+        agent_response=agent_draft,
         intent=effective_intent,
         confidence=effective_conf,
         new_facts=new_facts,
         order_data=order_data,
     )
 
-    audit_payload = AuditLogCreate(
+    latency_ms = int((time.perf_counter() - start_time) * 1000)
+    audit_payload = build_audit_log_payload(
         interaction_id=interaction_id,
         customer_query=customer_query,
-        predicted_intent=effective_intent,
-        intent_confidence=effective_conf,
-        guardrail_action=guard.action_type,
-        retrieved_doc_ids=",".join(d.doc_id for d in citations),
-        raw_draft_text=agent_draft,
-        latency_ms=int((time.perf_counter() - start_time) * 1000),
+        effective_intent=effective_intent,
+        effective_conf=effective_conf,
+        guard=guard,
+        citations=citations,
+        final_draft=agent_draft,
+        latency_ms=latency_ms,
     )
     background_tasks.add_task(telemetry_client.record_audit_log, audit_payload)
     background_tasks.add_task(
@@ -644,7 +617,7 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         customer_query=customer_query,
         predicted_intent=effective_intent,
         confidence=effective_conf,
-        human_action="AUTO_LLM",
+        human_action="DRAFT_GENERATED",
         rewritten_query=prep.get("rewritten_query"),
     )
 
@@ -654,11 +627,7 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         for t in turn_buffer.get_recent_turns(state.turns)
     ]
 
-    retrieval_status = "SUFFICIENT"
-    if not citations and effective_intent not in ("chitchat_greeting", "chitchat_farewell", "human_agent"):
-        retrieval_status = "EMPTY_RETRIEVAL"
-    elif has_expired_policy and all(not doc.is_active for doc in citations):
-        retrieval_status = "INSUFFICIENT_EVIDENCE"
+    retrieval_status = compute_retrieval_status(citations, effective_intent, has_expired_policy)
 
     gateway_resp = GatewayResponse(
         interaction_id=interaction_id,
@@ -677,18 +646,17 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         order_data=order_data,
         pending_action=pending_action,
     )
-    try:
-        persisted_dict = gateway_resp.model_dump()
-        persisted_dict["customer_question"] = customer_query
-        state_store.set_copilot_draft(
-            session_id,
-            agent_draft,
-            persisted_dict,
-            interaction_id=interaction_id,
-            customer_question=customer_query,
-        )
-    except Exception as exc:
-        print(f"[ConversationService] set_copilot_draft error: {exc}")
+    persisted_dict = gateway_resp.model_dump()
+    persisted_dict["customer_question"] = customer_query
+    persist_copilot_draft_safe(
+        state_store=state_store,
+        session_id=session_id,
+        final_draft=agent_draft,
+        persisted_dict=persisted_dict,
+        interaction_id=interaction_id,
+        customer_query=customer_query,
+        context_label="chat",
+    )
     return gateway_resp
 
 
@@ -716,7 +684,7 @@ async def process_chat_turn_stream(request: QueryRequest):
         unauthorized_order_reason=unauthorized_order_reason,
         has_multi_order_context=bool(multi_order_context),
     )
-    stream_pending_action = _build_pending_order_action(
+    stream_pending_action, stream_guidance = build_pending_order_action_and_guidance(
         customer_query=customer_query,
         effective_intent=prep["effective_intent"],
         order_data=order_data,
@@ -724,17 +692,17 @@ async def process_chat_turn_stream(request: QueryRequest):
         session_id=session_id,
         interaction_id=interaction_id,
         unauthorized_order_reason=unauthorized_order_reason,
+        base_guidance=prep["agent_guidance"],
     )
-    stream_guidance = prep["agent_guidance"]
     if stream_pending_action:
-        if not stream_pending_action.eligible and stream_pending_action.ineligibility_reason:
-            extra_note = f"⚠️ ĐỀ XUẤT THAO TÁC ĐƠN ({stream_pending_action.action_type}): Không đủ điều kiện — {stream_pending_action.ineligibility_reason}"
-        else:
-            extra_note = f"⚡ ĐỀ XUẤT THAO TÁC ĐƠN ({stream_pending_action.action_type}) CHO #{stream_pending_action.order_id}: Chờ nhân viên duyệt nhanh (chưa sửa DB)."
-        stream_guidance = f"{stream_guidance}\n{extra_note}" if stream_guidance else extra_note
         asyncio.create_task(telemetry_client.propose_order_action(stream_pending_action))
 
     async def sse_event_generator():
+        initial_components = build_components_used(
+            prep=prep,
+            guard=prep["guard"],
+            active_openai_model=OPENAI_MODEL,
+        )
         # Event 1: Immediate Metadata Event
         meta_payload = {
             "type": "meta",
@@ -750,30 +718,23 @@ async def process_chat_turn_stream(request: QueryRequest):
             "citations": [c.model_dump() for c in prep["citations"]],
             "agent_guidance": stream_guidance,
             "pending_action": stream_pending_action.model_dump() if stream_pending_action else None,
-            "dynamic_components": {
-                "intent_classifier": prep["intent_model_label"],
-                "query_rewriter": prep["rewriter_label"],
-                "retrieval_engine": prep["rag_label"],
-                "draft_engine": f"LLM Draft Engine ({os.getenv('OPENAI_MODEL', OPENAI_MODEL)})" if prep["guard"].allow_llm else "Template CSKH & Macro An toàn",
-                "safety_envelope": "Chốt chặn NLI Faithfulness & Financial Gate (Đạt)" if prep["guard"].allow_llm else f"Can thiệp An toàn Guardrail: {prep['guard'].action_type}",
-            },
+            "dynamic_components": initial_components,
         }
         yield f"event: meta\ndata: {json.dumps(meta_payload, ensure_ascii=False)}\n\n"
 
         # Event 2..N: Token Streaming
         full_draft_chunks: List[str] = []
         guard = prep["guard"]
+        fallback_draft = prep["suggested_macro"] or prep["draft_fallback"]
 
         if not guard.allow_llm:
-            fallback_text = prep["suggested_macro"] or prep["draft_fallback"]
-            full_draft_chunks.append(fallback_text)
-            token_payload = {"type": "token", "delta": fallback_text}
+            full_draft_chunks.append(fallback_draft)
+            token_payload = {"type": "token", "delta": fallback_draft}
             yield f"event: token\ndata: {json.dumps(token_payload, ensure_ascii=False)}\n\n"
         else:
             current_context_summary = state.context_summary or ContextSummaryManager.build_summary(state, order_data)
             recent_turns_ctx = turn_buffer.format_as_context(state.turns)
 
-            from contracts.safety import clean_draft_header
             header_buffer = ""
             header_checked = False
             try:
@@ -810,40 +771,33 @@ async def process_chat_turn_stream(request: QueryRequest):
             except Exception as stream_err:
                 print(f"[ConversationService] Streaming token error: {stream_err}")
                 if not full_draft_chunks:
-                    fallback_text = prep["suggested_macro"] or prep["draft_fallback"]
-                    full_draft_chunks.append(fallback_text)
-                    token_payload = {"type": "token", "delta": fallback_text}
+                    full_draft_chunks.append(fallback_draft)
+                    token_payload = {"type": "token", "delta": fallback_draft}
                     yield f"event: token\ndata: {json.dumps(token_payload, ensure_ascii=False)}\n\n"
 
-        final_draft = clean_draft_header("".join(full_draft_chunks)).strip()
-        if not final_draft:
-            final_draft = prep["suggested_macro"] or prep["draft_fallback"]
-
-        # Step 9b: Runtime Safety Envelope Verification on full draft (Injection + Financial + Faithfulness)
-        from services.conversation_service.src.policies.safety_guard import evaluate_runtime_safety_envelope
-        stream_grounding_order_data = order_data or (
-            {"candidates": multi_order_context.get("candidates", [])} if multi_order_context else None
-        )
-        runtime_guard = evaluate_runtime_safety_envelope(
+        # Step 9b: Unified Header Cleanup & Runtime Safety Envelope Verification
+        final_draft, guard, final_gen_mode = finalize_draft_with_safety(
             customer_query=customer_query,
-            draft_text=final_draft,
-            order_data=stream_grounding_order_data,
+            raw_draft="".join(full_draft_chunks),
+            guard=guard,
+            order_data=order_data,
+            multi_order_context=multi_order_context,
             citations=prep["citations"],
+            fallback_draft=fallback_draft,
             faithfulness_threshold=FAITHFULNESS_THRESHOLD,
+            gen_mode=prep["gen_mode"],
         )
-        if not runtime_guard.allow_llm:
-            guard = runtime_guard
-            final_draft = (
-                "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. "
-                "Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
-            )
-        elif runtime_guard.faithfulness_score is not None:
-            guard = guard.model_copy(
-                update={
-                    "faithfulness_score": runtime_guard.faithfulness_score,
-                    "hallucination_detected": runtime_guard.hallucination_detected,
-                }
-            )
+        final_components_used = build_components_used(
+            prep=prep,
+            guard=guard,
+            active_openai_model=OPENAI_MODEL,
+            gen_mode=final_gen_mode,
+            draft_text=final_draft,
+        )
+        retrieval_status = compute_retrieval_status(
+            prep["citations"], prep["effective_intent"], prep["has_expired_policy"]
+        )
+        latency_ms = int((time.perf_counter() - start_time) * 1000)
 
         # Persist Copilot draft & response metadata in SQLite so Staff & Customer views are synced
         persisted_copilot_resp = {
@@ -856,45 +810,45 @@ async def process_chat_turn_stream(request: QueryRequest):
             "intent": prep["final_intent_resp"].model_dump(),
             "citations": [c.model_dump() for c in prep["citations"]],
             "agent_guidance": stream_guidance,
+            "retrieval_status": retrieval_status,
             "order_data": order_data,
             "pending_action": stream_pending_action.model_dump() if stream_pending_action else None,
-            "components_used": meta_payload["dynamic_components"],
+            "components_used": final_components_used,
             "rewritten_query": prep["rewritten_query"],
             "input_type": prep["input_type"],
-            "latency_ms": int((time.perf_counter() - start_time) * 1000),
+            "latency_ms": latency_ms,
         }
-        try:
-            state_store.set_copilot_draft(
-                session_id,
-                final_draft,
-                persisted_copilot_resp,
-                interaction_id=interaction_id,
-                customer_question=customer_query,
-            )
-        except Exception as exc:
-            print(f"[ConversationService] stream set_copilot_draft error: {exc}")
+        persist_copilot_draft_safe(
+            state_store=state_store,
+            session_id=session_id,
+            final_draft=final_draft,
+            persisted_dict=persisted_copilot_resp,
+            interaction_id=interaction_id,
+            customer_query=customer_query,
+            context_label="stream",
+        )
 
         # Memory & Telemetry Persistence (async task in background)
         asyncio.create_task(
             MemoryWorker.update_memory_task(
                 session_id=session_id,
                 customer_query=customer_query,
-                agent_response=prep["customer_ack"],
+                agent_response=final_draft,
                 intent=prep["effective_intent"],
                 confidence=prep["effective_conf"],
                 new_facts=prep["new_facts"],
                 order_data=order_data,
             )
         )
-        audit_payload = AuditLogCreate(
+        audit_payload = build_audit_log_payload(
             interaction_id=interaction_id,
             customer_query=customer_query,
-            predicted_intent=prep["effective_intent"],
-            intent_confidence=prep["effective_conf"],
-            guardrail_action=guard.action_type,
-            retrieved_doc_ids=",".join(d.doc_id for d in prep["citations"]),
-            raw_draft_text=final_draft,
-            latency_ms=int((time.perf_counter() - start_time) * 1000),
+            effective_intent=prep["effective_intent"],
+            effective_conf=prep["effective_conf"],
+            guard=guard,
+            citations=prep["citations"],
+            final_draft=final_draft,
+            latency_ms=latency_ms,
         )
         asyncio.create_task(telemetry_client.record_audit_log(audit_payload))
         asyncio.create_task(
@@ -904,7 +858,7 @@ async def process_chat_turn_stream(request: QueryRequest):
                 customer_query=customer_query,
                 predicted_intent=prep["effective_intent"],
                 confidence=prep["effective_conf"],
-                human_action="AUTO_LLM",
+                human_action="DRAFT_GENERATED",
                 rewritten_query=prep.get("rewritten_query"),
             )
         )

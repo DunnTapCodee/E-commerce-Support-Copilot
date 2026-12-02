@@ -150,6 +150,9 @@ class PersistentStateStore:
 
             turns = []
             for t in turn_rows:
+                # Skip waiting buffer acknowledgements so dialogue context only keeps real customer/agent turns
+                if t["is_acknowledgement"] or t["role"] == "acknowledgement":
+                    continue
                 facts_dict = {}
                 if t["facts_json"]:
                     try:
@@ -160,7 +163,7 @@ class PersistentStateStore:
                     ConversationTurnItem(
                         turn_id=t["turn_id"],
                         customer_query=t["content"] if t["role"] == "customer" else "",
-                        agent_response=t["content"] if t["role"] in ("agent", "acknowledgement") else "",
+                        agent_response=t["content"] if t["role"] == "agent" else "",
                         intent=t["intent"],
                         confidence=t["confidence"],
                         facts=facts_dict,

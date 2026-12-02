@@ -18,6 +18,7 @@ services:
       - INTENT_MODEL_DIR=/app/artifacts/models/intent
       - INTENT_ROUTING_MODE=${INTENT_ROUTING_MODE:-router}
       - INTENT_BACKEND=${INTENT_BACKEND:-llm}
+      - DISABLE_EXTERNAL_LLM=${DISABLE_EXTERNAL_LLM:-false}
       - LLM_PROVIDER=${LLM_PROVIDER:-openai_compatible}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENAI_API_KEY_BACKUP=${OPENAI_API_KEY_BACKUP:-}
@@ -60,6 +61,7 @@ services:
       - RERANKER_MODEL=${RERANKER_MODEL:-BAAI/bge-reranker-base}
       - RETRIEVAL_DEVICE=${RETRIEVAL_DEVICE:-cpu}
       - HF_HOME=/models/huggingface
+      - DISABLE_EXTERNAL_LLM=${DISABLE_EXTERNAL_LLM:-false}
       - LLM_PROVIDER=${LLM_PROVIDER:-openai_compatible}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENAI_API_KEY_BACKUP=${OPENAI_API_KEY_BACKUP:-}
@@ -120,6 +122,7 @@ services:
       - POLICIES_PATH=/app/data/knowledge_base/policies.json
       - AUDIT_LOGS_PATH=/app/data/knowledge_base/policy_audit_logs.json
       - RAG_SERVICE_URL=http://rag_service:8002
+      - DISABLE_EXTERNAL_LLM=${DISABLE_EXTERNAL_LLM:-false}
       - LLM_PROVIDER=${LLM_PROVIDER:-openai_compatible}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENAI_API_KEY_BACKUP=${OPENAI_API_KEY_BACKUP:-}
@@ -157,6 +160,8 @@ services:
       - RAG_SERVICE_URL=http://rag_service:8002
       - TELEMETRY_SERVICE_URL=http://telemetry_service:8003
       - MOCK_ORDERS_PATH=/app/data/mock_orders.json
+      - DISABLE_EXTERNAL_LLM=${DISABLE_EXTERNAL_LLM:-false}
+      - DISABLE_CONTINUAL_LEARNING_CSV_EXPORT=${DISABLE_CONTINUAL_LEARNING_CSV_EXPORT:-false}
       - LLM_PROVIDER=${LLM_PROVIDER:-openai_compatible}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
       - OPENAI_API_KEY_BACKUP=${OPENAI_API_KEY_BACKUP:-}

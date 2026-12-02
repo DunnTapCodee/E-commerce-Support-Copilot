@@ -401,6 +401,27 @@ class TestPrivacyContinualLearningCsvExport(unittest.TestCase):
                 self.assertNotIn("a@b.vn", rows[0]["raw_user_query"])
                 self.assertNotIn("0987654321", rows[0]["training_input"])
                 self.assertIn("ORD-1001", rows[0]["training_input"])
+                self.assertEqual(rows[0]["human_action"], "DRAFT_GENERATED")
+                self.assertEqual(rows[0]["human_verified"], "0")
+
+    def test_contracts_continual_learning_direct_import_and_default_label(self):
+        """Task 3 Regression: contracts.continual_learning works directly and defaults to DRAFT_GENERATED."""
+        from contracts.continual_learning import append_single_interaction_to_csv as contracts_append
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            csv_path = Path(tmpdir) / "cl_contracts.csv"
+            with patch.dict(os.environ, {"DISABLE_CONTINUAL_LEARNING_CSV_EXPORT": ""}, clear=False):
+                contracts_append(
+                    interaction_id="id-contracts-1",
+                    customer_query="Kiểm tra đơn ORD-1002",
+                    predicted_intent="track_order",
+                    confidence=0.95,
+                    output_path=csv_path,
+                )
+                rows = list(csv.DictReader(csv_path.open("r", encoding="utf-8")))
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["human_action"], "DRAFT_GENERATED")
+                self.assertEqual(rows[0]["human_verified"], "0")
 
 
 if __name__ == "__main__":

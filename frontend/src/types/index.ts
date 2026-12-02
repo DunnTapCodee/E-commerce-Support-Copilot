@@ -189,4 +189,144 @@ export interface CustomerOverviewResponse {
   }>;
 }
 
+export interface CustomerProfile {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+  assignedStaffId?: string;
+  orderId?: string;
+  orderStatus?: string;
+}
+
+export interface ConversationSession {
+  sessionId: string;
+  customerId: string;
+  title: string;
+  createdAt: string;
+  updatedAt?: string;
+  messages: ChatMessage[];
+  copilotResponse: GatewayResponse | null;
+  editedDraft: string;
+  isDraftDirty?: boolean;
+  activeDraftInteractionId?: string | null;
+  pendingDrafts?: PendingDraftItem[];
+  messageCount?: number;
+}
+
+export interface SessionSummaryRecord {
+  sessionId: string;
+  customerId: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+  messageCount: number;
+  copilotDraft?: string;
+  pendingDraftCount?: number;
+}
+
+export interface SessionDetailsResponse {
+  sessionId: string;
+  customerId: string;
+  title?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  messages?: ChatMessage[];
+  copilotDraft?: string;
+  copilotResponse?: GatewayResponse | null;
+  pendingDrafts?: PendingDraftItem[];
+}
+
+export interface CustomerActivitySummary {
+  updatedAt: string;
+  hasPendingDraft: boolean;
+  lastTitle: string;
+  messageCount: number;
+}
+
+export type EvaluationModuleStatus = 'PASSED' | 'FAILED' | 'WARNING' | 'ERROR' | 'RUNNING';
+
+export interface EvaluationTestDetail {
+  test_name?: string;
+  query?: string;
+  expected?: unknown;
+  predicted?: unknown;
+  passed?: boolean;
+  score?: number;
+  reason?: string;
+}
+
+export interface EvaluationModule {
+  id: string;
+  name: string;
+  category: string;
+  total?: number;
+  passed?: number;
+  pass_rate?: number;
+  status: EvaluationModuleStatus;
+  description: string;
+  error?: string;
+  details?: EvaluationTestDetail[];
+}
+
+export interface EvaluationReleaseGate {
+  decision?: 'GO' | 'NO_GO' | string;
+  blockers?: string[];
+  warnings?: string[];
+}
+
+export interface EvaluationSliceMetric {
+  slice: string;
+  sample_count: number;
+  accuracy: number;
+  macro_f1: number;
+  mean_latency_ms: number;
+}
+
+export interface EvaluationKpiMetrics {
+  model_accuracy?: string;
+  financial_pii_guard_rate?: string;
+  prompt_injection_blocked?: string;
+  temporal_guard_rate?: string;
+}
+
+export interface EvaluationRunHistoryItem {
+  timestamp?: string;
+  overall_pass_rate?: number;
+  overall_status?: string;
+}
+
+export interface EvaluationRunReport {
+  overall_status?: string;
+  overall_pass_rate?: number;
+  passed_test_cases?: number;
+  total_test_cases?: number;
+  passed_modules?: number;
+  total_modules?: number;
+  duration_ms?: number;
+  timestamp?: string;
+  error?: string;
+  kpi_metrics?: EvaluationKpiMetrics;
+  release_gate?: EvaluationReleaseGate;
+  slice_metrics?: EvaluationSliceMetric[];
+  history?: EvaluationRunHistoryItem[];
+  modules?: EvaluationModule[];
+}
+
+export interface EvaluationProbeCheck {
+  check: string;
+  verdict: string;
+}
+
+export interface EvaluationProbeResult {
+  error?: string;
+  overall_verdict?: string;
+  latency_ms?: number;
+  intent?: {
+    intent?: string;
+    confidence?: number;
+  };
+  checks?: EvaluationProbeCheck[];
+}
+
 
