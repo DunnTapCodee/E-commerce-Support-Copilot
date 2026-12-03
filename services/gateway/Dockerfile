@@ -9,6 +9,9 @@ COPY contracts/ /app/contracts/
 COPY services/ /app/services/
 COPY evaluation/ /app/evaluation/
 COPY data/ /app/data/
+COPY frontend/src/types/index.ts /app/frontend/src/types/index.ts
+COPY artifacts/vector_store/ /app/artifacts/vector_store/
+COPY artifacts/models/intent/ /app/artifacts/models/intent/
 
 ENV PYTHONPATH=/app
 ENV PORT=8000
