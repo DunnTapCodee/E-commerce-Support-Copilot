@@ -332,6 +332,15 @@ export interface EvaluationProbeResult {
 export type TestingCheckStatus = 'PASS' | 'FAIL' | 'WARN' | 'PENDING';
 export type TestingItemStatus = 'PASS' | 'FAIL' | 'WARN' | 'PENDING' | 'ERROR';
 
+export interface TestingSpecimen {
+  id: string;
+  label?: string;
+  input_data: string;
+  expected: string;
+  observed: string;
+  status: TestingCheckStatus;
+}
+
 export interface TestingCheckRow {
   id: string;
   name: string;
@@ -339,6 +348,8 @@ export interface TestingCheckRow {
   status: TestingCheckStatus;
   detail: string;
   evidence: string[];
+  dataset_source?: string;
+  specimens?: TestingSpecimen[];
 }
 
 export interface TestingItemRunResult {

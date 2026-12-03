@@ -16,21 +16,22 @@ from evaluation.testing_suite.contracts import (
 ItemRunner = Callable[[Optional[Path]], TestingItemResult]
 
 _ITEM_SPECS: Dict[str, Tuple[str, str, Dict[str, Any]]] = {
-    "t-01": ("evaluation.testing_suite.foundations.t01_static_analysis", "run_t01_static_analysis", {}),
-    "t-02": ("evaluation.testing_suite.foundations.t02_type_checking", "run_t02_type_checking", {"run_tsc": True}),
-    "t-03": ("evaluation.testing_suite.foundations.t03_data_schema", "run_t03_data_schema", {}),
-    "t-04": ("evaluation.testing_suite.foundations.t04_temporal_timezone", "run_t04_temporal_timezone", {}),
-    "t-05": ("evaluation.testing_suite.foundations.t05_data_leakage", "run_t05_data_leakage", {}),
-    "t-06": ("evaluation.testing_suite.foundations.t06_backend_unit", "run_t06_backend_unit", {}),
-    "t-07": ("evaluation.testing_suite.foundations.t07_frontend_unit", "run_t07_frontend_unit", {}),
-    "t-08": ("evaluation.testing_suite.foundations.t08_artifact_loading", "run_t08_artifact_loading", {}),
-    "t-09": ("evaluation.testing_suite.foundations.t09_pipeline_smoke", "run_t09_pipeline_smoke", {}),
+    "t-1.1": ("evaluation.testing_suite.foundations.t1_1_code_and_contracts", "run_t1_1_code_and_contracts", {}),
+    "t-1.2": ("evaluation.testing_suite.foundations.t1_2_data_and_temporal", "run_t1_2_data_and_temporal", {}),
+    "t-1.3": ("evaluation.testing_suite.foundations.t1_3_core_and_pipelines", "run_t1_3_core_and_pipelines", {}),
+    "t-2.1": ("evaluation.testing_suite.behavioral.t2_1_basic_and_entities", "run_t2_1_basic_and_entities", {}),
+    "t-2.2": ("evaluation.testing_suite.behavioral.t2_2_perturbations_and_reversals", "run_t2_2_perturbations_and_reversals", {}),
+    "t-2.3": ("evaluation.testing_suite.behavioral.t2_3_multiturn_memory", "run_t2_3_multiturn_memory", {}),
 }
 
 _GROUPS: Dict[str, Tuple[str, List[str]]] = {
     "t-foundations": (
-        "1. Nền tảng Code, Dữ liệu & Pipeline (T-01..T-09)",
-        ["t-01", "t-02", "t-03", "t-04", "t-05", "t-06", "t-07", "t-08", "t-09"],
+        "1. Mã nguồn, Dữ liệu & Đường ống (T-1.1..T-1.3)",
+        ["t-1.1", "t-1.2", "t-1.3"],
+    ),
+    "t-behavioral": (
+        "2. Hiểu Ý định & Hội thoại Nhiều lượt (T-2.1..T-2.3)",
+        ["t-2.1", "t-2.2", "t-2.3"],
     ),
 }
 

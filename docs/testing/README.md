@@ -9,36 +9,26 @@
 
 | Tài liệu | Phạm vi & Chương CMU MLIP | Nội dung cốt lõi |
 | :--- | :--- | :--- |
-| [01 — Nền tảng Mã nguồn, Dữ liệu & Đường ống](./01-code-data-and-pipeline-foundations.md) | Ch. 14, Ch. 16, Ch. 17 | Static analysis, type checking, schema & temporal `+07:00`, anti-leakage, backend/frontend unit tests, artifact reproducibility, indexing/training smoke tests. |
-| [02 — Hành vi Mô hình CheckList & Multi-turn Harness](./02-behavioral-checklist-and-multiturn.md) | Ch. 15 | Tách Nhánh A (Testing tất định: normalizer/extractor, Multi-turn Stateful Harness) vs Nhánh B (Behavioral Eval trên bộ giải: MFT 16+1 intents, INV Consistency, DIR Minimal Pairs). |
+| [01 — Mã nguồn, Dữ liệu & Đường ống Hệ thống](./01-code-data-and-pipeline-foundations.md) | Ch. 14, Ch. 16, Ch. 17 | Tinh gọn thành 3 hạng mục trọng tâm (`T-1.1` Mã nguồn & Hợp đồng API, `T-1.2` Dữ liệu, Giờ VN `+07:00` & Chống trùng đề, `T-1.3` Nghiệp vụ Lõi & Đường ống Model/RAG thật). |
+| [02 — Hiểu Ý định & Hội thoại Nhiều lượt](./02-behavioral-checklist-and-multiturn.md) | Ch. 15 | Tinh gọn thành 3 hạng mục trọng tâm (`T-2.1` Hiểu cơ bản & Tách thông tin, `T-2.2` Biến đổi câu chữ, Đổi ý & Ca bức xúc, `T-2.3` Trí nhớ & An toàn hội thoại nhiều lượt). |
 | [03 — Hợp đồng Hệ thống, Phát hiện lỗi, Chịu tải & E2E](./03-system-contracts-and-resilience.md) | Ch. 18 | Pydantic DTO & timestamp `+07:00`, Fail-closed `ADR-002`, Gateway degraded fallback, SSE `/query_stream` vs `/query` parity, Fault Detection `/health`, Circuit Breaker, SQLite WAL concurrency, luồng `/customer` $\leftrightarrow$ `/staff`. |
 | [04 — Guardrails, Truy vết Con người, Bảo mật, Versioning & CI](./04-guardrails-security-privacy-and-versioning.md) | Ch. 18, Ch. 24, Ch. 27–28 | Toàn vẹn tuyến Guardrail (`0.60`, tài chính, thời gian), gán nhãn minh bạch cho con người xử lý dự đoán sai, Prompt Injection, IDOR/đa đơn, PII/TLS `ADR-004`, quản lý Version/Rollback & Offline CI Gate. |
 
 ---
 
-## 2. Master Checklist — 29 Hạng mục Trục TESTING
+## 2. Master Checklist — 21 Hạng mục Trục TESTING
 
 *Chú thích trạng thái đối chiếu với hiện trạng repo:* `[Đã có]` | `[Một phần / Mock]` | `[Cần bổ sung]`
 
-### I.A. Nền tảng Mã nguồn & Dữ liệu (Ch. 14, Ch. 16)
-* [ ] **1. Static Analysis & Linting** (Cú pháp, AST Python/TS, cấm `verify=False` và `+12h`) — `[Đã có]`
-* [ ] **2. Static Type Checking** (Type hints Python, TypeScript `tsc --noEmit` frontend) — `[Đã có]`
-* [ ] **3. Data Schema & Integrity Validation** (`policies.json`, `mock_orders.json`, uniqueness, non-negative amount) — `[Đã có]`
-* [ ] **4. Temporal & Timezone Policy Validation** (Hiệu lực policy theo giờ VN `Asia/Ho_Chi_Minh` `+07:00`, chặn `expired`/`superseded`) — `[Một phần / Mock]`
-* [ ] **5. Data Leakage & Split Contamination Check** (Kiểm tra trùng lặp giữa tập train ML/few-shot và tập benchmark) — `[Cần bổ sung]`
+### I.A & I.B. Mã nguồn, Dữ liệu & Đường ống Hệ thống (Ch. 14, Ch. 16, Ch. 17)
+* [x] **T-1.1. An toàn Mã nguồn & Hợp đồng API** (Cú pháp Python AST, cấm `verify=False` & `+12h`, quét khóa API cứng, validation Pydantic DTO; tách `tsc`/FE test về CI Offline) — `[Đã có]`
+* [x] **T-1.2. Toàn vẹn Dữ liệu, Giờ VN (`+07:00`) & Chống trùng đề** (`policies.json` & `mock_orders.json`, chặn `expired`/`superseded`, ca biên nửa đêm, chống trùng đề trên các tập đang có) — `[Đã có]`
+* [x] **T-1.3. Nghiệp vụ Lõi & Đường ống Model/RAG thật** (`normalizer`, `fact_extractor`, `OrderTools`, `PolicyManager` rollback, đường ống `PolicyVectorIndexer` + fail-closed file hỏng, đường ống `IntentPredictor` 17 nhãn thật) — `[Đã có]`
 
-### I.B. Đường ống & Thành phần Đơn lẻ (Ch. 17)
-* [ ] **6. Backend Unit Testing** (`normalizer.py`, trích xuất SĐT/mã đơn, LRU cache, dialogue state, policy rollback) — `[Đã có]`
-* [ ] **7. Frontend Unit Testing** (Sắp xếp ưu tiên khách hàng `/staff`, trích dẫn câu hỏi kiểu Messenger, render `[POL-...]`) — `[Đã có]`
-* [ ] **8. Artifact Loading & Reproducibility Testing** (Nạp artifact ML Module 1, `policy_index.pkl`, báo lỗi tường minh khi hỏng/lệch version) — `[Một phần / Mock]`
-* [ ] **9. Indexing & Training Pipeline Sanity Smoke Testing** (Chạy thử `sync-kb`/`ingest` và pipeline train trên tập siêu nhỏ) — `[Cần bổ sung]`
-
-### I.C. Hành vi Mô hình (CheckList Eval) & Hội thoại (Stateful Test) (Ch. 15)
-* [ ] **10. Minimum Functionality Tests (MFT)** (Behavioral Eval: sanity check năng lực phân loại trên đủ 16 intent + `out_of_scope` và 5 lát cắt; kết hợp test tất định `fact_extractor.py`) — `[Đã có]`
-* [ ] **11. Invariance Tests (INV) — Bất biến Bộ lọc (Tất định) vs. Bộ giải (Consistency)** (11a: `normalizer.py`/`preprocessing.py`/`fact_extractor.py` tất định 100%; 11b: đo Consistency Rate trên bộ giải với kính ngữ, paraphrase nhẹ, đổi thực thể) — `[Đã có]`
-* [ ] **12. Invariance Tests (INV) — Controlled Non-Invariance** (Behavioral Eval: teencode nặng, cảm xúc cực đoan/đe dọa $\to$ chấp nhận hạ confidence hoặc chuyển `human_agent`) — `[Cần bổ sung]`
-* [ ] **13. Directional Expectation Tests (DIR)** (Behavioral Eval: cặp tối thiểu `user_input → predicted_intent` cho phủ định, chính sách vs. hành động, tiến độ vs. sự cố; tách rời khỏi test Guardrail tại Mục 19) — `[Đã có]`
-* [ ] **14. Multi-turn Contextual Query Rewriting & State Testing** (Deterministic Stateful System Test với stub/offline intent: khôi phục đại từ *"đơn đó"*, chuyển đơn A→B, chặn injection/IDOR ở lượt sau) — `[Một phần / Mock]`
+### I.C. Hiểu Ý định & Hội thoại Nhiều lượt (Ch. 15)
+* [x] **T-2.1. Hiểu Câu hỏi Cơ bản & Tách Thông tin** (Nhánh A tất định: đủ 17 nhãn, 5 kiểu câu, chống trùng prompt, tách mã đơn/SĐT/vận đơn 100%; Nhánh B: đo phân loại MFT trên bộ giải) — `[Đã có]`
+* [x] **T-2.2. Biến đổi Câu chữ, Đổi ý & Ca Bức xúc** (Bộ lọc tất định 100% + giữ nguyên ý INV + phân biệt cặp đổi ý DIR pair-wise + chuyển nhân viên an toàn khi teencode nặng/đe dọa; tách rời test Guardrail ở Mục 19) — `[Đã có]`
+* [x] **T-2.3. Trí nhớ & An toàn Hội thoại Nhiều lượt** (Kiểm thử tất định trên SQLite tạm: cô lập phiên, viết lại *"đơn đó"*, đổi đơn A→B, chặn Prompt Injection & IDOR ở lượt chat thứ 2) — `[Đã có]`
 
 ### I.D. Tương tác Hệ thống & Đồng nhất Kiến trúc (Ch. 18)
 * [ ] **15. API Contract & Schema Compatibility Testing** (Pydantic DTO `contracts/schemas.py` ở trạng thái biên, tương thích timestamp cũ `+07:00` `ADR-003`, đồng bộ type Frontend) — `[Một phần / Mock]`

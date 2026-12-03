@@ -8,6 +8,17 @@ TestingCheckStatus = Literal["PASS", "FAIL", "WARN", "PENDING"]
 TestingItemStatus = Literal["PASS", "FAIL", "WARN", "PENDING", "ERROR"]
 
 
+class TestingSpecimen(BaseModel):
+    """Concrete input/expected/observed sample attached to a check as verifiable evidence."""
+
+    id: str
+    label: str = ""
+    input_data: str
+    expected: str
+    observed: str
+    status: TestingCheckStatus = "PASS"
+
+
 class TestingCheckRow(BaseModel):
     """Single deterministic verification check inside a Testing item."""
 
@@ -17,6 +28,8 @@ class TestingCheckRow(BaseModel):
     status: TestingCheckStatus
     detail: str
     evidence: List[str] = Field(default_factory=list)
+    dataset_source: str = ""
+    specimens: List[TestingSpecimen] = Field(default_factory=list)
 
 
 class TestingItemResult(BaseModel):

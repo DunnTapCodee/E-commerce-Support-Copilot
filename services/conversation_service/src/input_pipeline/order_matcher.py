@@ -42,7 +42,7 @@ RE_PHONE = re.compile(
     r"\b0\d{9}\b",
     re.IGNORECASE,
 )
-RE_TRACKING = re.compile(r"\b(?:GIAO|GHN|VTP|SPX|TIKI)[A-Z0-9]{6,}\b", re.IGNORECASE)
+RE_TRACKING = re.compile(r"\b(?:GIAO|GHN|GHTK|VTP|VIET|VTPOST|SPX|TIKI|NINJ|JT)[A-Z0-9]{6,}\b", re.IGNORECASE)
 
 
 @dataclass

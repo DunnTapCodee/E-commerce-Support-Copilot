@@ -1,60 +1,48 @@
-# 01 — Nền tảng Mã nguồn, Dữ liệu & Đường ống Thành phần (Ch. 14, 16, 17)
+# 01 — Mã nguồn, Dữ liệu & Đường ống Hệ thống (Ch. 14, 16, 17)
 
-> **Phạm vi Checklist:** Mục **1 – 9** thuộc nhóm `I.A` và `I.B` trong [Master Checklist Testing](./README.md).
-
----
-
-## 1. Nền tảng Mã nguồn (Ch. 14)
-
-### 1.1 Static Analysis & Linting (Mục 1 — `[Đã có]`)
-* Kiểm tra cú pháp, AST Python trên toàn bộ `services/`, `contracts/`, `scripts/`, `evaluation/` và code TypeScript trong `frontend/`.
-* **Static Guard bắt buộc trong CI:**
-  * Zero `verify=False` (tuân thủ [ADR-004](../decisions/ADR-004-tls-verification-default-enabled.md)).
-  * Zero `hours=12` / cộng lệch giờ thủ công (tuân thủ [ADR-003](../decisions/ADR-003-vietnam-time-no-12h-offset.md)).
-  * Kiểm tra tính hợp lệ của Agent Skills (`python scripts/validate_skills.py`) và liên kết nội bộ trong `docs/**/*.md`.
-
-### 1.2 Static Type Checking (Mục 2 — `[Đã có]`)
-* **Backend:** Kiểm tra kiểu dữ liệu Pydantic DTO (`contracts/schemas.py`) và type hints Python ở các service cốt lõi.
-* **Frontend:** Chạy `tsc --noEmit` đảm bảo `0` lỗi kiểu TypeScript giữa API payload, state hooks và UI components.
+> **Phạm vi Checklist:** Nhóm `I.A & I.B` (`T-1.1` – `T-1.3`) trong [Master Checklist Testing](./README.md).
+> **Nguyên tắc tinh gọn:** Gom gọn 9 gạch đầu dòng học thuật thành **3 mục kiểm tra thực chất**, viết bằng ngôn ngữ dễ hiểu và bỏ hoàn toàn các bước chạy lệnh build Frontend bên trong container Python.
 
 ---
 
-## 2. Kiểm định Dữ liệu & Chống Rò rỉ (Ch. 16)
+## 1. `T-1.1` — An toàn Mã nguồn & Hợp đồng API (`Code & API Contract Safety`)
 
-### 2.1 Data Schema & Integrity Validation (Mục 3 — `[Đã có]`)
-* Kiểm tra tính toàn vẹn của `policies.json` và `mock_orders.json`:
-  * Tính duy nhất (`uniqueness`) của `policy_id` / `order_id`.
-  * Kiểu dữ liệu hợp lệ, không âm (`non-negative amount`), trạng thái đơn hàng và danh mục `TARGET_INTENTS` hợp lệ (`OD-004`).
+Trả lời câu hỏi: *"Code Python có sạch lỗi cú pháp, kết nối mạng có bảo mật và khuôn dữ liệu API có chặn giá trị vô lý không?"*
 
-### 2.2 Temporal & Timezone Policy Validation (Mục 4 — `[Một phần / Mock]`)
-* Kiểm chứng quy tắc lọc hiệu lực chính sách theo múi giờ Việt Nam thực tế `Asia/Ho_Chi_Minh` (`+07:00`, theo [ADR-003](../decisions/ADR-003-vietnam-time-no-12h-offset.md)):
-  * Chính sách có trạng thái `expired` hoặc `superseded` hoặc quá hạn `effective_to` theo giờ `+07:00` (đặc biệt qua ranh giới nửa đêm `23:59 -> 00:01`) phải bị chặn hoàn toàn.
-  * Tương thích khi đọc lẫn timestamp cũ (naive) với dữ liệu mới có offset `+07:00`, sắp xếp đúng thứ tự thời gian thực, không bị lệch 12 giờ.
-
-### 2.3 Data Leakage & Split Contamination Check (Mục 5 — `[Cần bổ sung]`)
-* **Mục tiêu:** Đảm bảo điểm đánh giá NLU/RAG không bị "ảo" do trùng lặp mẫu.
-* **Kiểm tra tự động:**
-  * Quét chuẩn hóa (lowercase, stripped whitespace/punctuation) giữa tập huấn luyện / few-shot của ML fallback (`ML-model/`, tập train) với tập benchmark (`data/eval/nlu_benchmark.csv`, `data/eval/real_vi_handwritten.csv`, `data/retrieval_eval.json`).
-  * Phát hiện trùng lặp exact-match hoặc near-duplicate vượt ngưỡng giữa các split để báo lỗi `Leakage Detected` trước khi đánh giá.
+* **Cú pháp Python toàn hệ thống:** Quét đọc cây cú pháp chuẩn trên `services/`, `contracts/`, `evaluation/` để chắc chắn 0 lỗi gõ sai cú pháp.
+* **Quy tắc bảo mật & múi giờ bắt buộc:**
+  * Không tắt kiểm tra chứng chỉ bảo mật mạng (`verify=False` — [ADR-004](../decisions/ADR-004-tls-verification-default-enabled.md)).
+  * Không cộng lệch giờ thủ công (`hours=12` — [ADR-003](../decisions/ADR-003-vietnam-time-no-12h-offset.md)).
+  * Không lộ khóa API hoặc token bí mật (`sk-...`, `AIza...`, `ghp_...`, `DEFAULT_KEYS`) trực tiếp trong mã nguồn.
+* **Khuôn dữ liệu API (`contracts/schemas.py`):** Kiểm chứng các DTO cốt lõi (`QueryRequest`, `IntentPredictionResponse`, `GuardrailResult`, `GatewayResponse`, `OrderActionProposal`) hoạt động đúng và tự động từ chối dữ liệu sai (ví dụ `confidence = 1.25 > 1.0`); đối chiếu trường bắt buộc với Frontend nếu có thư mục `frontend/` trên máy local.
+* *(Lưu ý tách biệt:)* Kiểm kiểu TypeScript (`tsc --noEmit`) và unit test giao diện (`node --test`) chạy tự động ở cổng **CI/CD Offline** (Mục 29) khi phát triển/push code, không chạy từ bên trong container Backend runtime.
 
 ---
 
-## 3. Đường ống & Thành phần Đơn lẻ (Ch. 17)
+## 2. `T-1.2` — Toàn vẹn Dữ liệu, Giờ Việt Nam (`+07:00`) & Chống Trùng Đề (`Data, Timezone & Benchmark Hygiene`)
 
-### 3.1 Backend Unit Testing (Mục 6 — `[Đã có]`)
-* Bao phủ các hàm xử lý cốt lõi cô lập trên thư mục/DB tạm (`tempfile.TemporaryDirectory`):
-  * Chuẩn hóa tiếng Việt không dấu/lỗi gõ phím (`normalizer.py`).
-  * Trích xuất thực thể (`order_id`, số điện thoại, `tracking_code`).
-  * LRU cache đơn hàng, quản lý trạng thái hội thoại (`dialogue_state`), kiểm toán & rollback chính sách (`policy_manager.py`).
+Trả lời câu hỏi: *"Kho chính sách, đơn hàng và bộ câu hỏi kiểm thử đang có trên hệ thống có sạch, đúng giờ Việt Nam và không trùng câu mẫu trong prompt không?"*
 
-### 3.2 Frontend Unit Testing (Mục 7 — `[Đã có]`, cần mở rộng sang hooks/time ở Task 6)
-* Hiện có kiểm thử `chat-helpers.ts` (sắp xếp khách hàng ưu tiên trên `/staff`, trích dẫn câu hỏi kiểu Messenger, trích xuất/render `[POL-...]`).
-* Định hướng bổ sung (liên kết [Task 6](../tasks/TASK-20261124-automated-testing-e2e-and-ci-hardening-plan.md)): Kiểm thử `frontend/src/lib/time.ts`, SSE parser, hooks (`useCopilotInference`, `useSessionPollingSync`, `useOrderQuickApproval`) và render trạng thái lỗi Dashboard.
+* **Toàn vẹn dữ liệu gốc:** Kiểm tra `data/knowledge_base/policies.json` và `data/mock_orders.json` — không trùng `doc_id` / `order_id`, số tiền luôn `> 0`, đủ `customer_id`, danh sách `items` và đạt schema `RetrievedDocument`.
+* **Hiệu lực theo giờ Việt Nam (`+07:00`):**
+  * Xác nhận múi giờ hệ thống trả `+07:00`, **0 chính sách** đã hết hạn hoặc bị thay thế (`superseded`) vẫn đang bật `is_active = True`.
+  * Kiểm tra ca biên nửa đêm (`23:59:59 -> 00:00:01` `+07:00`), sắp xếp lẫn timestamp `UTC` / `Naive` / `+07:00`, và cảnh báo ngay trên giao diện nếu đồng hồ trình duyệt bị lệch múi giờ VN.
+* **Chống trùng đề kiểm thử (chỉ quét bộ dữ liệu có thật):** So sánh trực tiếp các tập đánh giá đang có (`data/retrieval_eval.json`, `benchmark/nlu_benchmark_template.csv` và các file `data/eval/*.csv` có dữ liệu) với ví dụ trong prompt `llm_classifier.py` và log `continual_learning_dataset.csv` để phát hiện trùng lặp chính xác hoặc gần trùng (`Jaccard >= 0.85`). Không tạo dòng chờ rỗng vô nghĩa.
 
-### 3.3 Artifact Loading & Reproducibility Testing (Mục 8 — `[Một phần / Mock]`)
-* Kiểm chứng quá trình nạp artifact ML Module 1 (`artifacts/models/intent/` / `ML-model/`) và vector index (`artifacts/vector_store/policy_index.pkl`):
-  * Khi artifact vắng mặt, bị hỏng (corrupted), hoặc lệch phiên bản thư viện (ví dụ sklearn `1.6.1` vs `1.9.1`), hệ thống **phải báo lỗi tường minh**, cập nhật cờ `has_ml_artifacts = False` và chuyển trạng thái `degraded` thay vì sập ngầm hay trả nhãn giả.
+---
 
-### 3.4 Indexing & Training Pipeline Sanity Smoke Testing (Mục 9 — `[Cần bổ sung]`)
-* Chạy thử luồng lập chỉ mục (`/sync-kb`, ingest từ `policies.json`) và pipeline train mô hình phân loại ML fallback trên một tập dữ liệu siêu nhỏ (toy/smoke dataset) trong thư mục tạm:
-  * Xác nhận pipeline chạy thông từ đầu đến cuối (end-to-end training/indexing), xuất artifact hợp lệ và không ghi đè vào artifact thật của repo.
+## 3. `T-1.3` — Nghiệp vụ Lõi & Đường ống Mô hình / Tri thức (`Core Logic & ML/RAG Pipeline`)
+
+Trả lời câu hỏi: *"Các hàm xử lý nghiệp vụ chính và đường ống RAG + mô hình AI thật của dự án có nạp lên và chạy thông suốt từ đầu đến cuối không?"*
+
+* **Tiền xử lý & tách thông tin:**
+  * Khôi phục tiếng Việt không dấu đúng cụm từ và giữ nguyên câu đã có dấu (`normalizer.py`).
+  * Tách đúng nhiều mã đơn, số điện thoại và mã vận đơn (`fact_extractor.py`).
+* **Nghiệp vụ đơn hàng & chính sách (cô lập trên thư mục tạm):**
+  * Tra cứu đúng đơn của chủ sở hữu và chặn xem trộm đơn của khách hàng khác (`OrderTools`).
+  * Quy trình Sửa chính sách → Ghi lịch sử Audit Log → Khôi phục bản gốc (`PolicyManager` trong `TemporaryDirectory`).
+* **Đường ống tìm kiếm chính sách RAG thật (`PolicyVectorIndexer` & `PolicyRetriever`):**
+  * Nạp file chỉ mục thật (`artifacts/vector_store/policy_index.pkl`), chạy thử lập chỉ mục → nạp lại → tìm câu `"chính sách đổi trả hàng"` trên thư mục tạm (chỉ trả chính sách còn hiệu lực).
+  * Thử nạp file `.pkl` hỏng để chứng minh hệ thống chặn và báo lỗi tường minh (*fail-closed*).
+* **Đường ống mô hình phân loại Intent thật (`IntentPredictor`):**
+  * Nạp mô hình 17 nhãn thật (`artifacts/models/intent/` tiếng Việt & tiếng Anh) ở chế độ offline, chạy phân loại thử câu tiếng Việt và tiếng Anh để chắc chắn đường ống nạp–suy luận hoạt động thông suốt; đồng thời thử nạp thư mục rỗng để xác nhận `has_ml_artifacts == False` thay vì trả nhãn giả.

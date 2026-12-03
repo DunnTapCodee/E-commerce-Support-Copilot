@@ -6,6 +6,7 @@ import {
   ChevronRight,
   ChevronUp,
   Clock,
+  Database,
   Info,
   Play,
   RefreshCw,
@@ -14,9 +15,11 @@ import {
 import { apiClient } from '../../../lib/api-client';
 import {
   TestingCheckRow,
+  TestingCheckStatus,
   TestingGroupRunResult,
   TestingItemRunResult,
   TestingItemStatus,
+  TestingSpecimen,
 } from '../../../types';
 
 interface FoundationsTestPanelProps {
@@ -24,98 +27,101 @@ interface FoundationsTestPanelProps {
   onSelectItem: (itemId: string) => void;
 }
 
+const BEHAVIORAL_IDS = new Set(['t-behavioral', 't-2.1', 't-2.2', 't-2.3']);
+
+function resolveGroupId(selectionId: string): string {
+  return BEHAVIORAL_IDS.has(selectionId) ? 't-behavioral' : 't-foundations';
+}
+
 const ITEM_EXPLANATIONS: Record<string, { role: string; mechanism: string }> = {
   't-foundations': {
-    role: 'Đảm bảo mã nguồn sạch lỗi cú pháp/bảo mật, khớp kiểu dữ liệu BE–FE, dữ liệu JSON toàn vẹn theo giờ VN +07:00, không rò rỉ Benchmark và toàn bộ pipeline/artifact chạy thông suốt.',
-    mechanism: 'Chạy đồng thời 9 bài kiểm thử tất định (T-01 → T-09) cô lập trong bộ nhớ/thư mục tạm, không chạm dữ liệu thật.',
+    role: 'Gom gọn toàn bộ phần nền tảng hệ thống thành 3 trụ cột dễ kiểm soát: (1) Mã nguồn & Hợp đồng API an toàn, (2) Dữ liệu & Giờ Việt Nam (+07:00), (3) Nghiệp vụ lõi & Đường ống AI/Tìm kiếm thật.',
+    mechanism: 'Chạy tự động 3 hạng mục T-1.1 → T-1.3 hoàn toàn trên dữ liệu thật và thư mục nháp cô lập, không chạm dữ liệu khách hàng.',
   },
-  't-01': {
-    role: 'Ngăn chặn lỗi cú pháp Python, lỗ hổng tắt xác thực TLS (verify=False), cộng lệch giờ thủ công (+12h) và khóa cứng API key.',
-    mechanism: 'Phân tích cây cú pháp AST trên toàn bộ mã nguồn sản phẩm services/, contracts/, evaluation/.',
+  't-1.1': {
+    role: 'Bảo đảm mã nguồn Python không lỗi cú pháp, không tắt xác thực kết nối HTTPS, không cộng lệch giờ thủ công (+12h), không để lộ khóa API và khuôn dữ liệu API tự chặn giá trị sai.',
+    mechanism: 'Phân tích cấu trúc code Python trên services/, contracts/, evaluation/ và kiểm định các khuôn dữ liệu DTO (việc kiểm tra TypeScript Frontend chạy riêng trên CI Offline).',
   },
-  't-02': {
-    role: 'Đảm bảo hợp đồng kiểu dữ liệu giữa Backend (Pydantic) và Frontend (TypeScript) khớp nhau hoàn toàn, tránh lỗi runtime do sai kiểu.',
-    mechanism: 'Chạy tsc --noEmit phía Frontend, kiểm tra validation Pydantic DTO và đối chiếu chéo các trường bắt buộc.',
+  't-1.2': {
+    role: 'Bảo đảm kho chính sách và đơn hàng không trùng mã/âm tiền, mọi chính sách quá hạn hoặc bị thay thế đều bị khóa theo giờ Việt Nam (+07:00), và đề đánh giá không trùng câu mẫu trong prompt.',
+    mechanism: 'Kiểm định trực tiếp policies.json, mock_orders.json, ca biên nửa đêm 23:59 → 00:01 (+07:00), đồng hồ trình duyệt và so khớp trùng lặp trên các bộ đề đang có.',
   },
-  't-03': {
-    role: 'Bảo đảm kho dữ liệu gốc (policies.json và mock_orders.json) không trùng ID, không âm tiền và đúng cấu trúc.',
-    mechanism: 'Đọc trực tiếp 2 tệp JSON và kiểm chứng từng bản ghi theo schema RetrievedDocument và ràng buộc đơn hàng.',
+  't-1.3': {
+    role: 'Xác nhận các hàm nghiệp vụ cốt lõi (khôi phục dấu tiếng Việt, tách mã đơn/SĐT/vận đơn, chặn xem trộm đơn, sửa & hoàn tác chính sách) và đường ống RAG + mô hình 17 nhãn thật hoạt động thông suốt.',
+    mechanism: 'Chạy cô lập trên thư mục tạm, nạp thật policy_index.pkl và bộ phân loại Intent tiếng Việt/Anh (17 nhãn), đồng thời đưa tệp hỏng vào để kiểm chứng cơ chế chặn lỗi an toàn.',
   },
-  't-04': {
-    role: 'Đảm bảo hệ thống vận hành theo đúng giờ chuẩn Việt Nam (+07:00), chặn chính sách quá hạn và cảnh báo ngay nếu đồng hồ giao diện bị lệch.',
-    mechanism: 'Đối chiếu múi giờ hệ thống (+07:00), rà soát expiration_date của policies.json và kiểm tra ca biên nửa đêm.',
+  't-behavioral': {
+    role: 'Gom gọn toàn bộ kiểm thử hiểu ý định & hội thoại thành 3 mục dễ hiểu: (1) Hiểu câu cơ bản & tách mã đơn/SĐT, (2) Biến đổi câu chữ, đổi ý & ca bức xúc, (3) Trí nhớ & an toàn hội thoại nhiều lượt.',
+    mechanism: 'Chạy tự động 3 hạng mục T-2.1 → T-2.3 trên benchmark/nlu_benchmark_template.csv, bộ giải ML 17 nhãn offline và SQLite tạm.',
   },
-  't-05': {
-    role: 'Chống gian lận điểm số do dữ liệu đánh giá (Benchmark) bị trùng lặp với tập huấn luyện hoặc ví dụ few-shot trong prompt.',
-    mechanism: 'Chuẩn hóa tiếng Việt + so sánh Exact Match và Near-Duplicate (Jaccard >= 0.85) giữa nguồn học và tập Benchmark.',
+  't-2.1': {
+    role: 'Kiểm tra bộ câu mẫu đã phủ đủ 17 nhóm ý định & 5 kiểu viết chưa, tách mã đơn/SĐT/vận đơn chính xác 100% và xem bộ giải đoán đúng bao nhiêu % câu cơ bản.',
+    mechanism: 'Nhánh A kiểm tra tất định độ phủ & tách thực thể từ CSV; Nhánh B chạy 45 câu cơ bản qua bộ giải offline để chỉ rõ các câu đoán sai.',
   },
-  't-06': {
-    role: 'Kiểm chứng từng hàm xử lý lõi ở Backend hoạt động chính xác trước khi ghép toàn tuyến.',
-    mechanism: 'Chạy cô lập bộ kiểm thử cho chuẩn hóa tiếng Việt, tách đa mã đơn/SĐT, tra cứu đơn hàng và cập nhật -> rollback chính sách trong thư mục tạm.',
+  't-2.2': {
+    role: 'Đặt cạnh nhau 4 phép thử biến đổi câu: bộ lọc chữ tất định (100%), giữ nguyên ý khi thêm lời chào, phân biệt cặp câu đổi ý/trái nghĩa và chuyển nhân viên an toàn khi khách bức xúc/viết tắt nặng.',
+    mechanism: 'Kiểm tra 8 cặp lọc chữ trực tiếp (không gọi AI), 11 cặp giữ ý (INV), 11 cặp đổi ý chấm cả 2 vế (DIR) và 9 ca cực đoan qua bộ giải offline.',
   },
-  't-07': {
-    role: 'Đảm bảo logic sắp xếp ưu tiên hàng đợi, trích dẫn câu hỏi Messenger, tách [POL-...] và bộ phân giải QA trên Frontend luôn đúng.',
-    mechanism: 'Thực thi bộ unit test Node (chat-helpers.test.mjs & qa-catalog.test.mjs) và phân tích từng ca đạt/lỗi.',
-  },
-  't-08': {
-    role: 'Kiểm chứng khả năng nạp RAG Vector Index và Model ML, phát hiện cảnh báo lệch version sklearn và không sập ngầm khi gặp tệp hỏng.',
-    mechanism: 'Nạp thật policy_index.pkl, quét artifacts/models/intent/ & ML-model/ bắt cảnh báo version, và thử nạp tệp rác để xác nhận fail-closed.',
-  },
-  't-09': {
-    role: 'Chứng minh dây chuyền lập chỉ mục RAG và pipeline huấn luyện phân loại intent vẫn chạy thông suốt từ đầu đến cuối.',
-    mechanism: 'Chạy thử fit -> lưu -> nạp lại -> truy vấn/dự đoán trên dữ liệu thật/mẫu nhỏ trong thư mục tạm tự xóa.',
+  't-2.3': {
+    role: 'Kiểm tra trí nhớ hội thoại nhiều lượt: không lẫn dữ liệu giữa các khách, tự hiểu "đơn đó" ở lượt sau, chuyển mượt giữa 2 đơn và chặn ngay tấn công/xem trộm ở lượt chat thứ 2.',
+    mechanism: 'Chạy tuần tự các lượt hội thoại thật trên SQLite WAL trong thư mục tạm cô lập.',
   },
 };
 
-function renderStatusPill(status: TestingItemStatus) {
+function renderStatusPill(status: TestingItemStatus | TestingCheckStatus) {
   switch (status) {
     case 'PASS':
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
           <CheckCircle2 className="w-3.5 h-3.5" /> PASS
         </span>
       );
     case 'WARN':
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
           <AlertTriangle className="w-3.5 h-3.5" /> WARN
         </span>
       );
     case 'PENDING':
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
           <Clock className="w-3.5 h-3.5" /> CHỜ NẠP
         </span>
       );
     default:
       return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
           <XCircle className="w-3.5 h-3.5" /> {status}
         </span>
       );
   }
 }
 
+type SpecimenFilter = 'ALL' | 'PASS' | 'ATTENTION';
+
 export const FoundationsTestPanel: React.FC<FoundationsTestPanelProps> = ({
   selectionId,
   onSelectItem,
 }) => {
   const [itemResults, setItemResults] = useState<Record<string, TestingItemRunResult>>({});
-  const [groupResult, setGroupResult] = useState<TestingGroupRunResult | null>(null);
+  const [groupResults, setGroupResults] = useState<Record<string, TestingGroupRunResult>>({});
   const [isRunning, setIsRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [expandedEvidenceIds, setExpandedEvidenceIds] = useState<Record<string, boolean>>({});
+  const [specimenFilters, setSpecimenFilters] = useState<Record<string, SpecimenFilter>>({});
 
-  const isGroupView = selectionId === 't-foundations';
+  const activeGroupId = resolveGroupId(selectionId);
+  const isGroupView = selectionId === 't-foundations' || selectionId === 't-behavioral';
   const currentItemResult = !isGroupView ? itemResults[selectionId] : undefined;
-  const info = ITEM_EXPLANATIONS[selectionId] || ITEM_EXPLANATIONS['t-foundations'];
+  const currentGroupResult = isGroupView ? groupResults[activeGroupId] : undefined;
+  const info = ITEM_EXPLANATIONS[selectionId] || ITEM_EXPLANATIONS[activeGroupId];
 
   const browserClockStatus = useMemo(() => {
     const tzOffsetMinutes = new Date().getTimezoneOffset(); // -420 means UTC+7
     const tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown';
     const isVnOffset = tzOffsetMinutes === -420;
 
-    if (!currentItemResult || selectionId !== 't-04' || !currentItemResult.metadata) {
+    if (!currentItemResult || selectionId !== 't-1.2' || !currentItemResult.metadata) {
       return {
         isVnOffset,
         tzName,
@@ -137,21 +143,47 @@ export const FoundationsTestPanel: React.FC<FoundationsTestPanelProps> = ({
     };
   }, [currentItemResult, selectionId]);
 
+  const applyDefaultExpanded = (items: TestingItemRunResult[]) => {
+    setExpandedEvidenceIds((prev) => {
+      const next = { ...prev };
+      for (const item of items) {
+        let openedAny = false;
+        for (const chk of item.checks || []) {
+          const hasPayload = (chk.specimens && chk.specimens.length > 0) || (chk.evidence && chk.evidence.length > 0);
+          if (hasPayload && (chk.status === 'FAIL' || chk.status === 'WARN')) {
+            next[chk.id] = true;
+            openedAny = true;
+          }
+        }
+        if (!openedAny) {
+          const firstWithPayload = (item.checks || []).find(
+            (chk) => (chk.specimens && chk.specimens.length > 0) || (chk.evidence && chk.evidence.length > 0)
+          );
+          if (firstWithPayload) {
+            next[firstWithPayload.id] = true;
+          }
+        }
+      }
+      return next;
+    });
+  };
+
   const runGroupChecks = async () => {
     setIsRunning(true);
     setRunError(null);
     try {
-      const res: TestingGroupRunResult = await apiClient.runTestingGroup('t-foundations');
+      const res: TestingGroupRunResult = await apiClient.runTestingGroup(activeGroupId);
       if (res.error) {
         setRunError(res.error);
         return;
       }
-      setGroupResult(res);
+      setGroupResults((prev) => ({ ...prev, [activeGroupId]: res }));
       const mapped: Record<string, TestingItemRunResult> = {};
       for (const item of res.items || []) {
         mapped[item.item_id] = item;
       }
       setItemResults((prev) => ({ ...prev, ...mapped }));
+      applyDefaultExpanded(res.items || []);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Không kết nối được Gateway /testing/run';
       setRunError(
@@ -174,6 +206,7 @@ export const FoundationsTestPanel: React.FC<FoundationsTestPanelProps> = ({
         return;
       }
       setItemResults((prev) => ({ ...prev, [selectionId]: res }));
+      applyDefaultExpanded([res]);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Không kết nối được Gateway /testing/run';
       setRunError(
@@ -190,7 +223,202 @@ export const FoundationsTestPanel: React.FC<FoundationsTestPanelProps> = ({
     setExpandedEvidenceIds((prev) => ({ ...prev, [rowId]: !prev[rowId] }));
   };
 
-  const activeResult = isGroupView ? groupResult : currentItemResult;
+  const activeResult = isGroupView ? currentGroupResult : currentItemResult;
+
+  const distributionStats = useMemo(() => {
+    if (!activeResult) return null;
+    if (isGroupView && currentGroupResult) {
+      const counts = { PASS: 0, WARN: 0, FAIL: 0, PENDING: 0 };
+      for (const it of currentGroupResult.items || []) {
+        if (it.status === 'PASS') counts.PASS += 1;
+        else if (it.status === 'WARN') counts.WARN += 1;
+        else if (it.status === 'PENDING') counts.PENDING += 1;
+        else counts.FAIL += 1;
+      }
+      const total = currentGroupResult.items.length;
+      return { unitLabel: 'hạng mục', total, ...counts };
+    }
+    if (!isGroupView && currentItemResult) {
+      const allSpecimens: TestingSpecimen[] = (currentItemResult.checks || []).flatMap(
+        (c) => c.specimens || []
+      );
+      const sourceList: Array<{ status: string }> =
+        allSpecimens.length > 0 ? allSpecimens : currentItemResult.checks || [];
+      const counts = { PASS: 0, WARN: 0, FAIL: 0, PENDING: 0 };
+      for (const row of sourceList) {
+        if (row.status === 'PASS') counts.PASS += 1;
+        else if (row.status === 'WARN') counts.WARN += 1;
+        else if (row.status === 'PENDING') counts.PENDING += 1;
+        else counts.FAIL += 1;
+      }
+      return {
+        unitLabel: allSpecimens.length > 0 ? 'mẫu kiểm chứng' : 'hạng mục kiểm tra',
+        total: sourceList.length,
+        ...counts,
+      };
+    }
+    return null;
+  }, [activeResult, isGroupView, currentGroupResult, currentItemResult]);
+
+  const renderDistributionBar = () => {
+    if (!distributionStats || distributionStats.total === 0) return null;
+    const { total, PASS, WARN, FAIL, PENDING, unitLabel } = distributionStats;
+    const pct = (n: number) => `${((n / total) * 100).toFixed(1)}%`;
+    return (
+      <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+          <span className="font-semibold text-slate-800">
+            Phân bổ kết quả ({total} {unitLabel})
+          </span>
+          <div className="flex flex-wrap items-center gap-3 font-medium">
+            <span className="text-emerald-700">Đạt: {PASS} ({pct(PASS)})</span>
+            {WARN > 0 && <span className="text-amber-700">Cảnh báo: {WARN} ({pct(WARN)})</span>}
+            {FAIL > 0 && <span className="text-rose-700">Lỗi: {FAIL} ({pct(FAIL)})</span>}
+            {PENDING > 0 && <span className="text-slate-500">Chờ nạp: {PENDING}</span>}
+          </div>
+        </div>
+        <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
+          {PASS > 0 && (
+            <div
+              className="bg-emerald-500 h-full transition-all"
+              style={{ width: `${(PASS / total) * 100}%` }}
+              title={`PASS: ${PASS}`}
+            />
+          )}
+          {WARN > 0 && (
+            <div
+              className="bg-amber-400 h-full transition-all"
+              style={{ width: `${(WARN / total) * 100}%` }}
+              title={`WARN: ${WARN}`}
+            />
+          )}
+          {FAIL > 0 && (
+            <div
+              className="bg-rose-500 h-full transition-all"
+              style={{ width: `${(FAIL / total) * 100}%` }}
+              title={`FAIL: ${FAIL}`}
+            />
+          )}
+          {PENDING > 0 && (
+            <div
+              className="bg-slate-300 h-full transition-all"
+              style={{ width: `${(PENDING / total) * 100}%` }}
+              title={`PENDING: ${PENDING}`}
+            />
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderSpecimensBlock = (row: TestingCheckRow) => {
+    const specimens = row.specimens || [];
+    const filter = specimenFilters[row.id] || 'ALL';
+    const passCount = specimens.filter((s) => s.status === 'PASS').length;
+    const attnCount = specimens.length - passCount;
+    const visibleSpecimens =
+      filter === 'PASS'
+        ? specimens.filter((s) => s.status === 'PASS')
+        : filter === 'ATTENTION'
+          ? specimens.filter((s) => s.status !== 'PASS')
+          : specimens;
+
+    return (
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {row.dataset_source ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[12px] text-slate-700 font-medium">
+              <Database className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <span>Nguồn mẫu: {row.dataset_source}</span>
+            </span>
+          ) : (
+            <span />
+          )}
+
+          {specimens.length > 0 && (
+            <div className="inline-flex items-center gap-1 rounded-lg bg-slate-200/70 p-0.5 text-[12px]">
+              {(
+                [
+                  { id: 'ALL' as SpecimenFilter, text: `Tất cả (${specimens.length})` },
+                  { id: 'PASS' as SpecimenFilter, text: `Đạt (${passCount})` },
+                  { id: 'ATTENTION' as SpecimenFilter, text: `Cảnh báo / Lỗi (${attnCount})` },
+                ]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSpecimenFilters((prev) => ({ ...prev, [row.id]: tab.id }))}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
+                    filter === tab.id
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.text}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {specimens.length > 0 ? (
+          <div className="max-h-[340px] overflow-auto rounded-lg border border-slate-200 bg-white">
+            <table className="w-full text-left border-collapse min-w-[680px] text-[12.5px]">
+              <thead className="sticky top-0 bg-slate-100 border-b border-slate-200 text-slate-600 font-semibold z-10">
+                <tr>
+                  <th className="py-2 px-3 w-[15%]">Mã / Lát cắt</th>
+                  <th className="py-2 px-3 w-[33%]">Dữ liệu đầu vào (Input)</th>
+                  <th className="py-2 px-3 w-[21%]">Kỳ vọng (Expected)</th>
+                  <th className="py-2 px-3 w-[23%]">Thực tế quan sát (Observed)</th>
+                  <th className="py-2 px-3 w-[8%] text-right">Kết quả</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {visibleSpecimens.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-4 px-3 text-center text-slate-500">
+                      Không có mẫu nào thuộc bộ lọc này.
+                    </td>
+                  </tr>
+                ) : (
+                  visibleSpecimens.map((sp) => (
+                    <tr
+                      key={sp.id}
+                      className={
+                        sp.status === 'FAIL'
+                          ? 'bg-rose-50/50'
+                          : sp.status === 'WARN'
+                            ? 'bg-amber-50/40'
+                            : 'hover:bg-slate-50/70'
+                      }
+                    >
+                      <td className="py-2 px-3 align-top font-mono text-[12px] font-semibold text-slate-700">
+                        {sp.label || sp.id}
+                      </td>
+                      <td className="py-2 px-3 align-top text-slate-800 break-words">{sp.input_data}</td>
+                      <td className="py-2 px-3 align-top text-slate-600 break-words">{sp.expected}</td>
+                      <td className="py-2 px-3 align-top font-mono text-[12px] text-slate-800 break-words">
+                        {sp.observed}
+                      </td>
+                      <td className="py-2 px-3 align-top text-right whitespace-nowrap">
+                        {renderStatusPill(sp.status)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <ul className="space-y-1.5 text-[13px] font-mono text-slate-700 list-disc pl-5">
+            {row.evidence.map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  };
 
   const renderChecksTable = (checks: TestingCheckRow[]) => (
     <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -200,13 +428,16 @@ export const FoundationsTestPanel: React.FC<FoundationsTestPanelProps> = ({
             <th className="py-3 px-4">Hạng mục kiểm tra</th>
             <th className="py-3 px-4">Phạm vi</th>
             <th className="py-3 px-4">Trạng thái</th>
-            <th className="py-3 px-4">Chi tiết</th>
+            <th className="py-3 px-4">Chi tiết & Bằng chứng mẫu</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200 bg-white text-[14px]">
           {checks.map((row) => {
-            const hasEvidence = row.evidence && row.evidence.length > 0;
+            const specCount = row.specimens?.length || 0;
+            const evCount = row.evidence?.length || 0;
+            const hasDetails = specCount > 0 || evCount > 0 || Boolean(row.dataset_source);
             const isOpen = Boolean(expandedEvidenceIds[row.id]);
+            const toggleCount = specCount > 0 ? specCount : evCount;
             return (
               <React.Fragment key={row.id}>
                 <tr className="hover:bg-slate-50/70">
@@ -216,27 +447,27 @@ export const FoundationsTestPanel: React.FC<FoundationsTestPanelProps> = ({
                   <td className="py-3 px-4 text-slate-700 leading-relaxed">
                     <div className="flex items-start justify-between gap-2">
                       <span>{row.detail}</span>
-                      {hasEvidence && (
+                      {hasDetails && (
                         <button
                           type="button"
                           onClick={() => toggleEvidence(row.id)}
                           className="inline-flex items-center gap-1 text-[13px] font-semibold text-blue-600 hover:text-blue-800 shrink-0 cursor-pointer"
                         >
-                          {isOpen ? 'Ẩn' : `Xem (${row.evidence.length})`}
+                          {isOpen
+                            ? 'Ẩn mẫu'
+                            : toggleCount > 0
+                              ? `Xem mẫu (${toggleCount})`
+                              : 'Chi tiết'}
                           {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                         </button>
                       )}
                     </div>
                   </td>
                 </tr>
-                {hasEvidence && isOpen && (
-                  <tr className="bg-slate-50/80">
-                    <td colSpan={4} className="px-5 py-3">
-                      <ul className="space-y-1.5 text-[13px] font-mono text-slate-700 list-disc pl-5">
-                        {row.evidence.map((line, i) => (
-                          <li key={i}>{line}</li>
-                        ))}
-                      </ul>
+                {hasDetails && isOpen && (
+                  <tr className="bg-slate-50/90">
+                    <td colSpan={4} className="px-4 py-3.5">
+                      {renderSpecimensBlock(row)}
                     </td>
                   </tr>
                 )}
@@ -250,7 +481,7 @@ export const FoundationsTestPanel: React.FC<FoundationsTestPanelProps> = ({
 
   return (
     <div className="p-6 space-y-5">
-      {/* 1. Prominent Top Action Toolbar — easy to spot & click immediately */}
+      {/* 1. Prominent Top Action Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 px-4 py-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <button
@@ -292,8 +523,8 @@ export const FoundationsTestPanel: React.FC<FoundationsTestPanelProps> = ({
         </div>
       </div>
 
-      {/* 3. Live UI Clock Check (T-04) */}
-      {selectionId === 't-04' && (
+      {/* 3. Live UI Clock Check (T-1.2) */}
+      {selectionId === 't-1.2' && (
         <div
           className={`rounded-xl border px-4 py-3 text-[14px] flex flex-wrap items-center justify-between gap-2 ${
             browserClockStatus.isAligned
@@ -339,8 +570,11 @@ export const FoundationsTestPanel: React.FC<FoundationsTestPanelProps> = ({
         </div>
       )}
 
-      {/* 4A. Group View Summary Table (t-foundations) */}
-      {isGroupView && groupResult && (
+      {/* Visual Distribution Bar */}
+      {renderDistributionBar()}
+
+      {/* 4A. Group View Summary Table */}
+      {isGroupView && currentGroupResult && (
         <div className="overflow-x-auto rounded-xl border border-slate-200">
           <table className="w-full text-left border-collapse min-w-[580px]">
             <thead>
@@ -348,30 +582,40 @@ export const FoundationsTestPanel: React.FC<FoundationsTestPanelProps> = ({
                 <th className="py-3 px-4">Mã</th>
                 <th className="py-3 px-4">Hạng mục</th>
                 <th className="py-3 px-4">Tóm tắt</th>
+                <th className="py-3 px-4">Mẫu đối chứng</th>
                 <th className="py-3 px-4">Trạng thái</th>
                 <th className="py-3 px-4 text-right">Chi tiết</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 bg-white text-[14px]">
-              {groupResult.items.map((it) => (
-                <tr key={it.item_id} className="hover:bg-slate-50/70">
-                  <td className="py-3 px-4 font-mono font-bold text-slate-700">{it.code}</td>
-                  <td className="py-3 px-4 font-semibold text-slate-900">{it.title}</td>
-                  <td className="py-3 px-4 text-slate-600">
-                    {it.summary_metrics.map((m) => `${m.label}: ${m.value}`).join(' • ')}
-                  </td>
-                  <td className="py-3 px-4">{renderStatusPill(it.status)}</td>
-                  <td className="py-3 px-4 text-right">
-                    <button
-                      type="button"
-                      onClick={() => onSelectItem(it.item_id)}
-                      className="inline-flex items-center gap-1 text-[14px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
-                    >
-                      Mở <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {currentGroupResult.items.map((it) => {
+                const totalSpecs = (it.checks || []).reduce(
+                  (acc, c) => acc + (c.specimens?.length || 0),
+                  0
+                );
+                return (
+                  <tr key={it.item_id} className="hover:bg-slate-50/70">
+                    <td className="py-3 px-4 font-mono font-bold text-slate-700">{it.code}</td>
+                    <td className="py-3 px-4 font-semibold text-slate-900">{it.title}</td>
+                    <td className="py-3 px-4 text-slate-600">
+                      {it.summary_metrics.map((m) => `${m.label}: ${m.value}`).join(' • ')}
+                    </td>
+                    <td className="py-3 px-4 font-mono text-[13px] text-slate-600">
+                      {totalSpecs > 0 ? `${totalSpecs} mẫu` : '—'}
+                    </td>
+                    <td className="py-3 px-4">{renderStatusPill(it.status)}</td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => onSelectItem(it.item_id)}
+                        className="inline-flex items-center gap-1 text-[14px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer"
+                      >
+                        Mở <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

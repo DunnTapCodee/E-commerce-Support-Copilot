@@ -13,6 +13,21 @@ from evaluation.testing_suite.contracts import TestingCheckRow, TestingItemStatu
 DEFAULT_ROOT_DIR = Path(__file__).resolve().parents[3]
 SKIP_DIR_NAMES = {"__pycache__", ".venv", "venv", "node_modules", ".git", ".pytest_cache", "dist"}
 VALID_POLICY_TYPES = {"permanent", "temporary", "superseded"}
+SECRET_LITERAL_RE = re.compile(
+    r"\b(?:sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|ghp_[A-Za-z0-9]{30,})\b"
+)
+
+
+def extract_few_shot_examples(classifier_path: Path) -> List[str]:
+    """Extract Vietnamese few-shot example phrases embedded in llm_classifier.py prompt descriptions."""
+    if not classifier_path.exists():
+        return []
+    text = classifier_path.read_text(encoding="utf-8")
+    examples: List[str] = []
+    for segment in re.findall(r"ví dụ:\s*([^)\"]+)", text, flags=re.IGNORECASE):
+        for phrase in re.findall(r"'([^']{4,})'", segment):
+            examples.append(phrase.strip())
+    return examples
 
 
 def resolve_root(root_dir: Optional[Path]) -> Path:

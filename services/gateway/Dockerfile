@@ -9,6 +9,7 @@ COPY contracts/ /app/contracts/
 COPY services/ /app/services/
 COPY evaluation/ /app/evaluation/
 COPY data/ /app/data/
+COPY benchmark/ /app/benchmark/
 
 ENV PYTHONPATH=/app
 ENV PORT=8000

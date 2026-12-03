@@ -191,6 +191,11 @@ services:
     container_name: gateway
     ports:
       - "${GATEWAY_HOST_PORT:-18000}:8000"
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts:ro
+      - ./ML-model:/app/ML-model:ro
+      - ./benchmark:/app/benchmark:ro
     environment:
       - PORT=8000
       - INTENT_CONFIDENCE_THRESHOLD=${INTENT_CONFIDENCE_THRESHOLD:-0.60}

@@ -12,6 +12,7 @@ ORDER_RE = re.compile(r"\bORD-[A-Za-z0-9-]+\b", re.IGNORECASE)
 LOOSE_ORDER_RE = re.compile(r"(?:đơn\s*(?:hàng)?\s*(?:số|mã)?\s*#?|(?:mã\s*đơn\s*#?))\s*(\d{4,6})\b", re.IGNORECASE)
 DIGIT_ORDER_RE = re.compile(r"^\s*#?(\d{4,6})\s*$")
 PHONE_RE = re.compile(r"\b(0[35789]\d{8})\b")
+TRACKING_RE = re.compile(r"\b(?:GIAO|GHN|GHTK|VTP|VIET|VTPOST|SPX|TIKI|NINJ|JT)[A-Z0-9]{6,}\b", re.IGNORECASE)
 AMOUNT_RE = re.compile(r"\b(\d{1,3}(?:[.,]\d{3})*|\d+)\s*(?:k|đ|vnđ|vnd|dong|đồng)\b", re.IGNORECASE)
 CARRIER_RE = re.compile(r"\b(tikinow|ghn|ghtk|viettel\s*post|ninja\s*van|j&t|shopee\s*express)\b", re.IGNORECASE)
 
@@ -36,27 +37,41 @@ def extract_all_order_ids(text: str) -> List[str]:
     return found
 
 
+def extract_surface_entities(text: str) -> Dict[str, Optional[str]]:
+    """Deterministically extract explicit surface order_id, phone, and tracking_code without DB lookup."""
+    order_id: Optional[str] = None
+    order_ids = extract_all_order_ids(text or "")
+    if order_ids:
+        order_id = order_ids[0]
+
+    phone_match = PHONE_RE.search(text or "")
+    phone = phone_match.group(0) if phone_match else None
+
+    tracking_match = TRACKING_RE.search(text or "")
+    tracking_code = tracking_match.group(0).upper() if tracking_match else None
+
+    return {
+        "order_id": order_id,
+        "phone": phone,
+        "tracking_code": tracking_code,
+    }
+
+
 def extract_facts(text: str, customer_id: Optional[str] = None) -> Dict[str, Any]:
     """Extract domain facts from customer utterance, falling back to local hybrid order matcher."""
     facts: Dict[str, Any] = {}
 
-    order_match = ORDER_RE.search(text)
-    if order_match:
-        facts["order_id"] = order_match.group(0).upper()
-    else:
-        loose_match = LOOSE_ORDER_RE.search(text)
-        if loose_match:
-            facts["order_id"] = f"ORD-{loose_match.group(1)}"
-        else:
-            digit_match = DIGIT_ORDER_RE.search(text.strip())
-            if digit_match:
-                facts["order_id"] = f"ORD-{digit_match.group(1)}"
+    surface = extract_surface_entities(text)
+    if surface["order_id"]:
+        facts["order_id"] = surface["order_id"]
 
-    phone_match = PHONE_RE.search(text)
-    if phone_match:
-        phone_val = phone_match.group(0)
+    if surface["phone"]:
+        phone_val = surface["phone"]
         facts["phone"] = phone_val
         facts["phone_number"] = phone_val
+
+    if surface["tracking_code"]:
+        facts["tracking_code"] = surface["tracking_code"]
 
     amount_match = AMOUNT_RE.search(text)
     if amount_match:
