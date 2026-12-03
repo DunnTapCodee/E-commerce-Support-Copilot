@@ -152,6 +152,9 @@ class AuditLogCreate(BaseModel):
     retrieved_doc_ids: str = Field(default="", description="Comma-separated IDs of retrieved docs")
     raw_draft_text: str = Field(..., description="Unedited LLM draft text")
     latency_ms: int = Field(default=0, ge=0, description="End-to-end processing latency")
+    model_name: Optional[str] = None
+    generation_mode: Optional[str] = None
+    components_used: Dict[str, str] = Field(default_factory=dict)
 
 
 class HumanActionUpdate(BaseModel):

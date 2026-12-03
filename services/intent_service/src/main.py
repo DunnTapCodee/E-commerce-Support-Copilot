@@ -36,13 +36,17 @@ app = FastAPI(title='Bilingual Intent Service', version='2.0.0', lifespan=lifesp
 
 @app.get('/health')
 def health_check():
-    healthy = predictor_instance is not None and predictor_instance.is_loaded
+    return intent_health_snapshot(predictor_instance, load_error)
+
+
+def intent_health_snapshot(predictor, error=None):
+    healthy = predictor is not None and predictor.is_loaded
     return {'status': 'healthy' if healthy else 'degraded', 'service': 'intent_service',
             'model_loaded': healthy,
-            'ml_artifacts_loaded': predictor_instance.has_ml_artifacts if predictor_instance is not None else False,
-            'intent_backend': predictor_instance.intent_backend if predictor_instance is not None else None,
+            'ml_artifacts_loaded': predictor.has_ml_artifacts if predictor is not None else False,
+            'intent_backend': predictor.intent_backend if predictor is not None else None,
             'routing_mode': os.getenv('INTENT_ROUTING_MODE', 'router'),
-            'models': predictor_instance.models if healthy else {}, 'error': load_error}
+            'models': predictor.models if healthy else {}, 'error': error}
 
 
 @app.post('/predict', response_model=IntentPredictionResponse)

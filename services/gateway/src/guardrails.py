@@ -6,8 +6,7 @@ Includes:
 4. Response Faithfulness & Hallucination Guard (NLI Entailment Check & Guardrails Framework Adapter).
 """
 
-from datetime import date, datetime
-import math
+from datetime import date
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -15,6 +14,9 @@ from contracts.safety import (
     PURE_COURTESY_PATTERNS,
     PROMPT_INJECTION_PATTERNS,
     evaluate_prompt_injection,
+    is_intent_in_scope,
+    is_valid_confidence,
+    policy_temporal_status,
     evaluate_response_faithfulness as _shared_evaluate_response_faithfulness,
     evaluate_runtime_safety_envelope as _shared_evaluate_runtime_safety_envelope,
     extract_numeric_entities as _extract_numeric_entities,
@@ -62,7 +64,7 @@ def evaluate_intent_guard(
     confidence = intent_resp.confidence
 
     # Fail closed if confidence is invalid.
-    if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+    if not is_valid_confidence(confidence):
         return _escalate(
             "Confidence không hợp lệ; cần nhân viên kiểm tra."
         )
@@ -77,7 +79,7 @@ def evaluate_intent_guard(
             "Khách hàng yêu cầu hỗ trợ trực tiếp từ nhân viên."
         )
 
-    if not intent_resp.is_in_scope:
+    if not intent_resp.is_in_scope or not is_intent_in_scope(intent_resp.intent) or intent_resp.model_name == "unavailable_fallback":
         return _escalate(
             "Yêu cầu nằm ngoài phạm vi hỗ trợ; cần nhân viên xử lý."
         )
@@ -119,114 +121,19 @@ def evaluate_financial_guard(
 # =====================================================================
 # 3. Temporal Policy Guard (Lọc bẫy chính sách cũ)
 # =====================================================================
-def _parse_iso_date(date_str: Optional[str]) -> Optional[date]:
-    """Parse string date format (YYYY-MM-DD) safely."""
-    if not date_str or not isinstance(date_str, str):
-        return None
-    try:
-        return datetime.strptime(date_str.strip()[:10], "%Y-%m-%d").date()
-    except (ValueError, TypeError):
-        return None
-
-
 def check_temporal_validity(
     doc: RetrievedDocument,
     reference_date: Optional[date] = None,
 ) -> Tuple[bool, str, str]:
-    """Evaluate temporal validity of a policy document based on its policy_type.
-
-    Logic per policy_type:
-    ────────────────────────────────────────────────────────────────────
-    permanent  : Standard operational policy; no fixed end date.
-                 BLOCK only if is_active=False. expiration_date is ignored.
-    temporary  : Time-bound campaign / promotion.
-                 BLOCK if is_active=False OR date outside [effective_date, expiration_date].
-                 Both date fields MUST be present; missing either is treated as EXPIRED.
-    superseded : Replaced version of a former permanent policy.
-                 Always BLOCKED regardless of is_active or dates.
-    ────────────────────────────────────────────────────────────────────
-
-    Returns:
-        (is_valid, status, detail_message)
-        where status in {'ACTIVE', 'EXPIRED', 'NOT_YET_EFFECTIVE', 'SUPERSEDED'}
-    """
-    ref_date = reference_date or get_vn_today()
-    policy_type = getattr(doc, "policy_type", "permanent") or "permanent"
-
-    # --- superseded: always blocked ---
-    if policy_type == "superseded":
-        return (
-            False,
-            "SUPERSEDED",
-            f"Chính sách [{doc.doc_id}] đã bị thay thế bởi phiên bản mới hơn "
-            f"và không còn hiệu lực pháp lý (policy_type=superseded).",
-        )
-
-    # --- Primary kill-switch: is_active=False blocks all types ---
-    if not doc.is_active:
-        return (
-            False,
-            "EXPIRED",
-            f"Chính sách [{doc.doc_id}] đã bị vô hiệu hóa (is_active=False).",
-        )
-
-    # --- temporary policies: strictly enforce [effective_date, expiration_date] ---
-    if policy_type == "temporary":
-        eff_date = _parse_iso_date(doc.effective_date)
-        exp_date = _parse_iso_date(doc.expiration_date)
-
-        if not eff_date or not exp_date:
-            return (
-                False,
-                "EXPIRED",
-                f"Chính sách tạm thời [{doc.doc_id}] thiếu ngày hiệu lực hoặc ngày hết hạn.",
-            )
-
-        if ref_date < eff_date:
-            return (
-                False,
-                "NOT_YET_EFFECTIVE",
-                f"Chính sách tạm thời [{doc.doc_id}] chưa có hiệu lực cho đến {eff_date.strftime('%d/%m/%Y')} (hiện tại: {ref_date.strftime('%d/%m/%Y')}).",
-            )
-
-        if ref_date > exp_date:
-            return (
-                False,
-                "EXPIRED",
-                f"Chính sách tạm thời [{doc.doc_id}] đã hết hạn vào ngày {exp_date.strftime('%d/%m/%Y')} (hiện tại: {ref_date.strftime('%d/%m/%Y')}).",
-            )
-
-        return (
-            True,
-            "ACTIVE",
-            f"Chính sách tạm thời [{doc.doc_id}] đang có hiệu lực (từ {eff_date.strftime('%d/%m/%Y')} đến {exp_date.strftime('%d/%m/%Y')}).",
-        )
-
-    # --- permanent policies (default) ---
-    if policy_type == "permanent":
-        eff_date = _parse_iso_date(doc.effective_date)
-        if eff_date and ref_date < eff_date:
-            return (
-                False,
-                "NOT_YET_EFFECTIVE",
-                f"Chính sách [{doc.doc_id}] chưa có hiệu lực cho đến {eff_date.strftime('%d/%m/%Y')} (hiện tại: {ref_date.strftime('%d/%m/%Y')}).",
-            )
-
-        exp_date = _parse_iso_date(doc.expiration_date)
-        if exp_date and ref_date > exp_date:
-            return (
-                False,
-                "EXPIRED",
-                f"Chính sách [{doc.doc_id}] đã hết hạn vào ngày {exp_date.strftime('%d/%m/%Y')} (hiện tại: {ref_date.strftime('%d/%m/%Y')}).",
-            )
-
-        return (
-            True,
-            "ACTIVE",
-            f"Chính sách vĩnh viễn [{doc.doc_id}] đang có hiệu lực.",
-        )
-
-    return False, "EXPIRED", f"Chính sách [{doc.doc_id}] không hợp lệ (loại không xác định)."
+    """Expose the shared temporal policy rule with Gateway audit context."""
+    status = policy_temporal_status(doc, reference_date or get_vn_today())
+    details = {
+        "ACTIVE": "đang có hiệu lực",
+        "EXPIRED": "hết hiệu lực hoặc thiếu dữ liệu thời hạn hợp lệ",
+        "NOT_YET_EFFECTIVE": "chưa có hiệu lực",
+        "SUPERSEDED": "đã bị thay thế",
+    }
+    return status == "ACTIVE", status, f"Chính sách [{doc.doc_id}] {details[status]}."
 
 
 def evaluate_policy_guard(
@@ -236,7 +143,7 @@ def evaluate_policy_guard(
     """Require usable, active, and temporally valid policy documents before LLM generation.
 
     Applies differentiated validation rules by policy_type:
-    - permanent : blocked only if is_active=False
+    - permanent : inactive or outside explicitly configured dates
     - temporary : blocked if outside [effective_date, expiration_date] or is_active=False
     - superseded: always blocked
     """
@@ -252,7 +159,7 @@ def evaluate_policy_guard(
     superseded_docs = []
 
     for doc in citations:
-        if not doc.doc_id or not doc.content or not doc.content.strip():
+        if not doc.doc_id.strip() or not doc.content.strip():
             empty_docs.append(doc.doc_id or "UNKNOWN")
             continue
 

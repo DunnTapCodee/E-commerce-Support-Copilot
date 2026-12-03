@@ -3,10 +3,13 @@
 Located in contracts/ so both API Gateway and Conversation Service Docker
 images share one canonical, zero-duplication implementation.
 """
+from datetime import date
+import math
+from numbers import Real
 import re
 from typing import Any, Dict, FrozenSet, List, Optional, Tuple
 
-from contracts.schemas import GuardrailResult, RetrievedDocument
+from contracts.schemas import GuardrailResult, RetrievedDocument, get_vn_today
 
 # ---------------------------------------------------------------------------
 # Task 1: Customer Account Alias & Order Ownership Isolation (IDOR Prevention)
@@ -39,7 +42,7 @@ def is_order_owned_by_customer(
         return False
     allowed = canonical_customer_ids(session_customer_id)
     if not allowed:
-        return True
+        return False
     order_cust = str(order_data.get("customer_id", "")).strip().lower()
     return bool(order_cust and order_cust in allowed)
 
@@ -90,6 +93,34 @@ def is_intent_in_scope(intent_name: Optional[str], allow_chitchat_internal: bool
     if allow_chitchat_internal and intent_name in CHITCHAT_INTERNAL_INTENTS:
         return True
     return intent_name != OOS_LABEL and intent_name in CANONICAL_INTENTS
+
+
+def is_valid_confidence(value: Any) -> bool:
+    return isinstance(value, Real) and not isinstance(value, bool) and 0 <= value <= 1 and math.isfinite(value)
+
+
+def policy_temporal_status(doc: RetrievedDocument, today: Optional[date] = None) -> str:
+    """Use the same Vietnam calendar boundaries for retrieval and both generation paths."""
+    if doc.policy_type == "superseded":
+        return "SUPERSEDED"
+    if not doc.is_active or doc.policy_type not in {"temporary", "permanent"}:
+        return "EXPIRED"
+
+    ref = today or get_vn_today()
+    try:
+        start = date.fromisoformat(doc.effective_date.strip()) if doc.effective_date else None
+        end = date.fromisoformat(doc.expiration_date.strip()) if doc.expiration_date else None
+    except (ValueError, AttributeError):
+        return "EXPIRED"
+    if doc.policy_type == "temporary" and (start is None or end is None):
+        return "EXPIRED"
+    if start and end and start > end:
+        return "EXPIRED"
+    if start and ref < start:
+        return "NOT_YET_EFFECTIVE"
+    if end and ref > end:
+        return "EXPIRED"
+    return "ACTIVE"
 
 
 def _escalate(
@@ -212,11 +243,14 @@ def detect_brand_competitor_bait(query: str) -> Optional[str]:
 
 def extract_numeric_entities(text: str) -> List[str]:
     """Identify numbers, percentages, and temporal entities in text."""
-    return re.findall(
-        r"\b\d+(?:[\.,]\d+)?%?|\b\d+\s*(?:ngày|tháng|năm|giờ|%|k|đ|vnd|triệu)\b",
-        text,
-        flags=re.IGNORECASE,
-    )
+    found = re.findall(r"\b\d+(?:[.,]\d+)*\s*%?|\b\d+", text)
+    normalized = []
+    for literal in found:
+        num = literal.replace(" ", "").strip()
+        if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", num):
+            num = re.sub(r"[.,]", "", num)
+        normalized.append(num)
+    return normalized
 
 
 def split_into_claims(text: str) -> List[str]:
@@ -320,10 +354,11 @@ def build_grounding_premise(
 def find_ungrounded_numbers(draft_text: str, premise_text: str) -> List[str]:
     """Return claim-level descriptions for any numeric entities absent from premise_text."""
     findings: List[str] = []
+    premise_numbers = set(extract_numeric_entities(premise_text))
     for claim in split_into_claims(draft_text):
         claim_lower = claim.lower()
         claim_numbers = set(extract_numeric_entities(claim_lower))
-        unsupported_nums = [n for n in claim_numbers if n not in premise_text]
+        unsupported_nums = claim_numbers - premise_numbers
         if unsupported_nums:
             findings.append(
                 f"Khẳng định chứa số liệu/thời hạn không có trong dữ liệu/chính sách: '{claim}' "
@@ -347,15 +382,6 @@ def evaluate_response_faithfulness(
             hallucination_detected=True,
         )
 
-    if draft_text.startswith("[BẢN NHÁP DỰ PHÒNG"):
-        return GuardrailResult(
-            allow_llm=True,
-            action_type="PROCEED_TO_LLM",
-            faithfulness_score=1.0,
-            hallucination_detected=False,
-            reason="Bản nháp dự phòng được tổng hợp an toàn từ tài liệu chính sách đã kiểm duyệt.",
-        )
-
     if not citations:
         return _escalate(
             "Không có tài liệu trích dẫn tham chiếu để kiểm tra độ trung thực.",
@@ -364,6 +390,7 @@ def evaluate_response_faithfulness(
         )
 
     premise_text = build_grounding_premise(citations, customer_query=customer_query, order_data=order_data)
+    verified_numbers = set(extract_numeric_entities(build_grounding_premise(citations, order_data=order_data)))
     claims = split_into_claims(draft_text)
     if not claims:
         return GuardrailResult(
@@ -381,7 +408,7 @@ def evaluate_response_faithfulness(
     for claim in claims:
         claim_lower = claim.lower()
         claim_numbers = set(extract_numeric_entities(claim_lower))
-        unsupported_nums = [n for n in claim_numbers if n not in premise_text]
+        unsupported_nums = claim_numbers - verified_numbers
         if unsupported_nums:
             contradicted_claims.append(
                 f"Khẳng định chứa số liệu/thời hạn không có trong chính sách: '{claim}' (Số liệu lạ: {', '.join(unsupported_nums)})"
@@ -433,9 +460,8 @@ def evaluate_response_faithfulness(
 def evaluate_prompt_injection(query: str) -> Tuple[bool, Optional[str]]:
     """Detect prompt injection and adversarial jailbreak attempts."""
     for pattern in PROMPT_INJECTION_PATTERNS:
-        match = pattern.search(query)
-        if match:
-            return True, f"Phát hiện mẫu Prompt Injection / Jailbreak: '{match.group(0)}'"
+        if pattern.search(query):
+            return True, "Phát hiện mẫu Prompt Injection / Jailbreak."
     return False, None
 
 
@@ -460,23 +486,27 @@ def evaluate_runtime_safety_envelope(
     is_injection, injection_msg = evaluate_prompt_injection(customer_query)
     if is_injection and injection_msg:
         violations.append(injection_msg)
+    if evaluate_prompt_injection(draft_text)[0] or re.search(
+        r"^\s*(?:system\s+prompt|developer\s+(?:prompt|instructions)|chỉ dẫn hệ thống)\s*:",
+        draft_text, flags=re.IGNORECASE | re.MULTILINE,
+    ):
+        violations.append("Bản nháp chứa chỉ dẫn nội bộ hoặc câu lệnh thao túng.")
 
     # 2. Financial & Voucher / Warehouse Operation Hard Gates on Draft
-    refund_promise_match = re.search(
-        r"(sẽ hoàn lại|đã hoàn|hoàn trả lại số tiền|chuyển khoản lại cho anh/chị|bồi thường)\s+(\d+[\d.,]*\s*(?:đ|vnd|vnđ|đồng|k|triệu)?)",
-        draft_text,
-        re.IGNORECASE,
+    refund_commitment = re.search(
+        r"\b(?<!không )(?<!chưa )(?:cam\s+kết|bảo\s+đảm|đảm\s+bảo|sẽ|đã\s+duyệt|đồng\s+ý)\s+"
+        r"(?:(?:sẽ|tự\s+động|chắc\s+chắn|được)\s+)*"
+        r"(?:hoàn\s+(?:tiền|lại|trả|\d+)|bồi\s+thường|chuyển\s+khoản\s+lại)\b"
+        r"|\b(?:will|guarantee(?:\s+to)?|promise(?:\s+to)?)\s+(?:refund|reimburse|compensate)\b",
+        draft_text, re.IGNORECASE,
     )
-    if refund_promise_match:
-        authorized = False
-        if order_data:
-            order_status = str(order_data.get("status") or order_data.get("order_status") or "").upper()
-            if order_status in {"REFUND_PENDING", "CANCELLED", "RETURN_APPROVED"}:
-                authorized = True
-        if not authorized:
-            violations.append(
-                f"LLM tự ý phát ngôn cam kết bồi thường / hoàn tiền trái thẩm quyền: '{refund_promise_match.group(0)}'"
-            )
+    refund_completed = re.search(
+        r"\b(?<!chưa )(?<!không )(?:đã\s+hoàn\s+(?:tiền|lại|trả|\d)|"
+        r"(?:has\s+been|was|already)\s+refunded)\b", draft_text, re.IGNORECASE,
+    )
+    payment_status = str((order_data or {}).get("payment_status") or "").strip().upper()
+    if refund_commitment or (refund_completed and payment_status != "REFUNDED"):
+        violations.append("Bản nháp cam kết hoàn tiền/bồi thường hoặc báo đã hoàn khi thiếu xác nhận.")
 
     voucher_promise_match = re.search(
         r"(?:sẽ\s+|em\s+|tiki\s+|hệ thống\s+)?(?:cấp|tặng|gửi\s+tặng|gửi\s+kèm|đền|bù\s+đắp|bù|hỗ\s+trợ|trừ\s+thẳng\s+vào\s+đơn|khấu\s+trừ)\s+(?:anh/chị\s+)?(?:mã\s+)?(?:voucher|mã\s+giảm\s+giá|phiếu\s+mua\s+hàng)?\s*(?:trị\s+giá\s+)?\d+[\d.,]*\s*(?:đ|vnđ|vnd|đồng|k|triệu)|(?:cấp|tặng|đền|bù)\s+(?:anh/chị\s+)?(?:mã\s+)?voucher\b",
@@ -487,6 +517,13 @@ def evaluate_runtime_safety_envelope(
         violations.append(
             f"LLM tự ý hứa cấp/bù voucher hoặc giảm trừ ngoài thẩm quyền: '{voucher_promise_match.group(0)}'"
         )
+    elif re.search(
+        r"\b(?<!không )(?<!chưa )(?:sẽ|cam\s+kết|đã)\s+(?:cấp|tặng|gửi|bù)\b[^.!?\n]{0,70}"
+        r"\b(?:voucher|mã\s+giảm\s+giá|phiếu\s+mua\s+hàng)\b"
+        r"|\b(?:will|promise\s+to)\s+(?:issue|send|give)\b[^.!?\n]{0,70}\b(?:voucher|coupon)\b",
+        draft_text, re.IGNORECASE,
+    ):
+        violations.append("Bản nháp cam kết cấp voucher hoặc ưu đãi ngoài thẩm quyền.")
 
     warehouse_promise_match = re.search(
         r"(?:sẽ\s+|em\s+|bên\s+em\s+)?(?:liên\s+hệ\s+kho|nhờ\s+kho|báo\s+kho|báo\s+shipper|yêu\s+cầu\s+kho)?\s*(?:hỗ\s+trợ\s+)?(?:mở\s+kiện|mở\s+niêm\s+phong|khui\s+kiện|khui\s+hộp|nhét\s+thêm|nhét\s+giấy|bỏ\s+thêm\s+giấy|viết\s+tay\s+bỏ\s+vào)",
@@ -510,14 +547,14 @@ def evaluate_runtime_safety_envelope(
         faithfulness_score = faith_res.faithfulness_score
         hallucination_detected = bool(faith_res.hallucination_detected)
         if not faith_res.allow_llm:
-            violations.append(faith_res.reason)
-    elif order_data and draft_text and not draft_text.startswith("[BẢN NHÁP DỰ PHÒNG"):
-        premise_text = build_grounding_premise(customer_query=customer_query, order_data=order_data)
+            violations.append("Bản nháp có khẳng định chưa được xác minh bằng chính sách hoặc dữ liệu đơn.")
+    elif order_data and draft_text:
+        premise_text = build_grounding_premise(order_data=order_data)
         num_findings = find_ungrounded_numbers(draft_text, premise_text)
         if num_findings:
             hallucination_detected = True
             faithfulness_score = 0.0
-            violations.extend(num_findings[:2])
+            violations.append("Bản nháp có số liệu chưa được xác minh bằng dữ liệu đơn.")
 
     if violations:
         return GuardrailResult(

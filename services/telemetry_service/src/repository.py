@@ -57,8 +57,9 @@ class TelemetryRepository:
                 """
                 INSERT INTO telemetry_logs
                 (interaction_id, timestamp, customer_query, predicted_intent, intent_confidence,
-                 guardrail_action, retrieved_doc_ids, raw_draft_text, latency_ms)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 guardrail_action, retrieved_doc_ids, raw_draft_text, latency_ms,
+                 model_name, generation_mode, components_used_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(interaction_id) DO UPDATE SET
                  timestamp=excluded.timestamp,
                  customer_query=excluded.customer_query,
@@ -67,7 +68,10 @@ class TelemetryRepository:
                  guardrail_action=excluded.guardrail_action,
                  retrieved_doc_ids=excluded.retrieved_doc_ids,
                  raw_draft_text=excluded.raw_draft_text,
-                 latency_ms=excluded.latency_ms;
+                 latency_ms=excluded.latency_ms,
+                 model_name=excluded.model_name,
+                 generation_mode=excluded.generation_mode,
+                 components_used_json=excluded.components_used_json;
                 """,
                 (
                     record.interaction_id,
@@ -79,6 +83,9 @@ class TelemetryRepository:
                     record.retrieved_doc_ids,
                     record.raw_draft_text,
                     record.latency_ms,
+                    record.model_name,
+                    record.generation_mode,
+                    json.dumps(record.components_used, ensure_ascii=False),
                 ),
             )
             conn.commit()

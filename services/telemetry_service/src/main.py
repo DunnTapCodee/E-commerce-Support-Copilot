@@ -1,9 +1,10 @@
 """FastAPI Service for Telemetry, Audit Logs & High-Performance Orders on Port 8003."""
 import os
+import sqlite3
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel
 
@@ -50,8 +51,16 @@ app = FastAPI(
 @app.get("/health")
 def health_check():
     """Health check endpoint for telemetry service."""
+    try:
+        uri = f"{repo_instance.db_path.resolve().as_uri()}?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True, timeout=1)) as conn:
+            conn.execute("SELECT interaction_id FROM telemetry_logs LIMIT 1").fetchone()
+        db_available = True
+    except sqlite3.Error:
+        db_available = False
     return {
-        "status": "healthy",
+        "status": "healthy" if db_available else "degraded",
+        "database_available": db_available,
         "service": "telemetry_service",
         "db_path": str(DB_PATH),
         "cache": repo_instance.get_cache_stats(),

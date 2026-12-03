@@ -151,7 +151,8 @@ export const apiClient = {
     callbacks: {
       onMeta?: (meta: any) => void;
       onToken?: (token: string) => void;
-      onDone?: (data: { draft_text: string; interaction_id?: string }) => void;
+      onDone?: (data: Pick<GatewayResponse, 'draft_text'> & Partial<Pick<GatewayResponse,
+        'interaction_id' | 'guardrail' | 'components_used' | 'generation_mode' | 'pending_action'>>) => void;
       onError?: (err: any) => void;
     }
   ): Promise<void> {
@@ -391,6 +392,30 @@ export const apiClient = {
     });
     if (!res.ok) {
       throw new Error(`Probe Evaluation Error (${res.status}): ${await res.text()}`);
+    }
+    return res.json();
+  },
+
+  async runTestingItem(itemId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/testing/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ item_id: itemId }),
+    });
+    if (!res.ok) {
+      throw new Error(`Run Testing Item Error (${res.status}): ${await res.text()}`);
+    }
+    return res.json();
+  },
+
+  async runTestingGroup(groupId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/testing/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ group_id: groupId }),
+    });
+    if (!res.ok) {
+      throw new Error(`Run Testing Group Error (${res.status}): ${await res.text()}`);
     }
     return res.json();
   },

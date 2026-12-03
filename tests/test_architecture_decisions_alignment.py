@@ -264,7 +264,7 @@ class TestIntentArchitectureAlignment(unittest.TestCase):
                 with TestClient(conversation_app) as client:
                     resp = client.post(
                         "/api/v1/conversation/chat",
-                        json={"query": "Đơn này sao rồi shop?", "session_id": "sess-unavail-1"},
+                        json={"query": "Đơn này sao rồi shop?", "session_id": "sess-unavail-1", "customer_id": "CUST-1100"},
                     )
                     self.assertEqual(resp.status_code, 200)
                     body = resp.json()
@@ -280,7 +280,7 @@ class TestIntentArchitectureAlignment(unittest.TestCase):
                     ):
                         resp2 = client.post(
                             "/api/v1/conversation/chat",
-                            json={"query": "Đơn này sao rồi shop?", "session_id": "sess-unavail-1"},
+                            json={"query": "Đơn này sao rồi shop?", "session_id": "sess-unavail-1", "customer_id": "CUST-1100"},
                         )
                         self.assertEqual(resp2.status_code, 200)
                         body2 = resp2.json()
@@ -326,7 +326,7 @@ class TestIntentArchitectureAlignment(unittest.TestCase):
             with TestClient(gateway_app) as client:
                 resp = client.post(
                     "/api/v1/copilot/query",
-                    json={"query": "Hỗ trợ đơn hàng", "session_id": "gw-unavail-1"},
+                    json={"query": "Hỗ trợ đơn hàng", "session_id": "gw-unavail-1", "customer_id": "CUST-1100"},
                 )
 
         self.assertEqual(resp.status_code, 200)

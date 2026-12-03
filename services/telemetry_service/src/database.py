@@ -46,6 +46,9 @@ def init_db(db_path: Path, mock_orders_path: Optional[Path] = None) -> None:
             ("edit_distance", "REAL NULL"),
             ("is_rubber_stamping", "INTEGER NOT NULL DEFAULT 0"),
             ("is_continual_learning", "INTEGER NOT NULL DEFAULT 0"),
+            ("model_name", "TEXT"),
+            ("generation_mode", "TEXT"),
+            ("components_used_json", "TEXT"),
         ]
         existing_cols = {col[1] for col in conn.execute("PRAGMA table_info(telemetry_logs);").fetchall()}
         for col_name, col_type in columns_to_add:

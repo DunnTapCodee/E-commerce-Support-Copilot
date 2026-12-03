@@ -329,4 +329,40 @@ export interface EvaluationProbeResult {
   checks?: EvaluationProbeCheck[];
 }
 
+export type TestingCheckStatus = 'PASS' | 'FAIL' | 'WARN' | 'PENDING';
+export type TestingItemStatus = 'PASS' | 'FAIL' | 'WARN' | 'PENDING' | 'ERROR';
+
+export interface TestingCheckRow {
+  id: string;
+  name: string;
+  scope: string;
+  status: TestingCheckStatus;
+  detail: string;
+  evidence: string[];
+}
+
+export interface TestingItemRunResult {
+  item_id: string;
+  code: string;
+  title: string;
+  group_id: string;
+  status: TestingItemStatus;
+  duration_ms: number;
+  executed_at: string;
+  summary_metrics: Array<{ label: string; value: string }>;
+  checks: TestingCheckRow[];
+  metadata?: Record<string, any>;
+  error?: string;
+}
+
+export interface TestingGroupRunResult {
+  group_id: string;
+  title: string;
+  status: TestingItemStatus;
+  duration_ms: number;
+  executed_at: string;
+  items: TestingItemRunResult[];
+  error?: string;
+}
+
 

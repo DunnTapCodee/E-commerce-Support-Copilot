@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import json
+from contracts.safety import canonical_customer_ids
 import os
 from pathlib import Path
 import sqlite3
@@ -136,6 +137,9 @@ class PersistentStateStore:
                     session_id=session_id,
                     customer_id=cust_id,
                 )
+
+            if customer_id and row["customer_id"].strip().lower() not in canonical_customer_ids(customer_id):
+                raise PermissionError("Conversation belongs to another customer.")
 
             # Load past turns
             turn_rows = conn.execute(

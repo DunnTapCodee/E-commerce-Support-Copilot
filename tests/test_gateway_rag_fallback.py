@@ -181,7 +181,7 @@ class TestGatewayRagFallback(unittest.TestCase):
             with TestClient(app) as client:
                 resp = client.post(
                     "/api/v1/copilot/query",
-                    json={"query": "Chính sách đổi trả Tiki Trading bao nhiêu ngày?", "session_id": "sess-fallback-1"},
+                    json={"query": "Chính sách đổi trả Tiki Trading bao nhiêu ngày?", "session_id": "sess-fallback-1", "customer_id": "CUST-1001"},
                 )
 
         self.assertEqual(resp.status_code, 200)
@@ -228,7 +228,7 @@ class TestGatewayRagFallback(unittest.TestCase):
             with TestClient(app) as client:
                 resp = client.post(
                     "/api/v1/copilot/query",
-                    json={"query": "Chính sách không tồn tại", "session_id": "sess-fallback-2"},
+                    json={"query": "Chính sách không tồn tại", "session_id": "sess-fallback-2", "customer_id": "CUST-1001"},
                 )
 
         self.assertEqual(resp.status_code, 200)

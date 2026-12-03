@@ -7,6 +7,7 @@ import asyncio
 import json
 import os
 import re
+from sqlite3 import Error as SQLiteError
 import sys
 import time
 import uuid
@@ -21,7 +22,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from contracts.continual_learning import append_single_interaction_to_csv
-from contracts.safety import clean_draft_header, is_intent_in_scope
+from contracts.safety import evaluate_prompt_injection, is_intent_in_scope, is_valid_confidence, policy_temporal_status
 from contracts.schemas import (
     AuditLogCreate,
     ConversationSessionState,
@@ -95,11 +96,16 @@ order_tools = OrderTools()
 
 @app.get("/health")
 async def health_check():
+    try:
+        active_sessions = len(state_store.list_sessions())
+    except SQLiteError:
+        active_sessions = None
     return {
-        "status": "healthy",
+        "status": "healthy" if active_sessions is not None else "degraded",
         "service": "conversation_service",
         "port": PORT,
-        "active_sessions": len(state_store.list_sessions()),
+        "active_sessions": active_sessions,
+        "state_store_available": active_sessions is not None,
     }
 
 
@@ -189,6 +195,16 @@ async def persist_chat_message(payload: Dict[str, Any]):
     return {"status": "saved", "turn_id": turn_id, "session_id": sess_id}
 
 
+def _get_scoped_session(request: QueryRequest) -> ConversationState:
+    customer_id = (request.customer_id or "").strip()
+    if not customer_id:
+        raise HTTPException(status_code=422, detail="Cần mã khách hàng để xử lý hội thoại.")
+    try:
+        return state_store.get_or_create(request.session_id, customer_id)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail="Không có quyền truy cập hội thoại.") from exc
+
+
 @app.post("/api/v1/conversation/fast_ack")
 async def generate_fast_ack(request: QueryRequest):
     """Instant Buffer Acknowledgement (Câu chờ cho khách) within < 50ms.
@@ -197,9 +213,15 @@ async def generate_fast_ack(request: QueryRequest):
     """
     customer_query = request.query.strip()
     session_id = request.session_id
-    customer_id = request.customer_id or "demo-customer"
-
-    state = state_store.get_or_create(session_id, customer_id)
+    state = _get_scoped_session(request)
+    customer_id = state.customer_id
+    if evaluate_prompt_injection(customer_query)[0]:
+        return {
+            "status": "acknowledged",
+            "session_id": session_id,
+            "customer_acknowledgement": "Yêu cầu đã được chuyển cho nhân viên kiểm tra.",
+            "intent": "unknown_query",
+        }
     input_type, new_facts, _ = await input_classifier.classify_utterance(
         customer_query,
         active_intent=state.active_intent,
@@ -265,6 +287,8 @@ async def _load_customer_orders_scoped(customer_id: str) -> List[Dict[str, Any]]
 
 async def _resolve_scoped_order_and_guard(customer_query: str, state: ConversationState, customer_id: str) -> Tuple[Optional[Dict[str, Any]], Optional[str], Optional[Dict[str, Any]]]:
     from services.conversation_service.src.dialogue_state.order_context_resolver import resolve_scoped_order_and_guard
+    if evaluate_prompt_injection(customer_query)[0]:
+        return None, None, None
     return await resolve_scoped_order_and_guard(customer_query=customer_query, state=state, customer_id=customer_id, telemetry_client=telemetry_client, order_tools=order_tools, load_customer_orders_fn=_load_customer_orders_scoped)
 
 
@@ -302,27 +326,36 @@ async def execute_dialogue_preprocessing(
     """Concurrent execution of Input Classification, Intent Prediction, and Query Rewriting via asyncio.gather."""
     from services.conversation_service.src.dialogue_state.query_rewriter import QueryRewriter
 
-    targeted_query = IntentTracker.build_context_augmented_query(customer_query, state)
+    blocked_input = bool(unauthorized_order_reason) or evaluate_prompt_injection(customer_query)[0]
+    if blocked_input:
+        results = [
+            ("new_question", {}, 0.0),
+            IntentPredictionResponse(intent="unknown_query", confidence=0.0, is_in_scope=False,
+                                     model_name="not_run"),
+            (customer_query, "direct_utterance"),
+        ]
+    else:
+        targeted_query = IntentTracker.build_context_augmented_query(customer_query, state)
 
-    # Launch Classification, Intent, and Query Rewriter in parallel
-    classify_task = asyncio.create_task(
-        input_classifier.classify_utterance(
-            customer_query,
-            active_intent=state.active_intent,
-            context_summary=state.context_summary,
-            customer_id=state.customer_id,
+        # Launch Classification, Intent, and Query Rewriter in parallel
+        classify_task = asyncio.create_task(
+            input_classifier.classify_utterance(
+                customer_query,
+                active_intent=state.active_intent,
+                context_summary=state.context_summary,
+                customer_id=state.customer_id,
+            )
         )
-    )
-    intent_task = asyncio.create_task(
-        intent_client.predict_intent(targeted_query)
-    )
-    rewrite_task = asyncio.create_task(
-        QueryRewriter.rewrite_query(
-            customer_query, state, order_data=order_data
+        intent_task = asyncio.create_task(
+            intent_client.predict_intent(targeted_query)
         )
-    )
+        rewrite_task = asyncio.create_task(
+            QueryRewriter.rewrite_query(
+                customer_query, state, order_data=order_data
+            )
+        )
 
-    results = await asyncio.gather(classify_task, intent_task, rewrite_task, return_exceptions=True)
+        results = await asyncio.gather(classify_task, intent_task, rewrite_task, return_exceptions=True)
 
     # 1. Unpack Classification
     if isinstance(results[0], Exception):
@@ -367,7 +400,9 @@ async def execute_dialogue_preprocessing(
 
     # Intent Transition & Arbitration (fail closed when intent backend is unavailable)
     intent_unavailable = (
-        getattr(ml_intent_resp, "model_name", None) == "unavailable_fallback"
+        blocked_input
+        or not is_valid_confidence(ml_intent_resp.confidence)
+        or getattr(ml_intent_resp, "model_name", None) == "unavailable_fallback"
         or (ml_intent_resp.intent == "unknown_query" and not ml_intent_resp.is_in_scope)
     )
     if intent_unavailable:
@@ -393,7 +428,7 @@ async def execute_dialogue_preprocessing(
 
         final_intent_resp = IntentPredictionResponse(
             intent=effective_intent,
-            confidence=round(effective_conf, 4),
+            confidence=effective_conf,
             is_in_scope=is_intent_in_scope(
                 effective_intent,
                 allow_chitchat_internal=(input_type == "chitchat"),
@@ -408,20 +443,20 @@ async def execute_dialogue_preprocessing(
     # Step 6: Knowledge Retrieval (RAG)
     citations: List[RetrievedDocument] = []
     has_expired_policy = False
-    if input_type not in {"chitchat"} and not state.is_live_chat:
+    if not blocked_input and not intent_unavailable and input_type != "chitchat" and not state.is_live_chat:
         try:
             citations = await rag_client.retrieve_policies(
                 query=effective_query_for_rag,
                 intent=effective_intent,
                 top_k=3,
             )
-            has_expired_policy = any(not doc.is_active for doc in citations)
+            has_expired_policy = any(policy_temporal_status(doc) != "ACTIVE" for doc in citations)
         except Exception as exc:
             print(f"[ConversationService] RAG retrieve error: {exc}")
 
     # Step 7: Response Policy Dispatch (Evaluates guardrails & agent guidance)
     guard, draft_fallback, suggested_macro, agent_guidance, gen_mode = ResponsePolicyDispatcher.dispatch(
-        user_query=effective_query_for_rag,
+        user_query=customer_query,
         input_type=input_type,
         intent_resp=final_intent_resp,
         order_data=order_data,
@@ -431,6 +466,9 @@ async def execute_dialogue_preprocessing(
         unauthorized_order_reason=unauthorized_order_reason,
         has_multi_order_context=has_multi_order_context,
     )
+
+    citations = [doc for doc in citations
+                 if doc.doc_id.strip() and doc.content.strip() and policy_temporal_status(doc) == "ACTIVE"]
 
     # Step 8: Immediate Customer Acknowledgement
     last_ack = state.facts.get("last_ack") or (state.turns[-1].agent_response if state.turns else None)
@@ -445,7 +483,9 @@ async def execute_dialogue_preprocessing(
     # Dynamic Components Labels
     intent_model_name = getattr(ml_intent_resp, "model_name", None) or ""
     intent_name_lower = intent_model_name.lower()
-    if intent_model_name == "unavailable_fallback":
+    if intent_model_name == "not_run":
+        intent_model_label = "Không chạy (guardrail đầu vào)"
+    elif intent_model_name == "unavailable_fallback":
         intent_model_label = "Fallback An toàn (Không khả dụng LLM/ML)"
     elif intent_model_name == "semantic_rule_fallback":
         intent_model_label = "NLU Semantic Rules Fallback"
@@ -477,7 +517,7 @@ async def execute_dialogue_preprocessing(
         "effective_intent": effective_intent,
         "effective_conf": effective_conf,
         "final_intent_resp": final_intent_resp,
-        "rewritten_query": rewritten_query,
+        "rewritten_query": None if blocked_input else rewritten_query,
         "rewrite_method": rewrite_method,
         "effective_query_for_rag": effective_query_for_rag,
         "citations": citations,
@@ -501,10 +541,8 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
     interaction_id = str(uuid.uuid4())
     customer_query = request.query.strip()
     session_id = request.session_id
-    customer_id = request.customer_id or "demo-customer"
-
-    # Step 0: Retrieve / initialize session state
-    state = state_store.get_or_create(session_id, customer_id)
+    state = _get_scoped_session(request)
+    customer_id = state.customer_id
 
     # Step 1: Early Scoped Order Lookup & Cross-Customer IDOR Guard
     order_data, unauthorized_order_reason, multi_order_context = await _resolve_scoped_order_and_guard(
@@ -552,6 +590,9 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
             multi_order_context=multi_order_context,
         )
 
+    if guard.allow_llm:
+        gen_mode = getattr(raw_draft, "mode", "unattributed_draft")
+
     # Step 9b: Unified Header Cleanup & Runtime Safety Envelope Verification
     agent_draft, guard, gen_mode = finalize_draft_with_safety(
         customer_query=customer_query,
@@ -576,6 +617,9 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         unauthorized_order_reason=unauthorized_order_reason,
         base_guidance=prep["agent_guidance"],
     )
+    if guard.is_hard_fail:
+        pending_action = None
+        agent_guidance_with_action = guard.reason
     if pending_action:
         background_tasks.add_task(telemetry_client.propose_order_action, pending_action)
 
@@ -584,7 +628,7 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         guard=guard,
         active_openai_model=OPENAI_MODEL,
         gen_mode=gen_mode,
-        draft_text=agent_draft,
+        source_mode=getattr(raw_draft, "mode", None),
     )
 
     # Step 10: Background Tasks (Non-blocking async memory & audit persistence)
@@ -609,6 +653,9 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         citations=citations,
         final_draft=agent_draft,
         latency_ms=latency_ms,
+        model_name=final_intent_resp.model_name,
+        generation_mode=gen_mode,
+        components_used=components_used,
     )
     background_tasks.add_task(telemetry_client.record_audit_log, audit_payload)
     background_tasks.add_task(
@@ -645,6 +692,7 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         input_type=prep["input_type"],
         order_data=order_data,
         pending_action=pending_action,
+        generation_mode=gen_mode or "not_generated",
     )
     persisted_dict = gateway_resp.model_dump()
     persisted_dict["customer_question"] = customer_query
@@ -667,9 +715,8 @@ async def process_chat_turn_stream(request: QueryRequest):
     interaction_id = str(uuid.uuid4())
     customer_query = request.query.strip()
     session_id = request.session_id
-    customer_id = request.customer_id or "demo-customer"
-
-    state = state_store.get_or_create(session_id, customer_id)
+    state = _get_scoped_session(request)
+    customer_id = state.customer_id
 
     # Step 1: Early Scoped Order Lookup & Cross-Customer IDOR Guard
     order_data, unauthorized_order_reason, multi_order_context = await _resolve_scoped_order_and_guard(
@@ -694,14 +741,12 @@ async def process_chat_turn_stream(request: QueryRequest):
         unauthorized_order_reason=unauthorized_order_reason,
         base_guidance=prep["agent_guidance"],
     )
-    if stream_pending_action:
-        asyncio.create_task(telemetry_client.propose_order_action(stream_pending_action))
-
     async def sse_event_generator():
         initial_components = build_components_used(
             prep=prep,
             guard=prep["guard"],
             active_openai_model=OPENAI_MODEL,
+            gen_mode="awaiting_safety_check" if prep["guard"].allow_llm else prep["gen_mode"],
         )
         # Event 1: Immediate Metadata Event
         meta_payload = {
@@ -717,83 +762,58 @@ async def process_chat_turn_stream(request: QueryRequest):
             "guardrail_result": prep["guard"].model_dump(),
             "citations": [c.model_dump() for c in prep["citations"]],
             "agent_guidance": stream_guidance,
-            "pending_action": stream_pending_action.model_dump() if stream_pending_action else None,
+            "pending_action": None,
             "dynamic_components": initial_components,
         }
         yield f"event: meta\ndata: {json.dumps(meta_payload, ensure_ascii=False)}\n\n"
 
-        # Event 2..N: Token Streaming
-        full_draft_chunks: List[str] = []
+        # Buffer the complete draft before publishing any customer-facing token.
         guard = prep["guard"]
         fallback_draft = prep["suggested_macro"] or prep["draft_fallback"]
-
-        if not guard.allow_llm:
-            full_draft_chunks.append(fallback_draft)
-            token_payload = {"type": "token", "delta": fallback_draft}
-            yield f"event: token\ndata: {json.dumps(token_payload, ensure_ascii=False)}\n\n"
-        else:
-            current_context_summary = state.context_summary or ContextSummaryManager.build_summary(state, order_data)
-            recent_turns_ctx = turn_buffer.format_as_context(state.turns)
-
-            header_buffer = ""
-            header_checked = False
+        raw_draft, mode = fallback_draft, prep["gen_mode"]
+        if guard.allow_llm:
             try:
-                async for token in CopilotDraftEngine.generate_draft_stream(
+                raw_draft = await CopilotDraftEngine.generate_draft(
                     user_query=prep["effective_query_for_rag"],
                     intent=prep["effective_intent"],
                     facts=state.facts,
                     order_data=order_data,
-                    context_summary=current_context_summary,
-                    recent_turns_text=recent_turns_ctx,
+                    context_summary=state.context_summary or ContextSummaryManager.build_summary(state, order_data),
+                    recent_turns_text=turn_buffer.format_as_context(state.turns),
                     citations=prep["citations"],
                     is_live_chat=state.is_live_chat,
                     multi_order_context=multi_order_context,
-                ):
-                    if not header_checked:
-                        header_buffer += token
-                        if "\n" in header_buffer or len(header_buffer) > 80:
-                            cleaned_lead = clean_draft_header(header_buffer)
-                            header_checked = True
-                            if cleaned_lead:
-                                full_draft_chunks.append(cleaned_lead)
-                                token_payload = {"type": "token", "delta": cleaned_lead}
-                                yield f"event: token\ndata: {json.dumps(token_payload, ensure_ascii=False)}\n\n"
-                        continue
-                    full_draft_chunks.append(token)
-                    token_payload = {"type": "token", "delta": token}
-                    yield f"event: token\ndata: {json.dumps(token_payload, ensure_ascii=False)}\n\n"
-                if not header_checked and header_buffer:
-                    cleaned_lead = clean_draft_header(header_buffer)
-                    if cleaned_lead:
-                        full_draft_chunks.append(cleaned_lead)
-                        token_payload = {"type": "token", "delta": cleaned_lead}
-                        yield f"event: token\ndata: {json.dumps(token_payload, ensure_ascii=False)}\n\n"
-            except Exception as stream_err:
-                print(f"[ConversationService] Streaming token error: {stream_err}")
-                if not full_draft_chunks:
-                    full_draft_chunks.append(fallback_draft)
-                    token_payload = {"type": "token", "delta": fallback_draft}
-                    yield f"event: token\ndata: {json.dumps(token_payload, ensure_ascii=False)}\n\n"
+                )
+                mode = getattr(raw_draft, "mode", "unattributed_draft")
+            except Exception:
+                guard = GuardrailResult(allow_llm=False, action_type="ESCALATE_HUMAN", reason="Dịch vụ soạn nháp tạm gián đoạn.")
+                from services.conversation_service.src.policies.turn_finalizer import SAFE_ESCALATION_DRAFT
+                raw_draft, mode = SAFE_ESCALATION_DRAFT, "blocked_generation_error"
 
-        # Step 9b: Unified Header Cleanup & Runtime Safety Envelope Verification
         final_draft, guard, final_gen_mode = finalize_draft_with_safety(
             customer_query=customer_query,
-            raw_draft="".join(full_draft_chunks),
+            raw_draft=raw_draft,
             guard=guard,
             order_data=order_data,
             multi_order_context=multi_order_context,
             citations=prep["citations"],
             fallback_draft=fallback_draft,
             faithfulness_threshold=FAITHFULNESS_THRESHOLD,
-            gen_mode=prep["gen_mode"],
+            gen_mode=mode,
         )
+        token_payload = {"type": "token", "delta": final_draft}
+        yield f"event: token\ndata: {json.dumps(token_payload, ensure_ascii=False)}\n\n"
+
         final_components_used = build_components_used(
             prep=prep,
             guard=guard,
             active_openai_model=OPENAI_MODEL,
             gen_mode=final_gen_mode,
-            draft_text=final_draft,
+            source_mode=getattr(raw_draft, "mode", None),
         )
+        safe_pending_action = None if guard.is_hard_fail else stream_pending_action
+        if safe_pending_action:
+            asyncio.create_task(telemetry_client.propose_order_action(safe_pending_action))
         retrieval_status = compute_retrieval_status(
             prep["citations"], prep["effective_intent"], prep["has_expired_policy"]
         )
@@ -812,8 +832,9 @@ async def process_chat_turn_stream(request: QueryRequest):
             "agent_guidance": stream_guidance,
             "retrieval_status": retrieval_status,
             "order_data": order_data,
-            "pending_action": stream_pending_action.model_dump() if stream_pending_action else None,
+            "pending_action": safe_pending_action.model_dump() if safe_pending_action else None,
             "components_used": final_components_used,
+            "generation_mode": final_gen_mode or "not_generated",
             "rewritten_query": prep["rewritten_query"],
             "input_type": prep["input_type"],
             "latency_ms": latency_ms,
@@ -849,6 +870,9 @@ async def process_chat_turn_stream(request: QueryRequest):
             citations=prep["citations"],
             final_draft=final_draft,
             latency_ms=latency_ms,
+            model_name=prep["final_intent_resp"].model_name,
+            generation_mode=final_gen_mode,
+            components_used=final_components_used,
         )
         asyncio.create_task(telemetry_client.record_audit_log(audit_payload))
         asyncio.create_task(
@@ -868,6 +892,10 @@ async def process_chat_turn_stream(request: QueryRequest):
             "type": "done",
             "interaction_id": interaction_id,
             "draft_text": final_draft,
+            "guardrail": guard.model_dump(),
+            "components_used": final_components_used,
+            "generation_mode": final_gen_mode or "not_generated",
+            "pending_action": safe_pending_action.model_dump() if safe_pending_action else None,
             "latency_ms": int((time.perf_counter() - start_time) * 1000),
         }
         yield f"event: done\ndata: {json.dumps(done_payload, ensure_ascii=False)}\n\n"
