@@ -634,6 +634,29 @@ def probe_evaluation_query(payload: Dict[str, Any]):
         return {"error": str(exc)}
 
 
+@app.post("/api/v1/copilot/testing/run")
+def run_testing_suite(payload: Dict[str, Any]):
+    """Execute a single Testing checklist item or a Testing group deterministically offline."""
+    item_id = str(payload.get("item_id") or "").strip()
+    group_id = str(payload.get("group_id") or "").strip()
+    if not item_id and not group_id:
+        raise HTTPException(status_code=400, detail="Cần truyền 'item_id' hoặc 'group_id'.")
+    try:
+        from evaluation.testing_suite.runner import run_testing_group, run_testing_item
+
+        if item_id:
+            return run_testing_item(item_id).model_dump()
+        return run_testing_group(group_id).model_dump()
+    except KeyError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        print(f"[Gateway] run_testing_suite error: {exc}")
+        return {
+            "status": "ERROR",
+            "error": str(exc),
+        }
+
+
 @app.post("/api/v1/copilot/orders/actions/propose")
 async def propose_order_action_proxy(payload: Dict[str, Any]):
     """Proxy order action proposal persistence to Telemetry Service."""
