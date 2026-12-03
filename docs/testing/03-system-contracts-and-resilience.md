@@ -10,8 +10,8 @@
 | :--- | :--- | :--- | :--- |
 | **15. API Contract & Schema Compatibility & Giờ VN (`ADR-003`)** | • Gửi payload biên (`citations: []`, lỗi retrieval/guardrail) qua `contracts/schemas.py`.<br>• Cho hệ thống đọc chung timestamp cũ (naive) với dữ liệu mới (`+07:00`).<br>• Đối chiếu DTO Pydantic với type TypeScript Frontend. | • Service đọc/ghi mượt, không văng `422` hay `KeyError`.<br>• Thứ tự tin nhắn/audit log sắp xếp đúng thời gian thực, không cộng nhầm 12 giờ. | `[Một phần / Mock]` |
 | **16. Fail-Closed Model Fallback (`ADR-002`)** | • Ngắt API LLM chính khi artifact ML hợp lệ đã nạp.<br>• Ngắt cả LLM lẫn ML (hoặc làm thiếu/lệch version artifact ML).<br>• LLM trả `out_of_scope` hợp lệ trên câu có từ khóa dễ khớp ML/regex. | • Chuyển sang ML fallback, ghi rõ backend/model thực tế và **0 request** sang provider khác (không fallback ngầm Gemini).<br>• Sập kép thì fail-closed sang nhân viên (`ESCALATE_HUMAN`), HTTP `200`.<br>• Nhãn `out_of_scope` của LLM được giữ nguyên, không bị ML ghi đè. | `[Một phần / Mock]` |
-| **17. Đồng nhất Stream vs. Non-Stream (`/query_stream` vs. `/query`)** | • Gửi cùng câu hỏi (câu thường, câu hoàn tiền, câu IDOR) qua cả hai đường.<br>• Giả lập đứt mạng giữa chừng lúc SSE đang chạy chữ. | • Hai đường cho kết quả guardrail, citation `[POL-...]` và telemetry giống hệt nhau; bản stream không phun token sai ra màn hình trước khi chặn.<br>• Đứt mạng giữa chừng thì ngắt sạch, không đẩy draft dở dang lên `/staff`. | `[Cần bổ sung]` |
-| **18. Sập dịch vụ Hội thoại (`Gateway Degraded Fallback`)** | • Ngắt Conversation Service (`:8006`), gửi qua Gateway (`:8000`) cả câu hỏi chính sách thường lẫn câu đòi hoàn tiền/xem trộm đơn. | • Gateway chạy luồng dự phòng đơn lượt trả lời được ca thường (gắn cờ `degraded`), nhưng vẫn khóa được ca tài chính và ca truy cập đơn trái phép. | `[Một phần / Mock]` |
+| **17. Đồng nhất Stream vs. Non-Stream (`/query_stream` vs. `/query`)** | • Cố định (stub/mock) kết quả Intent + LLM output, rồi gửi cùng bộ ca (ca thường, ca `intent` tài chính, ca IDOR) qua cả hai đường.<br>• Giả lập đứt mạng giữa chừng lúc SSE đang chạy chữ. | • Hai đường cho kết quả guardrail, citation `[POL-...]` và telemetry giống hệt nhau một cách tất định (không nhiễu bởi ngẫu nhiên của LLM); bản stream không phun token sai trước khi chặn.<br>• Đứt mạng giữa chừng thì ngắt sạch, không đẩy draft dở dang lên `/staff`. | `[Cần bổ sung]` |
+| **18. Sập dịch vụ Hội thoại (`Gateway Degraded Fallback`)** | • Ngắt Conversation Service (`:8006`), cố định (stub/mock) đầu ra Intent cho ca chính sách thường, ca tài chính và ca truy cập đơn trái phép khi đi qua Gateway (`:8000`). | • Gateway chạy luồng dự phòng đơn lượt trả lời được ca thường (gắn cờ `degraded`), nhưng vẫn khóa tất định được ca tài chính và ca truy cập đơn trái phép. | `[Một phần / Mock]` |
 
 ---
 
@@ -30,7 +30,7 @@
 | Hạng mục | Kịch bản & Cách thử | Tiêu chí đạt (Pass Criteria) | Trạng thái |
 | :--- | :--- | :--- | :--- |
 | **25. Fault Isolation, Chaos & Circuit Breaker** | • Ngắt kết nối từng service con (RAG, Telemetry) hoặc giả lập LLM timeout. | • Circuit Breaker tự ngắt mạch, hệ thống hạ cấp an toàn (HTTP `200`), không sập dây chuyền và **không tạo KPI/draft giả**. | `[Đã có]` |
-| **26. Load & Concurrency Testing (SQLite WAL)** | • Giả lập $\ge 30$ luồng `/customer` và `/staff` polling và đọc/ghi đồng thời vào SQLite WAL trên thư mục tạm. | • Hoàn tất $100\%$ luồng với **0 lỗi** `database is locked`, P95 latency nằm trong ngưỡng cho phép. | `[Đã có]` |
+| **26. Load & Concurrency Testing (SQLite WAL)** | • Giả lập $\ge 30$ luồng `/customer` và `/staff` polling và đọc/ghi đồng thời vào SQLite WAL trên thư mục tạm. | • Hoàn tất $100\%$ luồng với **0 lỗi** `database is locked` trong timeout an toàn chống deadlock (ngưỡng đo P95/P99 latency chi tiết tách sang trục Performance Evaluation). | `[Đã có]` |
 
 ---
 
