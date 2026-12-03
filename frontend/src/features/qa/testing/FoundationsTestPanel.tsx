@@ -28,9 +28,12 @@ interface FoundationsTestPanelProps {
 }
 
 const BEHAVIORAL_IDS = new Set(['t-behavioral', 't-2.1', 't-2.2', 't-2.3']);
+const CONTRACTS_IDS = new Set(['t-contracts', 't-3.1', 't-3.2', 't-3.3']);
 
 function resolveGroupId(selectionId: string): string {
-  return BEHAVIORAL_IDS.has(selectionId) ? 't-behavioral' : 't-foundations';
+  if (BEHAVIORAL_IDS.has(selectionId)) return 't-behavioral';
+  if (CONTRACTS_IDS.has(selectionId)) return 't-contracts';
+  return 't-foundations';
 }
 
 const ITEM_EXPLANATIONS: Record<string, { role: string; mechanism: string }> = {
@@ -65,6 +68,22 @@ const ITEM_EXPLANATIONS: Record<string, { role: string; mechanism: string }> = {
   't-2.3': {
     role: 'Kiểm tra trí nhớ hội thoại nhiều lượt: không lẫn dữ liệu giữa các khách, tự hiểu "đơn đó" ở lượt sau, chuyển mượt giữa 2 đơn và chặn ngay tấn công/xem trộm ở lượt chat thứ 2.',
     mechanism: 'Chạy tuần tự các lượt hội thoại thật trên SQLite WAL trong thư mục tạm cô lập.',
+  },
+  't-contracts': {
+    role: 'Kiểm chứng thiết kế liên dịch vụ trên cả 6 FastAPI apps thật: (1) Đồng nhất kênh chat thường & chạy chữ SSE + gói tin biên, (2) Phát hiện lỗi /health, ngắt mạch & hạ cấp ADR-002, (3) Đa luồng SQLite WAL & trọn luồng Khách ↔ Nhân viên.',
+    mechanism: 'Chạy xuyên 6 service trong bộ nhớ qua ASGI + SQLite WAL thư mục tạm (không chạm DB thật và tách biệt hoàn toàn với diễn tập tắt container lúc deploy).',
+  },
+  't-3.1': {
+    role: 'Bảo đảm khách dùng kênh thường (/query) hay chạy chữ trực tiếp (/query_stream) đều nhận cùng phán quyết bảo vệ & mã trích dẫn [POL-...]; rớt mạng giữa chừng không lưu nháp hỏng; đọc chung dữ liệu giờ cũ và +07:00 khớp thứ tự.',
+    mechanism: 'Gửi cùng 4 kịch bản biên qua /query và /query_stream, chủ động cắt luồng/gây lỗi giữa câu và kiểm tra bảng conversation_sessions.',
+  },
+  't-3.2': {
+    role: 'Bảo đảm khi LLM, RAG, Conversation Service hoặc Telemetry gặp lỗi/quá tải, đầu khám /health báo đúng trạng thái degraded, Circuit Breaker tự ngắt mạch và hệ thống hạ cấp an toàn về nhân viên.',
+    mechanism: 'Tiêm lỗi trực tiếp vào từng phụ thuộc của 6 FastAPI apps qua ASGI để kiểm chứng /health, chuỗi ADR-002 (LLM → ML → ESCALATE_HUMAN) và nhánh dự phòng Gateway.',
+  },
+  't-3.3': {
+    role: 'Chứng minh 30 luồng đọc/ghi cùng lúc không làm khóa cứng SQLite WAL, hàng đợi bản nháp FIFO chống nhân đôi và luồng /customer ↔ /staff duyệt xóa sạch nháp hiển thị đúng [POL-...].',
+    mechanism: 'Chạy 30 worker song song trên SQLite WAL cô lập và thực thi trọn quy trình HTTP (/fast_ack → /query → /sessions → /action → /message → /stats) qua Gateway.',
   },
 };
 
@@ -111,7 +130,10 @@ export const FoundationsTestPanel: React.FC<FoundationsTestPanelProps> = ({
   const [specimenFilters, setSpecimenFilters] = useState<Record<string, SpecimenFilter>>({});
 
   const activeGroupId = resolveGroupId(selectionId);
-  const isGroupView = selectionId === 't-foundations' || selectionId === 't-behavioral';
+  const isGroupView =
+    selectionId === 't-foundations' ||
+    selectionId === 't-behavioral' ||
+    selectionId === 't-contracts';
   const currentItemResult = !isGroupView ? itemResults[selectionId] : undefined;
   const currentGroupResult = isGroupView ? groupResults[activeGroupId] : undefined;
   const info = ITEM_EXPLANATIONS[selectionId] || ITEM_EXPLANATIONS[activeGroupId];

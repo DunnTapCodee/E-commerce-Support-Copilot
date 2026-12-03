@@ -44,6 +44,16 @@ _OFFLINE_INTERROGATIVE_RE = re.compile(
     re.IGNORECASE,
 )
 
+_OFFLINE_ACTION_REQUEST_RE = re.compile(
+    r"\b(?:hoàn\s+tiền|hoàn\s+lại\s+tiền|lấy\s+lại\s+tiền|trả\s+lại\s+tiền|"
+    r"hủy\s+đơn|huỷ\s+đơn|hủy\s+giúp|huỷ\s+giúp|dừng\s+đơn|"
+    r"trả\s+hàng|trả\s+lại\s+hàng|đổi\s+hàng|đổi\s+trả|bảo\s+hành|khiếu\s+nại|"
+    r"gặp\s+nhân\s+viên|gặp\s+người\s+thật|tổng\s+đài\s+viên|"
+    r"lỗi\s+thanh\s+toán|bị\s+trừ\s+tiền|"
+    r"refund|cancel\s+order|return\s+this|return\s+product|human\s+agent)\b",
+    re.IGNORECASE,
+)
+
 
 class OfflineInputFallback:
     """Deterministic linguistic fallback for utterance classification when LLM is unavailable."""
@@ -67,18 +77,19 @@ class OfflineInputFallback:
             return "negation_reversal"
 
         has_question = bool(_OFFLINE_INTERROGATIVE_RE.search(raw))
+        has_explicit_request = has_question or bool(_OFFLINE_ACTION_REQUEST_RE.search(raw))
         has_extracted_entity = any(k in facts for k in ("order_id", "phone", "phone_number", "carrier"))
 
-        if not has_extracted_entity and not has_question:
+        if not has_extracted_entity and not has_explicit_request:
             if cleaned in _OFFLINE_CHITCHAT_EXACT:
                 return "chitchat"
             if len(words) <= 6 and words and set(words).issubset(_OFFLINE_COURTESY_TOKENS):
                 return "chitchat"
 
-        if not has_question and has_extracted_entity and len(words) <= 12:
+        if not has_explicit_request and has_extracted_entity and len(words) <= 12:
             return "fact_supplement"
 
-        if has_question:
+        if has_explicit_request:
             return "new_question"
 
         if active_intent and len(words) <= 6:

@@ -10,6 +10,9 @@ COPY services/ /app/services/
 COPY evaluation/ /app/evaluation/
 COPY data/ /app/data/
 COPY benchmark/ /app/benchmark/
+COPY scripts/ /app/scripts/
+COPY artifacts/ /app/artifacts/
+COPY ML-model/ /app/ML-model/
 
 ENV PYTHONPATH=/app
 ENV PORT=8000

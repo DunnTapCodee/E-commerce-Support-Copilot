@@ -5,7 +5,8 @@ import {
   RetrievedDocument,
 } from '../types';
 
-const API_BASE = '/api/v1/copilot';
+const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+export const API_BASE = `${RAW_API_BASE_URL}/api/v1/copilot`;
 
 export const apiClient = {
   // Fast Buffer Acknowledgement (< 50ms)

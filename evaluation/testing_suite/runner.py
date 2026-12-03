@@ -22,6 +22,9 @@ _ITEM_SPECS: Dict[str, Tuple[str, str, Dict[str, Any]]] = {
     "t-2.1": ("evaluation.testing_suite.behavioral.t2_1_basic_and_entities", "run_t2_1_basic_and_entities", {}),
     "t-2.2": ("evaluation.testing_suite.behavioral.t2_2_perturbations_and_reversals", "run_t2_2_perturbations_and_reversals", {}),
     "t-2.3": ("evaluation.testing_suite.behavioral.t2_3_multiturn_memory", "run_t2_3_multiturn_memory", {}),
+    "t-3.1": ("evaluation.testing_suite.system_resilience.t3_1_stream_and_contracts", "run_t3_1_stream_and_contracts", {}),
+    "t-3.2": ("evaluation.testing_suite.system_resilience.t3_2_fault_and_fallback", "run_t3_2_fault_and_fallback", {}),
+    "t-3.3": ("evaluation.testing_suite.system_resilience.t3_3_concurrency_and_e2e", "run_t3_3_concurrency_and_e2e", {}),
 }
 
 _GROUPS: Dict[str, Tuple[str, List[str]]] = {
@@ -32,6 +35,10 @@ _GROUPS: Dict[str, Tuple[str, List[str]]] = {
     "t-behavioral": (
         "2. Hiểu Ý định & Hội thoại Nhiều lượt (T-2.1..T-2.3)",
         ["t-2.1", "t-2.2", "t-2.3"],
+    ),
+    "t-contracts": (
+        "3. Giao tiếp Hệ thống, Dự phòng & Chịu tải (T-3.1..T-3.3)",
+        ["t-3.1", "t-3.2", "t-3.3"],
     ),
 }
 

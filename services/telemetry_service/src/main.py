@@ -1,5 +1,6 @@
 """FastAPI Service for Telemetry, Audit Logs & High-Performance Orders on Port 8003."""
 import os
+import sqlite3
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -50,11 +51,38 @@ app = FastAPI(
 @app.get("/health")
 def health_check():
     """Health check endpoint for telemetry service."""
+    db_ok = False
+    db_error = None
+    db_path = repo_instance.db_path
+    if not db_path.exists():
+        db_error = "Database not initialized"
+    else:
+        conn = None
+        try:
+            conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True, timeout=1.0)
+            row = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='telemetry_logs';"
+            ).fetchone()
+            if row is not None:
+                db_ok = True
+            else:
+                db_error = "Telemetry schema not initialized"
+        except (sqlite3.Error, OSError) as exc:
+            db_error = str(exc)
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
     return {
-        "status": "healthy",
+        "status": "healthy" if db_ok else "degraded",
         "service": "telemetry_service",
-        "db_path": str(DB_PATH),
+        "db_path": str(db_path),
+        "db_healthy": db_ok,
         "cache": repo_instance.get_cache_stats(),
+        "error": db_error,
     }
 
 

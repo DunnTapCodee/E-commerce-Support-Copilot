@@ -95,11 +95,21 @@ order_tools = OrderTools()
 
 @app.get("/health")
 async def health_check():
+    try:
+        active_sessions = len(state_store.list_sessions())
+        db_ok = True
+        db_error = None
+    except Exception as exc:
+        active_sessions = 0
+        db_ok = False
+        db_error = str(exc)
     return {
-        "status": "healthy",
+        "status": "healthy" if db_ok else "degraded",
         "service": "conversation_service",
         "port": PORT,
-        "active_sessions": len(state_store.list_sessions()),
+        "db_healthy": db_ok,
+        "active_sessions": active_sessions,
+        "error": db_error,
     }
 
 
@@ -770,8 +780,9 @@ async def process_chat_turn_stream(request: QueryRequest):
                         yield f"event: token\ndata: {json.dumps(token_payload, ensure_ascii=False)}\n\n"
             except Exception as stream_err:
                 print(f"[ConversationService] Streaming token error: {stream_err}")
-                if not full_draft_chunks:
-                    full_draft_chunks.append(fallback_draft)
+                emit_fallback_token = not full_draft_chunks
+                full_draft_chunks = [fallback_draft]
+                if emit_fallback_token:
                     token_payload = {"type": "token", "delta": fallback_draft}
                     yield f"event: token\ndata: {json.dumps(token_payload, ensure_ascii=False)}\n\n"
 
@@ -868,6 +879,7 @@ async def process_chat_turn_stream(request: QueryRequest):
             "type": "done",
             "interaction_id": interaction_id,
             "draft_text": final_draft,
+            "guardrail_result": guard.model_dump(),
             "latency_ms": int((time.perf_counter() - start_time) * 1000),
         }
         yield f"event: done\ndata: {json.dumps(done_payload, ensure_ascii=False)}\n\n"

@@ -33,6 +33,10 @@ const IMPLEMENTED_TESTING_IDS = new Set([
   't-2.1',
   't-2.2',
   't-2.3',
+  't-contracts',
+  't-3.1',
+  't-3.2',
+  't-3.3',
 ]);
 
 interface QaWorkspaceShellProps {

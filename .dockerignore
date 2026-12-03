@@ -36,3 +36,10 @@ notebooks/
 *.pem
 *.key
 
+# Frontend build caches, raw training datasets, and HF staging
+node_modules/
+frontend/node_modules/
+frontend/dist/
+data/raw/
+deploy/hf_spaces/.staging/
+

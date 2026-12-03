@@ -54,7 +54,7 @@ def health_check():
     logs = policy_manager.load_audit_logs()
     active_count = sum(1 for d in docs if d.is_active)
     return {
-        "status": "healthy",
+        "status": "healthy" if active_count > 0 else "degraded",
         "service": "document_service",
         "port": PORT,
         "total_policies": len(docs),

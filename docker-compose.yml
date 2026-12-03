@@ -242,6 +242,30 @@ services:
     networks:
       - copilot-net
 
+  # -------------------------------------------------------------
+  # 8. Primary React/Vite SPA UI (Nginx Port 80 -> Host :5173)
+  # -------------------------------------------------------------
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_BASE_URL: "${VITE_API_BASE_URL:-}"
+    container_name: frontend_spa
+    ports:
+      - "${FRONTEND_HOST_PORT:-5173}:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/nginx-health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - copilot-net
+
 networks:
   copilot-net:
     driver: bridge

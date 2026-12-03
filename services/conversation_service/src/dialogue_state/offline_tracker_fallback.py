@@ -73,6 +73,15 @@ class OfflineTrackerFallback:
             return "chitchat_greeting", 0.95, (state.active_intent != "chitchat_greeting")
 
         if input_type == "fact_supplement" or (extracted_facts and len(user_text.split()) <= 4):
+            q_low = user_text.lower()
+            has_explicit_topic = any(k in q_low for k in TOPIC_SWITCH_KEYWORDS)
+            if (
+                ml_intent_resp
+                and ml_intent_resp.is_in_scope
+                and ml_intent_resp.confidence >= INTENT_CONFIDENCE_THRESHOLD
+                and (not state.active_intent or has_explicit_topic)
+            ):
+                return ml_intent_resp.intent, ml_intent_resp.confidence, (ml_intent_resp.intent != state.active_intent)
             if state.active_intent and state.active_intent not in _CHITCHAT_INTENTS:
                 return state.active_intent, 0.90, False
             if "order_id" in extracted_facts:

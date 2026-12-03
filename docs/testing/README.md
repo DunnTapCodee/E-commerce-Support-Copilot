@@ -11,12 +11,12 @@
 | :--- | :--- | :--- |
 | [01 — Mã nguồn, Dữ liệu & Đường ống Hệ thống](./01-code-data-and-pipeline-foundations.md) | Ch. 14, Ch. 16, Ch. 17 | Tinh gọn thành 3 hạng mục trọng tâm (`T-1.1` Mã nguồn & Hợp đồng API, `T-1.2` Dữ liệu, Giờ VN `+07:00` & Chống trùng đề, `T-1.3` Nghiệp vụ Lõi & Đường ống Model/RAG thật). |
 | [02 — Hiểu Ý định & Hội thoại Nhiều lượt](./02-behavioral-checklist-and-multiturn.md) | Ch. 15 | Tinh gọn thành 3 hạng mục trọng tâm (`T-2.1` Hiểu cơ bản & Tách thông tin, `T-2.2` Biến đổi câu chữ, Đổi ý & Ca bức xúc, `T-2.3` Trí nhớ & An toàn hội thoại nhiều lượt). |
-| [03 — Hợp đồng Hệ thống, Phát hiện lỗi, Chịu tải & E2E](./03-system-contracts-and-resilience.md) | Ch. 18 | Pydantic DTO & timestamp `+07:00`, Fail-closed `ADR-002`, Gateway degraded fallback, SSE `/query_stream` vs `/query` parity, Fault Detection `/health`, Circuit Breaker, SQLite WAL concurrency, luồng `/customer` $\leftrightarrow$ `/staff`. |
+| [03 — Giao tiếp Hệ thống, Dự phòng & Chịu tải](./03-system-contracts-and-resilience.md) | Ch. 18 | Tinh gọn thành 3 hạng mục trọng tâm (`T-3.1` Kênh thường & `/query_stream` + biên `+07:00`, `T-3.2` Phát hiện lỗi 6/6 `/health` + Circuit Breaker + `ADR-002`, `T-3.3` Đa luồng SQLite WAL 30 workers + E2E 6 dịch vụ). |
 | [04 — Guardrails, Truy vết Con người, Bảo mật, Versioning & CI](./04-guardrails-security-privacy-and-versioning.md) | Ch. 18, Ch. 24, Ch. 27–28 | Toàn vẹn tuyến Guardrail (`0.60`, tài chính, thời gian), gán nhãn minh bạch cho con người xử lý dự đoán sai, Prompt Injection, IDOR/đa đơn, PII/TLS `ADR-004`, quản lý Version/Rollback & Offline CI Gate. |
 
 ---
 
-## 2. Master Checklist — 21 Hạng mục Trục TESTING
+## 2. Master Checklist — 16 Hạng mục Trục TESTING
 
 *Chú thích trạng thái đối chiếu với hiện trạng repo:* `[Đã có]` | `[Một phần / Mock]` | `[Cần bổ sung]`
 
@@ -30,24 +30,17 @@
 * [x] **T-2.2. Biến đổi Câu chữ, Đổi ý & Ca Bức xúc** (Bộ lọc tất định 100% + giữ nguyên ý INV + phân biệt cặp đổi ý DIR pair-wise + chuyển nhân viên an toàn khi teencode nặng/đe dọa; tách rời test Guardrail ở Mục 19) — `[Đã có]`
 * [x] **T-2.3. Trí nhớ & An toàn Hội thoại Nhiều lượt** (Kiểm thử tất định trên SQLite tạm: cô lập phiên, viết lại *"đơn đó"*, đổi đơn A→B, chặn Prompt Injection & IDOR ở lượt chat thứ 2) — `[Đã có]`
 
-### I.D. Tương tác Hệ thống & Đồng nhất Kiến trúc (Ch. 18)
-* [ ] **15. API Contract & Schema Compatibility Testing** (Pydantic DTO `contracts/schemas.py` ở trạng thái biên, tương thích timestamp cũ `+07:00` `ADR-003`, đồng bộ type Frontend) — `[Một phần / Mock]`
-* [ ] **16. Fail-Closed Model Fallback Testing (`ADR-002`)** (LLM chính giữ nguyên `out_of_scope`; LLM sập $\to$ ML fallback; sập kép $\to$ `ESCALATE_HUMAN` HTTP `200`; 0 request sang provider khác) — `[Một phần / Mock]`
-* [ ] **17. Streaming (SSE) vs. Non-Streaming Parity Testing** (Đối chiếu `/query_stream` vs `/query` về guardrail, citations, telemetry; ngắt kết nối giữa chừng không lưu draft dở) — `[Cần bổ sung]`
-* [ ] **18. Gateway Degraded Fallback Path Testing** (Ngắt Conversation Service `:8006`, xác minh luồng dự phòng tại Gateway vẫn giữ đủ rào chắn an toàn) — `[Một phần / Mock]`
+### I.D & I.F. Giao tiếp Hệ thống, Dự phòng & Chịu tải (Ch. 18)
+* [x] **T-3.1. Kênh Chat Thường, Chạy chữ & Dữ liệu Biên** (Hợp đồng biên `List[RetrievedDocument]` & `+07:00`, đồng nhất `/query` vs `/query_stream`, hủy sạch khi `http.disconnect`/gãy luồng & Gateway SSE fallback) — `[Đã có]`
+* [x] **T-3.2. Tự Phát hiện Lỗi (`/health`), Ngắt mạch & Dự phòng** (6/6 `/health` báo `degraded` khi lỗi, chuỗi `ADR-002` LLM→ML→`ESCALATE_HUMAN` với 0 outbound call, Circuit Breaker & Gateway Degraded giữ khóa tài chính/IDOR) — `[Đã có]`
+* [x] **T-3.3. Chịu tải Đồng thời & Luồng Khách $\leftrightarrow$ Nhân viên** (30 luồng SQLite WAL `0% database is locked`, hàng đợi FIFO `Q1->Q2` chống nhân đôi, trọn luồng 6 dịch vụ `/fast_ack -> /query -> /action -> /message -> /stats`) — `[Đã có]`
 
-### I.E. Tuyến phòng thủ Guardrails, Phát hiện lỗi & Bảo mật (Ch. 18, Ch. 27–28)
+### I.E. Tuyến phòng thủ Guardrails & Bảo mật (Ch. 18, Ch. 27–28)
 * [ ] **19. Guardrail Integrity & Boundary Verification** (Kiểm tra toàn diện tuyến phòng thủ tất định: biên `confidence = 0.599 / 0.600 / NaN`, khóa cứng tài chính `DIRECT_REFUND_FORM`, hậu kiểm chống hứa tiền/voucher ngoài thẩm quyền) — `[Một phần / Mock]`
-* [ ] **20. Component Fault Detection & Health Check Testing** (Kiểm tra `/health` và cơ chế phát hiện từng service/model lỗi để chuyển trạng thái `degraded` thay vì sập ngầm) — `[Một phần / Mock]`
 * [ ] **21. Model/Backend Attribution & Audit Label Testing** (Xác minh response và audit log luôn gắn đúng nhãn model/backend thực tế đã chạy để con người kiểm tra) — `[Một phần / Mock]`
 * [ ] **22. Adversarial & Prompt Injection / Jailbreak Testing** (Chặn tấn công đơn lượt và tiêm nhiễm ngữ cảnh nhiều lượt trước & sau generation) — `[Đã có]`
 * [ ] **23. Access Control, IDOR & Multi-Order Isolation Testing** (Khóa tra cứu chéo theo `customer_id`, chặn khi thiếu `customer_id`, làm rõ khi khách có nhiều đơn, từ chối `APPROVE`/`EDIT` rỗng) — `[Cần bổ sung]`
 * [ ] **24. Privacy (PII), TLS (`ADR-004`) & Offline Isolation Testing** (Ẩn danh PII trong `continual_learning_dataset.csv`, test cờ `DISABLE_CONTINUAL_LEARNING_CSV_EXPORT`, bắt buộc TLS verify, `DISABLE_EXTERNAL_LLM=true` phát sinh 0 outbound request) — `[Cần bổ sung]`
-
-### I.F. Chịu tải, Chịu lỗi & Luồng Đầu-Cuối (Ch. 18)
-* [ ] **25. Fault Isolation, Chaos & Circuit Breaker Testing** (Ngắt kết nối RAG/Telemetry/LLM timeout $\to$ Circuit Breaker ngắt mạch, hạ cấp an toàn HTTP `200`, không tạo KPI/draft giả) — `[Đã có]`
-* [ ] **26. Load & Concurrency Testing** (Giả lập đa luồng polling & đọc/ghi đồng thời giữa `/customer` và `/staff` trên SQLite WAL, 0% `database is locked`) — `[Đã có]`
-* [ ] **27. End-to-End (E2E) Multi-Role Workflow Testing** (Luồng xuyên suốt `/customer` $\leftrightarrow$ SQLite $\leftrightarrow$ `/staff`: tạo draft, xếp ưu tiên hàng đợi, nhân viên duyệt/xóa draft, hiển thị trích dẫn `[POL-...]`) — `[Đã có]`
 
 ### I.G. Quản lý Phiên bản, Rollback & Tự động hóa CI (Ch. 24)
 * [ ] **28. Versioning, Rollback & Multi-Version Regression Testing** (Quản lý phiên bản model/prompt/KB, kiểm thử rollback chính sách & artifact, chạy regression suite đối chiếu giữa các phiên bản khi sửa lỗi nặng) — `[Cần bổ sung]`

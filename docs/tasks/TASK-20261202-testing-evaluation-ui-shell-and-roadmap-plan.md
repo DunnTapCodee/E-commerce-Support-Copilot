@@ -10,9 +10,9 @@
 - **Task ID:** `TASK-20261202-testing-evaluation-ui-shell-and-roadmap-plan`
 - **Task Title:** Build Facebook-Style Icon Top Bar, Dual Testing & Evaluation Dashboard Shells, and Rolling-Wave Integration Plan
 - **Created / Updated At:** `2026-12-03T23:07:00+07:00`
-- **Task Status:** `IN_PROGRESS` *(Wave 0 UI Shell, Consolidated Group 1 `T-1.1`..`T-1.3`, and Consolidated Group 2 Behavioral `T-2.1`..`T-2.3` completed and locally verified; Stages `S2`, `S4`–`S6` remain planned)*
-- **Implementation Status:** `PARTIAL` *(Wave 0 + Group 1 `T-1.1`..`T-1.3` + Group 2 `T-2.1`..`T-2.3` `IMPLEMENTED`; Stages `S2`, `S4`–`S6` `PLANNED`)*
-- **Verification Status:** `LOCALLY_VERIFIED` *(Offline pytest across consolidated foundations `T-1.1`..`T-1.3`, behavioral `T-2.1`..`T-2.3`, conversation service, and integration contracts; frontend `tsc`, `npm run test:unit`, and `vite build` all passed)*
+- **Task Status:** `IN_PROGRESS` *(Wave 0 UI Shell, Consolidated Group 1 `T-1.1`..`T-1.3`, Group 2 Behavioral `T-2.1`..`T-2.3`, and Group 3 System Contracts/Resilience/E2E `T-3.1`..`T-3.3` completed and locally verified; Stages `S2`, `S5`–`S6` and `T-28`/`T-29` remain planned)*
+- **Implementation Status:** `PARTIAL` *(Wave 0 + Groups 1–3 `T-1.1`..`T-3.3` `IMPLEMENTED`; Stages `S2`, `S5`–`S6` `PLANNED`)*
+- **Verification Status:** `LOCALLY_VERIFIED` *(Offline 94/94 pytest across Groups 1–3 & core integration/ADR suites; frontend `tsc`, 8/8 `npm run test:unit`, `vite build`; `docs-link-check` & `validate_skills.py` all passed)*
 - **Approval Status:** `NOT_REQUIRED` *(R1/authorized R2 frontend UI shell, unit test, and task-documentation scope)*
 
 ---
@@ -113,7 +113,7 @@ Executing the **Testing** pillar first (Stages 1–4, zero external benchmark de
 - [x] **S1B (`[VERIFIED]`):** Testing Group 1B (`T-06`..`T-09`: Backend/Frontend Unit, Artifact Repro, Indexing/Training Smoke) + 1-to-1 `t01_`..`t09_` file naming in `evaluation/testing_suite/foundations/`.
 - [ ] **S2 (`[PLANNED]` — Next Up):** Testing Group 4 (`T-19`..`T-24`: Guardrails `0.60`, Attribution, Injection, IDOR, PII/TLS).
 - [x] **S3 (`[VERIFIED]`):** Testing Group 2 (`T-2.1`..`T-2.3`: Basic Intent/Entity Extraction, Surface Perturbations/Reversals/Extreme Escalation, Multi-turn Stateful Memory & Safety Harness) + structured `TestingSpecimen` tables & visual distribution bar across `T-1.1`..`T-2.3`.
-- [ ] **S4 (`[PLANNED]`):** Testing Groups 3, 5, 6 (`T-15`..`T-18`, `T-25`..`T-29`) + Testing Overview (`29/29`).
+- [x] **S4A (`[VERIFIED]`):** Testing Group 3 Consolidated (`T-3.1`..`T-3.3`: REST vs SSE parity & `+07:00`/disconnect, 6-service `/health` fault detection + `ADR-002` + Circuit Breaker, 30-worker SQLite WAL + FIFO queue + 6-app E2E). Remaining in Group 5 (`T-28`–`T-29`) planned.
 - [ ] **S5 (`[BLOCKED]` on human-curated benchmarks):** Evaluation Group 0 (`BM-*`), Tier 1 (`E-01`..`E-07`) & Tier 2 (`E-08`..`E-11`).
 - [ ] **S6 (`[PLANNED]`):** Evaluation Tier 3 (`E-12`..`E-15`), Tier 4 (`E-16`..`E-20`) & Evaluation Overview (`GO / NO-GO`).
 
@@ -127,12 +127,12 @@ Executing the **Testing** pillar first (Stages 1–4, zero external benchmark de
   - `cd frontend && npm run build` — Verifies Vite production bundling (outputs to gitignored `frontend/dist/`).
   - `docs-link-check` Python inline script from `.github/workflows/ci-offline.yml` — Read-only verification of all Markdown relative links under `docs/`.
   - `DISABLE_EXTERNAL_LLM=true DISABLE_CONTINUAL_LEARNING_CSV_EXPORT=true python -m pytest tests/test_contracts_and_integration.py tests/test_evaluation_dashboard_runner.py -v` — Offline backend contract & evaluation runner regression check.
-- **Observed Verification Results (Group 2 `T-10`..`T-14` + `T-01`..`T-09` Specimens — executed 2026-12-03):**
-  - `Command:` `$env:DISABLE_EXTERNAL_LLM="true"; $env:DISABLE_CONTINUAL_LEARNING_CSV_EXPORT="true"; python -m pytest tests/test_testing_foundations.py tests/test_testing_behavioral.py tests/test_conversation_service.py tests/test_contracts_and_integration.py -v` -> `exit code 0` (`58/58` passed in `25.53s`)
-  - `Command:` `python -c "from evaluation.testing_suite.runner import run_testing_group; g1=run_testing_group('t-foundations'); g2=run_testing_group('t-behavioral'); ..."` -> all `14/14` items returned non-empty `specimens` (`7`–`88` per item); `T-01..T-04, T-06, T-07, T-09, T-12, T-14` `[PASS]`; `T-05, T-08, T-10, T-11, T-13` `[WARN]` (pending `real_vi_handwritten.csv`/`nlu_benchmark.csv`, legacy sklearn warning, `NLU-011` prompt overlap, offline ML baseline metrics vs LLM primary)
-  - `Command:` `cd frontend; npx tsc --noEmit; npm run test:unit; npm run build` -> `exit code 0` (`8/8` unit tests passed, `vite build` in `4.41s`)
-  - `Command:` `python scripts/validate_skills.py` -> `exit code 0` (`SKILLS VALID (3)`)
-  - `Limitations:` Live browser interaction clicking buttons in `FoundationsTestPanel.tsx` against a running Gateway `:8000` + Vite `:5173` server awaits user check in dev mode (Gateway endpoint verified via FastAPI `TestClient`).
+- **Observed Verification Results (Group 3 `T-3.1`..`T-3.3` + `T-1.1`..`T-2.3` Full Regression — executed 2026-12-03):**
+  - `Command:` `$env:DISABLE_EXTERNAL_LLM="true"; $env:DISABLE_CONTINUAL_LEARNING_CSV_EXPORT="true"; python -m pytest tests/test_testing_foundations.py tests/test_testing_behavioral.py tests/test_testing_system_resilience.py tests/test_conversation_service.py tests/test_contracts_and_integration.py tests/test_architecture_decisions_alignment.py tests/test_e2e_customer_staff_sync.py tests/test_load_concurrency.py tests/test_llm_failover_and_offline_isolation.py tests/test_gateway_rag_fallback.py -v` -> `exit code 0` (`94/94` passed in `47.20s`)
+  - `Command:` `python -c "from evaluation.testing_suite.runner import run_testing_group; r = run_testing_group('t-contracts'); ..."` -> `GROUP: PASS` (`T-3.1` `PASS` `[3,4,3]` specimens, `T-3.2` `PASS` `[6,4,4]` specimens, `T-3.3` `PASS` `[2,2,3]` specimens)
+  - `Command:` `Set-Location frontend; npx tsc --noEmit; npm run test:unit; npm run build` -> `exit code 0` (`8/8` unit tests passed, `tsc --noEmit` clean, `vite build` in `5.22s`)
+  - `Command:` `docs-link-check` (`BROKEN: []`) & `python scripts/validate_skills.py` (`SKILLS VALID (3)`) -> `exit code 0`
+  - `Limitations:` Part 3 verification runs over in-process 6-app ASGI + SQLite WAL in isolated `TemporaryDirectory`; live Docker container chaos drills (`docker stop`, port/env wiring) remain intentionally separated.
 
 ---
 
@@ -166,13 +166,14 @@ Executing the **Testing** pillar first (Stages 1–4, zero external benchmark de
 | `2026-12-03T08:27:30+07:00` | Modularized `foundations/` & applied Facebook typography | Split monolithic `foundations.py` into `evaluation/testing_suite/foundations/{common,code_checks,data_schema,temporal_checks,leakage_checks}.py`, updated `index.css` to Facebook font stack, bumped QA panel text to `14px–15px`, and added top Run toolbar | `Confirmed` |
 | `2026-12-03T09:04:00+07:00` | Stage 1B (`T-06`..`T-09`) & 1-to-1 `t01_`..`t09_` naming | Renamed Stage 1A files to `t01_`..`t05_` and added `t06_backend_unit.py`..`t09_pipeline_smoke.py`; Group 1 (`T-01`..`T-09`) complete and verified (`24/24` pytest, `8/8` frontend unit, `vite build`) | `Observed` |
 | `2026-12-03T23:07:00+07:00` | Consolidated Group 2 (`T-2.1`..`T-2.3`) & 21-item Testing UI | Merged 5 behavioral items (`T-10`..`T-14`) into 3 plain-Vietnamese items (`T-2.1` Hiểu cơ bản & Tách thông tin, `T-2.2` Biến đổi câu chữ/Đổi ý/Ca bức xúc, `T-2.3` Trí nhớ & An toàn hội thoại nhiều lượt) while preserving `T-15`..`T-29` | `Confirmed` |
+| `2026-12-03T23:45:00+07:00` | Consolidated & Implemented Group 3 (`T-3.1`..`T-3.3`) on 6-App ASGI Harness | Merged `T-15..T-18`, `T-20`, `T-25..T-27` into 3 mechanism-focused items (`T-3.1` REST/SSE Parity & Boundary, `T-3.2` 6/6 `/health` + `ADR-002` + Circuit Breaker, `T-3.3` SQLite WAL Concurrency + FIFO + E2E); testing catalog now 5 groups / 16 items | `Confirmed` |
 
 ---
 
 ## 12. Current Progress & References
 
-- **Completed So Far:** Wave 0 clean UI shell + **Group 1 (`T-1.1`..`T-1.3`)** + **Group 2 (`T-2.1`..`T-2.3`)** with structured `TestingSpecimen` evidence tables (`Input -> Expected -> Observed -> Verdict`), visual distribution bars, and automated tests (`tests/test_testing_foundations.py`, `tests/test_testing_behavioral.py`).
-- **Next Action:** Rebuild/restart Gateway (`docker compose up -d --build --no-deps gateway` or `python run_dev.py`) to inspect Groups 1 & 2 (`T-1.1`..`T-1.3`, `T-2.1`..`T-2.3`) in UI; teammates own **Group 3 (`T-15`..`T-18`)** and **Group 4 (`T-19`..`T-24`)**.
+- **Completed So Far:** Wave 0 clean UI shell + **Group 1 (`T-1.1`..`T-1.3`)** + **Group 2 (`T-2.1`..`T-2.3`)** + **Group 3 (`T-3.1`..`T-3.3`)** with structured `TestingSpecimen` evidence tables (`Input -> Expected -> Observed -> Verdict`), visual distribution bars, and automated tests (`tests/test_testing_foundations.py`, `tests/test_testing_behavioral.py`, `tests/test_testing_system_resilience.py`).
+- **Next Action:** Teammates own **Group 4 (`T-19`, `T-21`..`T-24`)** and **Group 5 (`T-28`..`T-29`)**.
 - **References:**
   - [Repository Guide](../agent/REPO_GUIDE.md)
   - [Verification Engineering Baseline v1](../development/verification.md)

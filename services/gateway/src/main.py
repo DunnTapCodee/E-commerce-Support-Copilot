@@ -69,8 +69,9 @@ app.include_router(rbac_router)
 @app.get("/health")
 def health_check():
     """Health check for API Gateway."""
+    cb_degraded = conversation_circuit_breaker.state == CircuitState.OPEN
     return {
-        "status": "healthy",
+        "status": "degraded" if cb_degraded else "healthy",
         "service": "api_gateway",
         "port": int(os.getenv("PORT", 8000)),
         "ingress_target": "conversation_service",
