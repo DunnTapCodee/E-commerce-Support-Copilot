@@ -162,12 +162,9 @@ export const apiClient = {
     callbacks: {
       onMeta?: (meta: any) => void;
       onToken?: (token: string) => void;
-      onDone?: (data: {
-        draft_text: string;
-        interaction_id?: string;
-        guardrail_result?: any;
-        agent_guidance?: string;
-        components_used?: Record<string, string>;
+      onDone?: (data: Pick<GatewayResponse, 'draft_text'> & Partial<Pick<GatewayResponse,
+        'interaction_id' | 'guardrail' | 'agent_guidance' | 'components_used' | 'generation_mode' | 'pending_action'>> & {
+        guardrail_result?: GatewayResponse['guardrail'];
       }) => void;
       onError?: (err: any) => void;
     }

@@ -341,7 +341,6 @@ export interface TestingSpecimen {
   observed: string;
   status: TestingCheckStatus;
 }
-
 export interface TestingCheckRow {
   id: string;
   name: string;

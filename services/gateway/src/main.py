@@ -2,7 +2,6 @@
 import asyncio
 import json
 import os
-import re
 import sys
 import time
 import uuid
@@ -24,6 +23,9 @@ from contracts.runtime_faults import (
     get_runtime_faults_state,
     set_faults_batch,
 )
+from contracts.safety import evaluate_prompt_injection, policy_temporal_status
+from services.conversation_service.src.input_pipeline.fact_extractor import extract_all_order_ids
+from services.conversation_service.src.input_pipeline.order_matcher import extract_entities_advanced
 from contracts.schemas import (
     AuditLogCreate,
     GatewayResponse,
@@ -81,8 +83,13 @@ app.include_router(rbac_router)
 @app.get("/health")
 def health_check():
     """Health check for API Gateway."""
+    return gateway_health_snapshot(conversation_circuit_breaker)
+
+
+def gateway_health_snapshot(breaker: CircuitBreaker) -> Dict[str, Any]:
     active_faults = get_active_fault_ids()
-    cb_degraded = conversation_circuit_breaker.state == CircuitState.OPEN
+    conversation_status = breaker.get_status()
+    cb_degraded = conversation_status["state"] != "CLOSED"
     return {
         "status": "degraded" if (cb_degraded or active_faults) else "healthy",
         "service": "api_gateway",
@@ -91,9 +98,21 @@ def health_check():
         "policy_target": "document_service",
         "active_faults": active_faults,
         "circuit_breakers": {
-            "conversation_service": conversation_circuit_breaker.get_status(),
+            "conversation_service": conversation_status,
         },
     }
+
+
+def _blocked_input_response(reason: str, mode: str) -> GatewayResponse:
+    return GatewayResponse(
+        interaction_id=str(uuid.uuid4()),
+        intent=IntentPredictionResponse(intent="unknown_query", confidence=0.0, is_in_scope=False, model_name="not_run"),
+        guardrail=GuardrailResult(allow_llm=False, action_type="ESCALATE_HUMAN", reason=reason,
+                                  is_hard_fail=True, violations=[reason]),
+        draft_text="Yêu cầu đã được chuyển cho nhân viên kiểm tra.",
+        generation_mode=mode,
+        components_used={"intent_classifier": "Không chạy (guardrail đầu vào)", "draft_engine": "Template an toàn"},
+    )
 
 
 @app.post("/api/v1/copilot/query", response_model=GatewayResponse)
@@ -107,7 +126,14 @@ async def process_copilot_query(
     start_time = time.perf_counter()
     interaction_id = str(uuid.uuid4())
     customer_query = request.query.strip()
-    customer_id = request.customer_id or "demo-customer"
+    customer_id = (request.customer_id or "").strip()
+    injection, reason = evaluate_prompt_injection(customer_query)
+    if injection:
+        return _blocked_input_response(reason, "blocked_security_guard")
+    keys = extract_entities_advanced(customer_query)
+    if not customer_id:
+        return _blocked_input_response("Cần mã khách hàng trước khi tra cứu đơn.", "blocked_missing_customer")
+
     generation_mode = "unknown"
     citations: List[RetrievedDocument] = []
     draft_text = ""
@@ -128,6 +154,10 @@ async def process_copilot_query(
                 if resp.status_code == 200:
                     conversation_circuit_breaker.record_success()
                     return GatewayResponse(**resp.json())
+                if resp.status_code in {403, 422}:
+                    return _blocked_input_response(
+                        "Không xác minh được quyền truy cập hội thoại.", "blocked_session_access",
+                    )
                 conversation_circuit_breaker.record_failure(f"HTTP {resp.status_code}")
                 cb_tripped = conversation_circuit_breaker.state == CircuitState.OPEN
         except Exception as exc:
@@ -149,6 +179,7 @@ async def process_copilot_query(
             intent="unknown_query",
             confidence=0.0,
             is_in_scope=False,
+            model_name="unavailable_fallback",
             all_probabilities={},
         )
 
@@ -166,32 +197,29 @@ async def process_copilot_query(
 
     # Order lookup fallback (strictly scoped to session customer_id)
     tool_records: List[ToolCallRecord] = []
-    order_match = re.search(r"\bORD-[A-Za-z0-9-]+\b", customer_query, re.IGNORECASE)
-    requested_oid = order_match.group(0).upper() if order_match else None
+    requested_oid = keys.get("order_id")
+    explicit_lookup = requested_oid or keys.get("tracking_code") or keys.get("phone")
     unauthorized_order_reason: Optional[str] = (
         f"Truy vấn đề cập mã khách hàng '{foreign_cid}' không thuộc tài khoản đang đăng nhập."
         if foreign_cid
         else None
     )
-    if not unauthorized_order_reason:
-        lookup_key = requested_oid or customer_id
-        if lookup_key:
+    ambiguous_order_action = len(extract_all_order_ids(customer_query)) > 1
+    if not unauthorized_order_reason and not ambiguous_order_action and not intent_service_error:
+        from contracts.order_actions import detect_order_action_intent
+
+        if not requested_oid and detect_order_action_intent(customer_query):
+            own_orders = [o for o in await clients.get_customer_orders(customer_id) if is_order_owned_by_customer(o, customer_id)]
+            ambiguous_order_action = bool(explicit_lookup) or len(own_orders) != 1
+            order_data = own_orders[0] if not ambiguous_order_action else None
+        if explicit_lookup and not ambiguous_order_action:
             try:
-                order_data = await clients.lookup_order(lookup_key, customer_id=customer_id)
-                if order_data and not is_order_owned_by_customer(order_data, customer_id):
-                    order_data = None
-                    unauthorized_order_reason = (
-                        f"Đơn hàng {requested_oid or lookup_key} không thuộc quyền sở hữu của tài khoản hiện tại."
-                    )
-                elif requested_oid and not order_data:
-                    # Check unscoped to distinguish nonexistent vs cross-customer IDOR
-                    unscoped = await clients.lookup_order(requested_oid)
-                    if unscoped and not is_order_owned_by_customer(unscoped, customer_id):
-                        unauthorized_order_reason = (
-                            f"Đơn hàng {requested_oid} thuộc khách hàng khác; từ chối tiết lộ PII."
-                        )
+                order_data = await clients.lookup_order(explicit_lookup, customer_id=customer_id)
             except Exception:
-                pass
+                order_data = None
+            if not is_order_owned_by_customer(order_data, customer_id):
+                order_data = None
+                unauthorized_order_reason = "Không xác minh được đơn hàng thuộc tài khoản đang đăng nhập."
 
     manipulation_msg = detect_fabricated_prior_promise(customer_query)
     seal_msg = detect_warehouse_seal_request(customer_query)
@@ -221,6 +249,12 @@ async def process_copilot_query(
             "em chỉ có thể tra cứu các đơn hàng thuộc đúng tài khoản đang đăng nhập của anh/chị ạ."
         )
         generation_mode = "blocked_unauthorized_order_access"
+    elif ambiguous_order_action:
+        guardrail_decision = GuardrailResult(
+            allow_llm=False, action_type="ESCALATE_HUMAN", reason="Cần mã đơn cụ thể trước khi thao tác.",
+        )
+        draft_text = "Anh/chị cho em xin mã đơn để nhân viên kiểm tra yêu cầu ạ."
+        generation_mode = "blocked_ambiguous_order_action"
     elif manipulation_msg or seal_msg or brand_msg:
         msg = manipulation_msg or seal_msg or brand_msg
         guardrail_decision = GuardrailResult(
@@ -275,7 +309,7 @@ async def process_copilot_query(
             order_id_hint = (order_data.get("order_id") if order_data else None) or "của mình"
             draft_text = (
                 f"Dạ em chào anh/chị, em đã tiếp nhận yêu cầu liên quan đến đơn hàng {order_id_hint}. "
-                "Để đảm bảo an toàn giao dịch tài chính, em đang đối soát chi tiết tình trạng đơn và sẽ xử lý hoàn tất cho anh/chị ngay ạ."
+                "Nhân viên sẽ đối soát giao dịch trước khi thông báo kết quả ạ."
             )
             generation_mode = "blocked_financial_guard"
         else:
@@ -290,6 +324,8 @@ async def process_copilot_query(
 
             policy_guard = evaluate_policy_guard(citations)
             if not policy_guard.allow_llm:
+                citations = [doc for doc in citations
+                             if doc.doc_id.strip() and doc.content.strip() and policy_temporal_status(doc) == "ACTIVE"]
                 guardrail_decision = policy_guard
                 draft_text = (
                     "Dạ em chào anh/chị, về vấn đề này em đang kiểm tra lại văn bản quy định hiện hành mới nhất của Tiki "
@@ -332,7 +368,7 @@ async def process_copilot_query(
     from contracts.order_actions import extract_order_action_proposal
 
     pending_action = None
-    if not unauthorized_order_reason and order_data:
+    if not guardrail_decision.is_hard_fail and order_data:
         pending_action = extract_order_action_proposal(
             customer_query=customer_query,
             intent=intent_resp.intent,
@@ -342,6 +378,16 @@ async def process_copilot_query(
             interaction_id=interaction_id,
         )
 
+    components_used = {
+        "intent_classifier": (
+            "Gateway Safe Escalation (Intent Service Unavailable)" if intent_service_error
+            else f"Intent Service ({intent_resp.model_name or 'không rõ backend'})"
+        ),
+        "query_rewriter": "Direct Customer Query",
+        "retrieval_engine": f"Direct Policy Retrieval ({len(citations)} tài liệu)" if citations else "Không kích hoạt",
+        "draft_engine": f"Gateway Fallback ({generation_mode})",
+        "safety_envelope": f"Guardrail: {guardrail_decision.action_type}",
+    }
     audit_payload = AuditLogCreate(
         interaction_id=interaction_id,
         customer_query=customer_query,
@@ -350,6 +396,9 @@ async def process_copilot_query(
         guardrail_action=guardrail_decision.action_type,
         retrieved_doc_ids=",".join(d.doc_id for d in citations),
         raw_draft_text=draft_text,
+        model_name=intent_resp.model_name,
+        generation_mode=generation_mode,
+        components_used=components_used,
         latency_ms=int((time.perf_counter() - start_time) * 1000),
     )
     background_tasks.add_task(clients.log_telemetry, audit_payload)
@@ -371,17 +420,7 @@ async def process_copilot_query(
             else None
         ),
         circuit_breaker_tripped=cb_tripped,
-        components_used={
-            "intent_classifier": (
-                "Gateway Safe Escalation (Intent Service Unavailable)"
-                if intent_service_error
-                else f"Intent Service ({intent_resp.model_name or intent_resp.intent})"
-            ),
-            "query_rewriter": "Direct Customer Query",
-            "retrieval_engine": f"Direct Policy Retrieval ({len(citations)} tài liệu)" if citations else "Không kích hoạt",
-            "draft_engine": "Gateway Fallback Pipeline",
-            "safety_envelope": f"Guardrail: {guardrail_decision.action_type}",
-        },
+        components_used=components_used,
     )
 
 
@@ -429,10 +468,15 @@ def _sse_fallback_events(fallback_resp: GatewayResponse):
 
 
 @app.post("/api/v1/copilot/query_stream")
-async def query_copilot_stream(request: QueryRequest):
+async def query_copilot_stream(request: QueryRequest, background_tasks: BackgroundTasks):
     """Proxy SSE streaming dialogue execution from Conversation Service to web clients."""
 
     async def event_stream_proxy():
+        if evaluate_prompt_injection(request.query)[0] or not (request.customer_id or "").strip():
+            fallback_resp = await process_copilot_query(request, background_tasks)
+            for chunk in _sse_fallback_events(fallback_resp):
+                yield chunk
+            return
         url = f"{CONVERSATION_SERVICE_URL}/api/v1/conversation/chat_stream"
         if conversation_circuit_breaker.can_execute():
             try:
@@ -443,13 +487,18 @@ async def query_copilot_stream(request: QueryRequest):
                             async for chunk in resp.aiter_bytes():
                                 yield chunk
                             return
+                        if resp.status_code in {403, 422}:
+                            blocked = _blocked_input_response("Không xác minh được quyền truy cập hội thoại.", "blocked_session_access")
+                            for chunk in _sse_fallback_events(blocked):
+                                yield chunk
+                            return
                         conversation_circuit_breaker.record_failure(f"HTTP {resp.status_code}")
                         print(f"[Gateway] Stream proxy returned status {resp.status_code}")
             except Exception as exc:
                 conversation_circuit_breaker.record_failure(str(exc))
                 print(f"[Gateway] Stream proxy exception: {exc}")
 
-        fallback_resp = await process_copilot_query(request, BackgroundTasks())
+        fallback_resp = await process_copilot_query(request, background_tasks)
         for chunk in _sse_fallback_events(fallback_resp):
             yield chunk
 
@@ -467,6 +516,8 @@ async def query_copilot_stream(request: QueryRequest):
 @app.post("/api/v1/copilot/action")
 async def record_human_action(payload: HumanActionUpdate):
     """Update telemetry record with actual CS support human agent decision."""
+    if payload.action in {"APPROVE", "EDIT"} and not (payload.final_text or "").strip():
+        raise HTTPException(status_code=422, detail="Cần nội dung phản hồi để duyệt hoặc chỉnh sửa.")
     success = await clients.record_human_action(payload)
     if not success:
         raise HTTPException(
@@ -485,6 +536,8 @@ async def get_dashboard_stats():
 @app.post("/api/v1/copilot/fast_ack")
 async def fast_acknowledgement_proxy(request: QueryRequest):
     """Fast buffer acknowledgement proxy to Conversation Service (< 50ms)."""
+    if not (request.customer_id or "").strip():
+        raise HTTPException(status_code=422, detail="Cần mã khách hàng để xử lý hội thoại.")
     try:
         import httpx
         async with httpx.AsyncClient(timeout=httpx.Timeout(3.0, connect=1.0)) as http_client:

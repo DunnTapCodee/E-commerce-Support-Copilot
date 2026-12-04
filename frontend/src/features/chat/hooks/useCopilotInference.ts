@@ -119,6 +119,7 @@ export function useCopilotInference({
                   const doneResp = s.copilotResponse
                     ? {
                         ...s.copilotResponse,
+                        ...data,
                         draft_text: finalDraft,
                         customer_question: queryText,
                         ...(data.guardrail_result ? { guardrail: data.guardrail_result } : {}),

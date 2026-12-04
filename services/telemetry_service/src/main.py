@@ -55,6 +55,7 @@ def health_check():
     if is_fault_active("telemetry_service_down"):
         return {
             "status": "degraded",
+            "database_available": False,
             "service": "telemetry_service",
             "db_path": str(repo_instance.db_path),
             "cache": repo_instance.get_cache_stats(),
@@ -88,6 +89,7 @@ def health_check():
 
     return {
         "status": "healthy" if db_ok else "degraded",
+        "database_available": db_ok,
         "service": "telemetry_service",
         "db_path": str(db_path),
         "db_healthy": db_ok,

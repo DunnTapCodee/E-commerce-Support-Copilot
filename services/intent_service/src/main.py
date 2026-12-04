@@ -37,19 +37,21 @@ app = FastAPI(title='Bilingual Intent Service', version='2.0.0', lifespan=lifesp
 
 @app.get('/health')
 def health_check():
-    llm_down = is_fault_active('external_llm_down')
-    ml_down = is_fault_active('intent_ml_unavailable')
+    return intent_health_snapshot(predictor_instance, load_error)
+
+
+def intent_health_snapshot(predictor, error=None):
     active_faults = [f for f in ('external_llm_down', 'intent_ml_unavailable') if is_fault_active(f)]
-    base_loaded = predictor_instance is not None and predictor_instance.is_loaded
+    base_loaded = predictor is not None and predictor.is_loaded
     healthy = base_loaded and not active_faults
-    fault_err = f"Runtime fault(s) active: {', '.join(active_faults)}" if active_faults else load_error
+    fault_err = f"Runtime fault(s) active: {', '.join(active_faults)}" if active_faults else error
     return {'status': 'healthy' if healthy else 'degraded', 'service': 'intent_service',
             'model_loaded': base_loaded,
-            'ml_artifacts_loaded': predictor_instance.has_ml_artifacts if predictor_instance is not None else False,
-            'intent_backend': predictor_instance.intent_backend if predictor_instance is not None else None,
+            'ml_artifacts_loaded': predictor.has_ml_artifacts if predictor is not None else False,
+            'intent_backend': predictor.intent_backend if predictor is not None else None,
             'routing_mode': os.getenv('INTENT_ROUTING_MODE', 'router'),
             'active_faults': active_faults,
-            'models': predictor_instance.models if base_loaded else {}, 'error': fault_err}
+            'models': predictor.models if base_loaded else {}, 'error': fault_err}
 
 
 @app.post('/predict', response_model=IntentPredictionResponse)

@@ -85,32 +85,33 @@ def build_components_used(
     guard: GuardrailResult,
     active_openai_model: str,
     gen_mode: Optional[str] = None,
-    draft_text: str = "",
+    source_mode: Optional[str] = None,
 ) -> Dict[str, str]:
     """Produce accurate dynamic component labels using live OPENAI_MODEL configuration."""
     resolved_model = os.getenv("OPENAI_MODEL", active_openai_model)
     effective_gen_mode = gen_mode if gen_mode is not None else prep.get("gen_mode")
-    llm_used = (
-        guard.allow_llm
-        and effective_gen_mode in ("proceed_to_llm", "copilot_gpt_oss", "grounding_warning")
-        and not (draft_text or "").startswith("Dạ em cảm ơn anh/chị! Nếu mình có bất kỳ")
-    )
-    draft_label = (
-        f"LLM Draft Engine ({resolved_model})"
-        if llm_used
-        else "Template CSKH & Macro An toàn"
-    )
-    if not guard.allow_llm:
+    if effective_gen_mode == "openai_compatible" or source_mode == "openai_compatible":
+        draft_label = f"LLM Draft Engine ({resolved_model})"
+    elif effective_gen_mode in {"awaiting_safety_check", "proceed_to_llm", "multi_order_disambiguation"}:
+        draft_label = "Chờ kết quả soạn nháp và hậu kiểm"
+    elif effective_gen_mode == "unattributed_draft":
+        draft_label = "Không xác định nguồn bản nháp"
+    else:
+        draft_label = "Template CSKH & Macro An toàn"
+    if effective_gen_mode == "awaiting_safety_check":
+        safety_label = "Đang chờ hậu kiểm bản nháp"
+    elif not guard.allow_llm:
         safety_label = f"Can thiệp An toàn Guardrail: {guard.action_type}"
     elif effective_gen_mode == "grounding_warning" or guard.hallucination_detected or guard.violations:
         safety_label = "Cảnh báo Đối chiếu Thông tin (Giữ nháp cho nhân viên)"
     else:
-        safety_label = "Chốt chặn NLI Faithfulness & Financial Gate (Đạt)"
+        safety_label = "Bản nháp đã qua hậu kiểm"
     return {
         "intent_classifier": prep["intent_model_label"],
         "query_rewriter": prep["rewriter_label"],
         "retrieval_engine": prep["rag_label"],
         "draft_engine": draft_label,
+        "draft_backend": source_mode or "not_run",
         "safety_envelope": safety_label,
     }
 
@@ -166,10 +167,10 @@ def compute_retrieval_status(
     has_expired_policy: bool,
 ) -> str:
     """Compute standardized retrieval status for GatewayResponse & UI telemetry."""
+    if has_expired_policy:
+        return "INSUFFICIENT_EVIDENCE"
     if not citations and effective_intent not in ("chitchat_greeting", "chitchat_farewell", "human_agent"):
         return "EMPTY_RETRIEVAL"
-    if has_expired_policy and all(not doc.is_active for doc in citations):
-        return "INSUFFICIENT_EVIDENCE"
     return "SUFFICIENT"
 
 
@@ -182,6 +183,9 @@ def build_audit_log_payload(
     citations: List[RetrievedDocument],
     final_draft: str,
     latency_ms: int,
+    model_name: Optional[str] = None,
+    generation_mode: Optional[str] = None,
+    components_used: Optional[Dict[str, str]] = None,
 ) -> AuditLogCreate:
     """Create standardized AuditLogCreate payload for Telemetry Service."""
     return AuditLogCreate(
@@ -193,6 +197,9 @@ def build_audit_log_payload(
         retrieved_doc_ids=",".join(d.doc_id for d in citations),
         raw_draft_text=final_draft,
         latency_ms=latency_ms,
+        model_name=model_name,
+        generation_mode=generation_mode,
+        components_used=components_used or {},
     )
 
 

@@ -46,11 +46,11 @@ after(() => {
   }
 });
 
-test('TESTING_PILLAR_CONFIG covers 5 groups and all 17 consolidated testing items', () => {
+test('TESTING_PILLAR_CONFIG covers 5 groups and all 18 consolidated testing items', () => {
   const cfg = qaCatalog.TESTING_PILLAR_CONFIG;
   assert.equal(cfg.groups.length, 5);
   const items = cfg.groups.flatMap((g) => g.items);
-  assert.equal(items.length, 17);
+  assert.equal(items.length, 18);
   assert.equal(items[0].code, 'T-1.1');
   assert.equal(items[2].code, 'T-1.3');
   assert.equal(items[3].code, 'T-2.1');
@@ -58,12 +58,13 @@ test('TESTING_PILLAR_CONFIG covers 5 groups and all 17 consolidated testing item
   assert.equal(items[6].code, 'T-3.1');
   assert.equal(items[8].code, 'T-3.3');
   assert.equal(items[9].code, 'T-19');
-  assert.equal(items[14].code, 'T-5.1');
-  assert.equal(items[16].code, 'T-5.3');
+  assert.equal(items[10].code, 'T-20');
+  assert.equal(items[15].code, 'T-5.1');
+  assert.equal(items[17].code, 'T-5.3');
 
   const summary = qaCatalog.summarizePillarReadiness(cfg);
-  assert.equal(summary.total, 17);
-  assert.equal(summary.ready + summary.partial + summary.planned, 17);
+  assert.equal(summary.total, 18);
+  assert.equal(summary.ready + summary.partial + summary.planned, 18);
 });
 
 test('EVALUATION_PILLAR_CONFIG covers Dataset Explorer and all 20 evaluation items', () => {

@@ -84,5 +84,5 @@ class CircuitBreaker:
             "state": self.state.value,
             "failure_count": self.failure_count,
             "total_trips": self.total_trips,
-            "is_available": self.can_execute(),
+            "is_available": self.state != CircuitState.OPEN,
         }

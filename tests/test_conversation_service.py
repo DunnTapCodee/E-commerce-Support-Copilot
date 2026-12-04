@@ -641,7 +641,7 @@ class TestAcknowledgementAndDraftEngines(unittest.TestCase):
             "gen_mode": "proceed_to_llm",
         }
         with patch.dict(os.environ, {"OPENAI_MODEL": "custom-test-model-v2"}, clear=False):
-            comps = build_components_used(prep_stub, guard_ok, "fallback-model", gen_mode="proceed_to_llm")
+            comps = build_components_used(prep_stub, guard_ok, "fallback-model", gen_mode="openai_compatible")
         self.assertEqual(comps["draft_engine"], "LLM Draft Engine (custom-test-model-v2)")
         self.assertNotIn("gpt-oss", comps["draft_engine"].lower())
 
@@ -698,9 +698,6 @@ class TestAcknowledgementAndDraftEngines(unittest.TestCase):
             "rag_label": "BM25 + Semantic Vector Retrieval (1 tài liệu)",
         }
 
-        async def _fake_stream(**kwargs):
-            yield "Dạ tổng tiền mình đã thanh toán là 999,999,000đ và hoàn 888,000đ ngay ạ."
-
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
             tmp_store = PersistentStateStore(Path(tmpdir) / "parity.sqlite3")
             memory_calls = []
@@ -713,7 +710,6 @@ class TestAcknowledgementAndDraftEngines(unittest.TestCase):
                 patch.object(conv_main, "_resolve_scoped_order_and_guard", new=AsyncMock(return_value=(None, None, multi_ctx))),
                 patch.object(conv_main, "execute_dialogue_preprocessing", new=AsyncMock(return_value=dict(fake_prep))),
                 patch.object(conv_main.CopilotDraftEngine, "generate_draft", new=AsyncMock(return_value="Dạ tổng tiền mình đã thanh toán là 999,999,000đ và hoàn 888,000đ ngay ạ.")),
-                patch.object(conv_main.CopilotDraftEngine, "generate_draft_stream", side_effect=_fake_stream),
                 patch.object(conv_main.MemoryWorker, "update_memory_task", side_effect=_fake_memory),
                 patch.object(conv_main.telemetry_client, "record_audit_log", new=AsyncMock()),
                 patch.dict(os.environ, {"OPENAI_MODEL": "deepseek-parity-model", "DISABLE_CONTINUAL_LEARNING_CSV_EXPORT": "true"}, clear=False),
@@ -752,7 +748,9 @@ class TestAcknowledgementAndDraftEngines(unittest.TestCase):
                     self.assertEqual(events["done"]["agent_guidance"], AGENT_GUIDANCE["safety_envelope_blocked"])
                     self.assertNotIn("BẢN NHÁP COPILOT SẴN SÀNG", events["done"]["agent_guidance"])
                     self.assertIn("Can thiệp An toàn Guardrail", events["done"]["components_used"]["safety_envelope"])
-                    self.assertEqual(events["meta"]["dynamic_components"]["draft_engine"], "LLM Draft Engine (deepseek-parity-model)")
+                    self.assertNotIn("999,999,000", r_stream.text)
+                    self.assertEqual(events["token"]["delta"], SAFE_ESCALATION_DRAFT)
+                    self.assertNotIn("LLM Draft Engine", events["meta"]["dynamic_components"]["draft_engine"])
 
                     stream_details = tmp_store.get_full_session_details("sess-parity-2")
                     self.assertIsNotNone(stream_details)

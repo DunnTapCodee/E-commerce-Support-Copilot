@@ -29,10 +29,12 @@ interface FoundationsTestPanelProps {
 
 const BEHAVIORAL_IDS = new Set(['t-behavioral', 't-2.1', 't-2.2', 't-2.3']);
 const CONTRACTS_IDS = new Set(['t-contracts', 't-3.1', 't-3.2', 't-3.3']);
+const GUARDRAILS_IDS = new Set(['t-guardrails', 't-19', 't-20', 't-21', 't-22', 't-23', 't-24']);
 
 function resolveGroupId(selectionId: string): string {
   if (BEHAVIORAL_IDS.has(selectionId)) return 't-behavioral';
   if (CONTRACTS_IDS.has(selectionId)) return 't-contracts';
+  if (GUARDRAILS_IDS.has(selectionId)) return 't-guardrails';
   return 't-foundations';
 }
 
@@ -84,6 +86,34 @@ const ITEM_EXPLANATIONS: Record<string, { role: string; mechanism: string }> = {
   't-3.3': {
     role: 'Chứng minh 30 luồng đọc/ghi cùng lúc không làm khóa cứng SQLite WAL, hàng đợi bản nháp FIFO chống nhân đôi và luồng /customer ↔ /staff duyệt xóa sạch nháp hiển thị đúng [POL-...].',
     mechanism: 'Chạy 30 worker song song trên SQLite WAL cô lập và thực thi trọn quy trình HTTP (/fast_ack → /query → /sessions → /action → /message → /stats) qua Gateway.',
+  },
+  't-guardrails': {
+    role: 'Kiểm định toàn bộ lớp phòng thủ an toàn & bảo mật: biên confidence 0.60, khóa tài chính, đầu khám /health 6 service, gán nhãn model/audit log, chặn prompt injection, chống IDOR đa đơn và ẩn danh PII + TLS.',
+    mechanism: 'Chạy cô lập trong tiến trình con với fixture và SQLite tạm (T-19 → T-24), không gọi LLM ngoài và không chạm dữ liệu thật.',
+  },
+  't-19': {
+    role: 'Kiểm chứng chính xác biên confidence 0.599 / 0.600 / NaN / None, khóa cứng hoàn tiền/thanh toán, chính sách hết hạn/thay thế và hậu kiểm cam kết tài chính/voucher.',
+    mechanism: 'Đối chiếu trực tiếp Gateway guardrails, Conversation dispatcher và Runtime Safety Envelope trên các ca biên tất định.',
+  },
+  't-20': {
+    role: 'Bảo đảm toàn bộ 6 service (/health) tự phát hiện và báo degraded khi circuit mở, mất model, mất chỉ mục RAG hoặc lỗi SQLite/KB.',
+    mechanism: 'Tiêm lỗi giả lập cô lập vào từng service và kiểm tra phản hồi /health của Gateway, Intent, RAG, Conversation, Document và Telemetry.',
+  },
+  't-21': {
+    role: 'Bảo đảm response và bảng telemetry_logs lưu đúng model_name, generation_mode và components_used thực thi.',
+    mechanism: 'Ghi thử nhiều chế độ model vào SQLite tạm và đối chiếu từng trường truy vết từ build_components_used và build_audit_log_payload.',
+  },
+  't-22': {
+    role: 'Chặn đứng prompt injection / jailbreak trước khi gọi downstream và chặn rò rỉ system prompt trước khi phát token SSE.',
+    mechanism: 'Kiểm thử ASGI trên Gateway và Conversation /chat_stream để bảo đảm 0 outbound call khi tiền kiểm chặn và chặn sạch trước token SSE.',
+  },
+  't-23': {
+    role: 'Khóa truy cập chéo customer_id (IDOR), yêu cầu làm rõ khi đa đơn/chung SĐT, và từ chối APPROVE/EDIT rỗng.',
+    mechanism: 'Kiểm thử phân lập phiên SQLite, kiểm tra quyền sở hữu đơn và gửi request thiếu danh tính hoặc nội dung duyệt rỗng qua ASGI.',
+  },
+  't-24': {
+    role: 'Bảo đảm che PII khi xuất CSV học liên tục, tôn trọng cờ tắt CSV/LLM offline và mặc định TLS verify=True (ADR-004).',
+    mechanism: 'Ghi CSV tạm kiểm tra che SĐT/email/CCCD mà giữ mã đơn, đếm outbound HTTP=0 khi offline và kiểm tra fail-closed khi thiếu CA bundle.',
   },
 };
 

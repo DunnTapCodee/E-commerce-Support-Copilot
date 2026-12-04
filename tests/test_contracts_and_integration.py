@@ -186,7 +186,7 @@ class TestGatewayPrimaryAndFallbackIntegration(unittest.TestCase):
             with TestClient(gateway_app) as client:
                 resp = client.post(
                     "/api/v1/copilot/query",
-                    json={"query": "Chính sách đổi trả?", "session_id": "sess-primary-1"},
+                    json={"query": "Chính sách đổi trả?", "session_id": "sess-primary-1", "customer_id": "CUST-1001"},
                 )
 
         self.assertEqual(resp.status_code, 200)
@@ -251,7 +251,7 @@ class TestGatewayPrimaryAndFallbackIntegration(unittest.TestCase):
             with TestClient(gateway_app) as client:
                 resp = client.post(
                     "/api/v1/copilot/query_stream",
-                    json={"query": "Đổi trả Tiki Trading bao nhiêu ngày?", "session_id": "sess-sse-1"},
+                    json={"query": "Đổi trả Tiki Trading bao nhiêu ngày?", "session_id": "sess-sse-1", "customer_id": "CUST-1001"},
                 )
 
         self.assertEqual(resp.status_code, 200)
@@ -290,7 +290,7 @@ class TestGatewayPrimaryAndFallbackIntegration(unittest.TestCase):
             with TestClient(gateway_app) as client:
                 resp = client.post(
                     "/api/v1/copilot/query",
-                    json={"query": "Kiểm tra đơn ORD-1001", "session_id": "sess-down-1"},
+                    json={"query": "Kiểm tra đơn ORD-1001", "session_id": "sess-down-1", "customer_id": "CUST-1001"},
                 )
 
         self.assertEqual(resp.status_code, 200)
@@ -325,11 +325,11 @@ class TestGatewayPrimaryAndFallbackIntegration(unittest.TestCase):
         ):
             with TestClient(gateway_app) as client:
                 for idx in range(threshold):
-                    r = client.post("/api/v1/copilot/query", json={"query": "Kiểm tra đơn", "session_id": f"cb-{idx}"})
+                    r = client.post("/api/v1/copilot/query", json={"query": "Kiểm tra đơn", "session_id": f"cb-{idx}", "customer_id": "CUST-1001"})
                     self.assertEqual(r.status_code, 200)
                 calls_at_trip = conv_calls
                 self.assertEqual(calls_at_trip, threshold)
-                r_open = client.post("/api/v1/copilot/query", json={"query": "Kiểm tra đơn", "session_id": "cb-open"})
+                r_open = client.post("/api/v1/copilot/query", json={"query": "Kiểm tra đơn", "session_id": "cb-open", "customer_id": "CUST-1001"})
                 self.assertEqual(r_open.status_code, 200)
                 self.assertTrue(r_open.json()["circuit_breaker_tripped"])
                 self.assertEqual(conv_calls, calls_at_trip)

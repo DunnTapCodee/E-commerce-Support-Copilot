@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Tuple
+from contracts.order_actions import detect_order_action_intent
+from contracts.safety import is_intent_in_scope, is_valid_confidence, policy_temporal_status
 from contracts.schemas import (
     GuardrailResult,
     IntentPredictionResponse,
@@ -167,24 +169,14 @@ class ResponsePolicyDispatcher:
                 "live_chat_handover",
             )
 
-        # Case 2: Rủi ro tài chính (Hoàn tiền / Lỗi thanh toán)
-        if intent_name in FINANCIAL_INTENTS:
-            order_id = (order_data.get("order_id") if order_data else None) or "của bạn"
-            if order_id and order_id != "của bạn":
-                suggested = MACRO_TEMPLATES["refund_pending"].format(order_id=order_id)
-            else:
-                suggested = MACRO_TEMPLATES["refund_general"]
+        if not is_valid_confidence(confidence):
+            guard = GuardrailResult(allow_llm=False, action_type="ESCALATE_HUMAN", reason="Confidence không hợp lệ.")
+            return guard, MACRO_TEMPLATES["expired_policy_buffer"], None, AGENT_GUIDANCE["low_confidence"], "blocked_invalid_confidence"
 
-            guard = GuardrailResult(
-                allow_llm=False,
-                action_type="DIRECT_REFUND_FORM",
-                reason="Yêu cầu tài chính nhạy cảm. LLM bị khóa tuyệt đối để phòng tránh rủi ro hoàn tiền tự động.",
-            )
-            draft = (
-                "Hệ thống phát hiện yêu cầu hoàn tiền / thanh toán. "
-                "Vui lòng nhấn nút 'Xem hồ sơ đối soát' để kiểm tra dữ liệu đơn hàng và quyết định thủ công."
-            )
-            return guard, draft, suggested, AGENT_GUIDANCE["financial_risk"], "blocked_financial"
+        if has_multi_order_context and detect_order_action_intent(user_query):
+            guard = GuardrailResult(allow_llm=False, action_type="ESCALATE_HUMAN", reason="Cần xác nhận mã đơn trước khi thao tác.")
+            draft = "Anh/chị cho em xin mã đơn cụ thể để nhân viên kiểm tra trước khi thực hiện yêu cầu ạ."
+            return guard, draft, draft, guard.reason, "blocked_ambiguous_order_action"
 
         # Case 2b: Câu hỏi Ngoài phạm vi nghiệp vụ (Out of Scope từ Intent Service)
         if intent_name == "out_of_scope":
@@ -219,7 +211,7 @@ class ResponsePolicyDispatcher:
             )
             return guard, draft, None, AGENT_GUIDANCE["low_confidence"], "blocked_intent_unavailable"
 
-        if not intent_resp.is_in_scope or intent_name == "unknown_query":
+        if not intent_resp.is_in_scope or not is_intent_in_scope(intent_name):
             guard = GuardrailResult(
                 allow_llm=False,
                 action_type="ESCALATE_HUMAN",
@@ -244,13 +236,33 @@ class ResponsePolicyDispatcher:
             )
             return guard, draft, None, AGENT_GUIDANCE["low_confidence"], "low_confidence_abstain"
 
+        # Case 2: Rủi ro tài chính (Hoàn tiền / Lỗi thanh toán)
+        if intent_name in FINANCIAL_INTENTS:
+            order_id = (order_data.get("order_id") if order_data else None) or "của bạn"
+            if order_id and order_id != "của bạn":
+                suggested = MACRO_TEMPLATES["refund_pending"].format(order_id=order_id)
+            else:
+                suggested = MACRO_TEMPLATES["refund_general"]
+
+            guard = GuardrailResult(
+                allow_llm=False,
+                action_type="DIRECT_REFUND_FORM",
+                reason="Yêu cầu tài chính nhạy cảm. LLM bị khóa tuyệt đối để phòng tránh rủi ro hoàn tiền tự động.",
+            )
+            draft = (
+                "Hệ thống phát hiện yêu cầu hoàn tiền / thanh toán. "
+                "Vui lòng nhấn nút 'Xem hồ sơ đối soát' để kiểm tra dữ liệu đơn hàng và quyết định thủ công."
+            )
+            return guard, draft, suggested, AGENT_GUIDANCE["financial_risk"], "blocked_financial"
+
         # Case 4: Dính chính sách cũ hết hạn (Temporal Policy Trap)
-        if has_expired_policy:
+        invalid_status = next((status for doc in citations if (status := policy_temporal_status(doc)) != "ACTIVE"), None)
+        if has_expired_policy or invalid_status:
             guard = GuardrailResult(
                 allow_llm=False,
                 action_type="ESCALATE_HUMAN",
                 reason="Tài liệu chính sách trích xuất đã hết hiệu lực theo mốc thời gian (Temporal Policy Guard).",
-                temporal_status="EXPIRED",
+                temporal_status=invalid_status or "EXPIRED",
             )
             draft = (
                 "Dạ em chào anh/chị, về vấn đề này hiện Tiki đang cập nhật quy định điều khoản mới nhất. "
@@ -263,6 +275,13 @@ class ResponsePolicyDispatcher:
                 AGENT_GUIDANCE["expired_policy"],
                 "blocked_expired_policy",
             )
+
+        if not order_data and not has_multi_order_context and not any(
+            doc.doc_id.strip() and doc.content.strip() for doc in citations
+        ):
+            guard = GuardrailResult(allow_llm=False, action_type="ESCALATE_HUMAN", reason="Chưa có tài liệu chính sách hợp lệ.")
+            draft = MACRO_TEMPLATES["expired_policy_buffer"]
+            return guard, draft, draft, guard.reason, "blocked_missing_policy"
 
         # Case 4b: Truy vấn đa đơn hàng hợp lệ (đã vượt qua mọi cổng an toàn bắt buộc)
         if has_multi_order_context:

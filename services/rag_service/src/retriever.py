@@ -8,6 +8,7 @@ from typing import List, Optional
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
+from contracts.safety import policy_temporal_status
 from contracts.schemas import RetrievedDocument, get_vn_today
 from services.rag_service.src.indexer import PolicyVectorIndexer
 
@@ -56,27 +57,8 @@ HISTORICAL_POLICY_CUES = (
 
 
 def is_document_temporally_active(doc: RetrievedDocument, today: Optional[date] = None) -> bool:
-    """Evaluate document active validity strictly from schema metadata and Vietnam calendar date."""
-    ref_today = today or get_vn_today()
-    if not doc.is_active:
-        return False
-    if getattr(doc, "policy_type", "permanent") == "superseded":
-        return False
-    eff_raw = getattr(doc, "effective_date", None)
-    if eff_raw:
-        try:
-            if date.fromisoformat(str(eff_raw)[:10]) > ref_today:
-                return False
-        except ValueError:
-            pass
-    exp_raw = getattr(doc, "expiration_date", None)
-    if exp_raw:
-        try:
-            if date.fromisoformat(str(exp_raw)[:10]) < ref_today:
-                return False
-        except ValueError:
-            pass
-    return True
+    """Use the same temporal rule as the generation guard."""
+    return policy_temporal_status(doc, today or get_vn_today()) == "ACTIVE"
 
 
 class PolicyRetriever:

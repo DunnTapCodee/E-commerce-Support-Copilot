@@ -38,6 +38,13 @@ const IMPLEMENTED_TESTING_IDS = new Set([
   't-3.1',
   't-3.2',
   't-3.3',
+  't-guardrails',
+  't-19',
+  't-20',
+  't-21',
+  't-22',
+  't-23',
+  't-24',
 ]);
 
 const LIVE_OPS_TESTING_IDS = new Set([

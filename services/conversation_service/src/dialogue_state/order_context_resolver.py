@@ -117,7 +117,10 @@ async def resolve_scoped_order_and_guard(
         extract_all_order_ids,
         extract_facts,
     )
-    from services.conversation_service.src.input_pipeline.order_matcher import get_order_matcher
+    from services.conversation_service.src.input_pipeline.order_matcher import extract_entities_advanced, get_order_matcher
+
+    if not (customer_id or "").strip():
+        return None, "Cần mã khách hàng trước khi tra cứu đơn.", None
 
     pre_facts = extract_facts(customer_query, customer_id=customer_id)
     foreign_cid = pre_facts.get("foreign_customer_id") or detect_foreign_customer_query(
@@ -142,14 +145,9 @@ async def resolve_scoped_order_and_guard(
                 cand = order_tools.get_order_by_id(oid, customer_id=customer_id)
             if cand and is_order_owned_by_customer(cand, customer_id):
                 owned_matches.append(cand)
-        if len(owned_matches) > 1:
+        if len(owned_matches) == len(explicit_oids):
             return None, None, {"candidates": owned_matches, "reason": "multiple_explicit_orders"}
-        if len(owned_matches) == 1:
-            order_data = owned_matches[0]
-            state.active_order_id = order_data["order_id"]
-            state.facts["order_id"] = order_data["order_id"]
-            state.facts["order_cached"] = order_data
-            return order_data, None, None
+        return None, "Không xác minh được quyền truy cập tất cả đơn đã nêu.", None
 
     # 2. Single explicit ORD-* mention in current utterance
     if len(explicit_oids) == 1:
@@ -167,29 +165,67 @@ async def resolve_scoped_order_and_guard(
             state.facts["order_cached"] = order_data
             return order_data, None, None
 
-        unscoped_hit: Optional[Dict[str, Any]] = None
-        try:
-            unscoped_hit = await telemetry_client.lookup_order(explicit_oid)
-        except Exception:
-            pass
-        if not unscoped_hit:
-            unscoped_hit = order_tools.get_order_by_id(explicit_oid)
-        if unscoped_hit and not is_order_owned_by_customer(unscoped_hit, customer_id):
-            return (
-                None,
-                f"Đơn hàng {explicit_oid} thuộc khách hàng khác; từ chối truy xuất và tiết lộ PII.",
-                None,
-            )
-        return None, None, None
+        return None, "Không xác minh được đơn hàng thuộc tài khoản đang đăng nhập.", None
 
     # 2b. When upstream intent is known and explicitly non-order (and no ORD-* in utterance),
     # skip keyword heuristics and return cleanly without pinning an arbitrary order.
+    direct_keys = extract_entities_advanced(customer_query)
+    account_lookup = direct_keys.get("tracking_code") or direct_keys.get("phone")
+    if account_lookup:
+        try:
+            candidate = await telemetry_client.lookup_order(account_lookup, customer_id=customer_id)
+        except Exception:
+            candidate = None
+        if not is_order_owned_by_customer(candidate, customer_id):
+            return None, "Không xác minh được thông tin tra cứu của tài khoản.", None
+        # A shared phone can identify multiple orders. Use the scoped portfolio to clarify.
+        if direct_keys.get("tracking_code"):
+            state.active_order_id = candidate["order_id"]
+            state.facts.update(order_id=candidate["order_id"], order_cached=candidate)
+            return candidate, None, None
+        from re import sub
+        clean_phone = sub(r"\D", "", account_lookup)
+        matches = [order for order in await load_customer_orders_fn(customer_id)
+                   if is_order_owned_by_customer(order, customer_id)
+                   and sub(r"\D", "", str(order.get("phone") or "")) == clean_phone]
+        if len(matches) > 1:
+            return None, None, {"candidates": matches, "reason": "multiple_orders_by_phone"}
+        state.active_order_id = candidate["order_id"]
+        state.facts.update(order_id=candidate["order_id"], order_cached=candidate)
+        return candidate, None, None
+
     if intent and intent in NON_ORDER_INTENTS:
         return None, None, None
 
     # 3. No explicit ORD-* in current utterance: check customer's multi-order portfolio
-    customer_orders = await load_customer_orders_fn(customer_id)
+    customer_orders = [o for o in await load_customer_orders_fn(customer_id)
+                       if is_order_owned_by_customer(o, customer_id)]
     portfolio_stats = compute_portfolio_stats(customer_orders) if customer_orders else {}
+
+    # 3b. Ambiguous order-modification intent without explicit ORD-*
+    detected_action = detect_order_action_intent(customer_query)
+    if detected_action and len(customer_orders) > 1:
+        action_type, _ = detected_action
+        eligible_orders = [
+            o for o in customer_orders if evaluate_order_action_eligibility(action_type, o)[0]
+        ]
+        if eligible_orders:
+            return (
+                None,
+                None,
+                {
+                    "candidates": eligible_orders,
+                    "reason": f"ambiguous_{action_type}",
+                },
+            )
+        return (
+            None,
+            None,
+            {
+                "candidates": customer_orders[:5],
+                "reason": f"no_eligible_{action_type}",
+            },
+        )
 
     # 3a. Data-driven attribute filter (payment_method, carrier) or canonical status filter
     dyn_filter = filter_orders_by_dynamic_attributes(customer_query, customer_orders)
@@ -245,37 +281,6 @@ async def resolve_scoped_order_and_guard(
                 "reason": "status_filter_empty",
                 "filter_label": filter_label,
                 "computed_summary": portfolio_stats,
-            },
-        )
-
-    # 3b. Ambiguous order-modification intent without explicit ORD-*
-    detected_action = detect_order_action_intent(customer_query)
-    if detected_action and len(customer_orders) > 1:
-        action_type, _ = detected_action
-        eligible_orders = [
-            o for o in customer_orders if evaluate_order_action_eligibility(action_type, o)[0]
-        ]
-        if len(eligible_orders) == 1:
-            order_data = eligible_orders[0]
-            state.active_order_id = order_data["order_id"]
-            state.facts["order_id"] = order_data["order_id"]
-            state.facts["order_cached"] = order_data
-            return order_data, None, None
-        if len(eligible_orders) > 1:
-            return (
-                None,
-                None,
-                {
-                    "candidates": eligible_orders,
-                    "reason": f"ambiguous_{action_type}",
-                },
-            )
-        return (
-            None,
-            None,
-            {
-                "candidates": customer_orders[:5],
-                "reason": f"no_eligible_{action_type}",
             },
         )
 

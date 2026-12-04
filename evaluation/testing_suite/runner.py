@@ -12,6 +12,12 @@ from evaluation.testing_suite.contracts import (
     TestingItemResult,
     TestingItemStatus,
 )
+from evaluation.testing_suite.guardrails import (
+    GROUP_ID as GUARDRAILS_GROUP_ID,
+    ITEMS as GUARDRAILS_ITEMS,
+    TITLE as GUARDRAILS_TITLE,
+    run_guardrails_item,
+)
 
 ItemRunner = Callable[[Optional[Path]], TestingItemResult]
 
@@ -40,11 +46,14 @@ _GROUPS: Dict[str, Tuple[str, List[str]]] = {
         "3. Giao tiếp Hệ thống, Dự phòng & Chịu tải (T-3.1..T-3.3)",
         ["t-3.1", "t-3.2", "t-3.3"],
     ),
+    GUARDRAILS_GROUP_ID: (GUARDRAILS_TITLE, list(GUARDRAILS_ITEMS)),
 }
 
 
 def run_testing_item(item_id: str, root_dir: Optional[Path] = None) -> TestingItemResult:
     """Lazily import and execute a single Testing checklist item by id (e.g., 't-01'..'t-09')."""
+    if item_id in GUARDRAILS_ITEMS:
+        return run_guardrails_item(item_id, root_dir=root_dir)
     spec = _ITEM_SPECS.get(item_id)
     if spec is None:
         raise KeyError(f"Testing item '{item_id}' chưa được triển khai.")

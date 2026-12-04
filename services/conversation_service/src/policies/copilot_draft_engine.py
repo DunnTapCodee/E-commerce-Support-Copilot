@@ -24,6 +24,15 @@ OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", DEFAULT_OPENAI_BASE_URL).rstrip("
 OPENAI_MODEL = get_default_openai_model()
 
 
+class GeneratedDraft(str):
+    """Draft text with the backend that supplied it."""
+
+    def __new__(cls, text: str, mode: str):
+        draft = super().__new__(cls, text)
+        draft.mode = mode
+        return draft
+
+
 class CopilotDraftEngine:
     """Full-Context Draft Engine generating ready-to-approve agent responses."""
 
@@ -228,16 +237,10 @@ Nhiệm vụ: Soạn sẵn một BẢN THẢO CÂU TRẢ LỜI HOÀN CHỈNH, L�
                 "Anh/chị có cần em hỗ trợ thêm thông tin gì về đơn hàng, vận chuyển hay các chính sách mua sắm trên sàn Tiki không ạ?"
             )
 
-        # Case 1: Financial risk (Refund / Payment Issue) - Smart Macro for 100% legal & audit compliance
-        if intent in ("request_refund", "payment_issue") and order_data:
-            order_id = order_data.get("order_id", "của mình")
-            amount_val = order_data.get("total_amount", 0)
-            amount_str = f"{amount_val:,}đ" if amount_val else "giá trị đơn hàng"
-            gateway = order_data.get("payment_method", "tài khoản nguồn")
-            return (
-                f"Dạ em chào anh/chị, em đã kiểm tra đơn hàng {order_id} của mình trên hệ thống. "
-                f"Số tiền {amount_str} sẽ được hoàn trả trực tiếp về {gateway} trong vòng 1-3 ngày làm việc "
-                f"theo đúng quy định hoàn tiền [POL-REFUND-001] ạ. Anh/chị chú ý kiểm tra thông báo tài khoản giúp em nhé!"
+        if intent in ("request_refund", "payment_issue"):
+            return GeneratedDraft(
+                "Em đã ghi nhận và sẽ chuyển nhân viên đối soát yêu cầu của anh/chị.",
+                "blocked_financial",
             )
 
         # Case 2: LLM Generation with Full Multi-layer Context
@@ -259,12 +262,12 @@ Nhiệm vụ: Soạn sẵn một BẢN THẢO CÂU TRẢ LỜI HOÀN CHỈNH, L�
             draft = await cls._call_openai_compatible(prompt)
             if draft:
                 from contracts.safety import clean_draft_header
-                return clean_draft_header(draft)
+                return GeneratedDraft(clean_draft_header(draft), "openai_compatible")
 
         # 2. Grounded Semantic Fallback Draft when LLMs are unavailable
-        return cls._build_semantic_fallback_draft(
+        return GeneratedDraft(cls._build_semantic_fallback_draft(
             user_query, intent, facts, order_data, citations, multi_order_context=multi_order_context
-        )
+        ), "template_fallback")
 
     @classmethod
     async def generate_draft_stream(
