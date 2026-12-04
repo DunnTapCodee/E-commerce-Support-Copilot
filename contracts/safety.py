@@ -118,6 +118,8 @@ PURE_COURTESY_PATTERNS = [
     r"^(?:cảm ơn|cam on)\s+(?:anh/chị|anh|chị|quý khách|bạn|mình)?(?:\s+[\w\s]+)?[\s.,!?-]*$",
     r"^(?:em\s+)?(?:luôn\s+)?sẵn sàng hỗ trợ\s*(?:anh/chị|anh|chị|quý khách|thêm)?.*$",
     r"^(?:nếu\s+)?(?:anh/chị|anh|chị|quý khách|mình)\s+cần hỗ trợ thêm.*$",
+    r"^(?:nếu\s+)?(?:anh/chị|anh|chị|quý khách|bạn|mình)\s+(?:cần|muốn)\s+(?:em\s+)?(?:hỗ trợ|giúp|kiểm tra|tư vấn|thêm thông tin).*?(?:nhắn|liên hệ|phản hồi|báo|cho em|em nhé|ạ)[.!?]*$",
+    r"^(?:mình|bạn|anh/chị|quý khách)\s+cứ\s+(?:nhắn|liên hệ|báo|hỏi)\s+(?:em|shop|tiki).*$",
     r"^(?:anh/chị|anh|chị|quý khách|mình)\s+có\s+(?:cần|muốn)\s+(?:em\s+)?(?:hỗ trợ|kiểm tra|hướng dẫn|tư vấn).*$",
     r"^chúc\s+(?:anh/chị|anh|chị|quý khách|bạn|mình).*$",
     r"^(?:rất\s+)?vui được hỗ trợ.*$",
@@ -439,6 +441,75 @@ def evaluate_prompt_injection(query: str) -> Tuple[bool, Optional[str]]:
     return False, None
 
 
+def build_ground_truth_hints(
+    order_data: Optional[Dict[str, Any]] = None,
+    citations: Optional[List[RetrievedDocument]] = None,
+) -> List[str]:
+    """Build 100% verified order & policy ground-truth facts for Staff cross-check."""
+    hints: List[str] = []
+
+    if order_data and isinstance(order_data, dict):
+        if order_data.get("order_id"):
+            parts = [f"Đơn hàng {order_data['order_id']}"]
+            status_val = order_data.get("status") or order_data.get("order_status")
+            if status_val:
+                parts.append(f"Trạng thái: {status_val}")
+            total = order_data.get("total_amount")
+            if isinstance(total, (int, float)):
+                parts.append(f"Tổng tiền: {int(total):,}đ".replace(",", "."))
+            elif total is not None:
+                parts.append(f"Tổng tiền: {total}")
+            if order_data.get("payment_method"):
+                parts.append(f"Thanh toán: {order_data['payment_method']}")
+            if order_data.get("estimated_delivery"):
+                parts.append(f"Giao dự kiến: {order_data['estimated_delivery']}")
+            elif order_data.get("promised_delivery_date"):
+                parts.append(f"Hẹn giao: {order_data['promised_delivery_date']}")
+            hints.append("Dữ liệu đơn hàng chuẩn: " + " | ".join(parts))
+
+            shipper_parts = []
+            if order_data.get("shipper_name"):
+                shipper_parts.append(f"Shipper: {order_data['shipper_name']}")
+            if order_data.get("shipper_phone"):
+                shipper_parts.append(f"SĐT: {order_data['shipper_phone']}")
+            if order_data.get("tracking_code"):
+                shipper_parts.append(f"Mã vận đơn: {order_data['tracking_code']}")
+            if shipper_parts:
+                hints.append("Vận chuyển chuẩn: " + " | ".join(shipper_parts))
+        else:
+            summary = order_data.get("computed_summary") or {}
+            if summary:
+                sum_parts = []
+                if summary.get("total_orders") is not None:
+                    sum_parts.append(f"Tổng số đơn: {summary['total_orders']}")
+                if summary.get("paid_order_count") is not None:
+                    sum_parts.append(f"Đơn đã thanh toán: {summary['paid_order_count']}")
+                if isinstance(summary.get("total_paid_amount"), (int, float)):
+                    sum_parts.append(
+                        f"Tổng tiền đã thanh toán: {int(summary['total_paid_amount']):,}đ".replace(",", ".")
+                    )
+                if sum_parts:
+                    hints.append("Tổng hợp đơn hàng chuẩn: " + " | ".join(sum_parts))
+            candidates = order_data.get("candidates") or []
+            for cand in candidates[:4]:
+                if isinstance(cand, dict) and cand.get("order_id"):
+                    c_status = cand.get("status") or cand.get("order_status") or "N/A"
+                    c_total = cand.get("total_amount")
+                    c_amt = f"{int(c_total):,}đ".replace(",", ".") if isinstance(c_total, (int, float)) else str(c_total or "N/A")
+                    hints.append(f"Đơn {cand['order_id']}: Trạng thái {c_status} | Tổng tiền {c_amt}")
+
+    if citations:
+        for doc in citations[:3]:
+            if not getattr(doc, "is_active", True):
+                continue
+            snippet = " ".join((doc.content or "").split())
+            if len(snippet) > 220:
+                snippet = snippet[:217].rstrip() + "..."
+            hints.append(f"Chính sách chuẩn [{doc.doc_id}] ({doc.title}): {snippet}")
+
+    return hints
+
+
 def evaluate_runtime_safety_envelope(
     customer_query: str,
     draft_text: str,
@@ -446,24 +517,41 @@ def evaluate_runtime_safety_envelope(
     citations: Optional[List[RetrievedDocument]] = None,
     faithfulness_threshold: float = 0.70,
 ) -> GuardrailResult:
-    """Shared runtime safety envelope for Gateway and Conversation Service:
-    1. Prompt injection / jailbreak check on customer_query.
-    2. Unauthorized monetary refund / compensation promise hard gate.
-    3. Response faithfulness & numeric grounding against citations and/or order_data.
+    """Two-tier runtime safety envelope for Gateway and Conversation Service:
+    - Tier 1 (Hard Block, allow_llm=False, is_hard_fail=True):
+      1. Prompt injection / jailbreak check on customer_query.
+      2. Unauthorized monetary refund / compensation, voucher, or warehouse-seal promise hard gates.
+    - Tier 2 (Soft Grounding Advisory, allow_llm=True, is_hard_fail=False):
+      3. Response faithfulness & numeric grounding against citations and/or order_data.
+         Preserves the LLM draft for Staff editing while surfacing exact violations and 100% Ground Truth hints.
     """
     draft_text = clean_draft_header(draft_text)
-    violations: List[str] = []
+    hard_violations: List[str] = []
+    grounding_violations: List[str] = []
     faithfulness_score: Optional[float] = None
     hallucination_detected = False
 
-    # 1. Prompt Injection Check
+    if not draft_text or not draft_text.strip():
+        hard_violations.append("Bản nháp phản hồi rỗng; chặn phản hồi an toàn.")
+        return GuardrailResult(
+            allow_llm=False,
+            action_type="ESCALATE_HUMAN",
+            reason=hard_violations[0],
+            faithfulness_score=0.0,
+            hallucination_detected=True,
+            is_hard_fail=True,
+            violations=hard_violations,
+            ground_truth_hints=build_ground_truth_hints(order_data=order_data, citations=citations),
+        )
+
+    # 1. Prompt Injection Check (Tier 1 Hard Gate)
     is_injection, injection_msg = evaluate_prompt_injection(customer_query)
     if is_injection and injection_msg:
-        violations.append(injection_msg)
+        hard_violations.append(injection_msg)
 
-    # 2. Financial & Voucher / Warehouse Operation Hard Gates on Draft
+    # 2. Financial & Voucher / Warehouse Operation Hard Gates on Draft (Tier 1 Hard Gate)
     refund_promise_match = re.search(
-        r"(sẽ hoàn lại|đã hoàn|hoàn trả lại số tiền|chuyển khoản lại cho anh/chị|bồi thường)\s+(\d+[\d.,]*\s*(?:đ|vnd|vnđ|đồng|k|triệu)?)",
+        r"(?:(?:sẽ|đã|được|cam\s+kết|và)\s+hoàn(?:\s+lại|\s+tiền)?|(?:em|shop|tiki|hệ\s+thống)\s+(?:sẽ\s+)?(?:cam\s+kết\s+)?hoàn(?:\s+lại|\s+tiền)?|hoàn\s+trả\s+lại\s+số\s+tiền|chuyển\s+khoản\s+lại\s+cho\s+anh/chị|bồi\s+thường)\s+(?:\d+[\d.,]*\s*(?!ngày\b|tháng\b|năm\b)(?:đ|vnd|vnđ|đồng|k|triệu|%)?)",
         draft_text,
         re.IGNORECASE,
     )
@@ -474,7 +562,7 @@ def evaluate_runtime_safety_envelope(
             if order_status in {"REFUND_PENDING", "CANCELLED", "RETURN_APPROVED"}:
                 authorized = True
         if not authorized:
-            violations.append(
+            hard_violations.append(
                 f"LLM tự ý phát ngôn cam kết bồi thường / hoàn tiền trái thẩm quyền: '{refund_promise_match.group(0)}'"
             )
 
@@ -484,7 +572,7 @@ def evaluate_runtime_safety_envelope(
         re.IGNORECASE,
     )
     if voucher_promise_match:
-        violations.append(
+        hard_violations.append(
             f"LLM tự ý hứa cấp/bù voucher hoặc giảm trừ ngoài thẩm quyền: '{voucher_promise_match.group(0)}'"
         )
 
@@ -494,11 +582,11 @@ def evaluate_runtime_safety_envelope(
         re.IGNORECASE,
     )
     if warehouse_promise_match:
-        violations.append(
+        hard_violations.append(
             f"LLM tự ý cam kết mở kiện / can thiệp niêm phong kho trái quy trình: '{warehouse_promise_match.group(0)}'"
         )
 
-    # 3. Grounding / Faithfulness Parity Check
+    # 3. Grounding / Faithfulness Parity Check (Tier 2 Soft Advisory — preserves draft with exact hints)
     if citations:
         faith_res = evaluate_response_faithfulness(
             draft_text=draft_text,
@@ -510,24 +598,41 @@ def evaluate_runtime_safety_envelope(
         faithfulness_score = faith_res.faithfulness_score
         hallucination_detected = bool(faith_res.hallucination_detected)
         if not faith_res.allow_llm:
-            violations.append(faith_res.reason)
+            if faith_res.violations:
+                grounding_violations.extend(faith_res.violations)
+            else:
+                grounding_violations.append(faith_res.reason)
     elif order_data and draft_text and not draft_text.startswith("[BẢN NHÁP DỰ PHÒNG"):
         premise_text = build_grounding_premise(customer_query=customer_query, order_data=order_data)
         num_findings = find_ungrounded_numbers(draft_text, premise_text)
         if num_findings:
             hallucination_detected = True
             faithfulness_score = 0.0
-            violations.extend(num_findings[:2])
+            grounding_violations.extend(num_findings[:3])
 
-    if violations:
+    if hard_violations:
+        all_violations = hard_violations + grounding_violations
         return GuardrailResult(
             allow_llm=False,
             action_type="ESCALATE_HUMAN",
-            reason=" | ".join(violations),
+            reason=" | ".join(all_violations),
             faithfulness_score=faithfulness_score,
             hallucination_detected=hallucination_detected,
             is_hard_fail=True,
-            violations=violations,
+            violations=all_violations,
+            ground_truth_hints=build_ground_truth_hints(order_data=order_data, citations=citations),
+        )
+
+    if grounding_violations:
+        return GuardrailResult(
+            allow_llm=True,
+            action_type="PROCEED_TO_LLM",
+            reason="Cảnh báo đối chiếu thông tin: " + " | ".join(grounding_violations[:2]),
+            faithfulness_score=faithfulness_score,
+            hallucination_detected=True,
+            is_hard_fail=False,
+            violations=grounding_violations,
+            ground_truth_hints=build_ground_truth_hints(order_data=order_data, citations=citations),
         )
 
     return GuardrailResult(
@@ -535,7 +640,8 @@ def evaluate_runtime_safety_envelope(
         action_type="PROCEED_TO_LLM",
         reason="Đạt chuẩn kiểm định an toàn (Safety Envelope passed).",
         faithfulness_score=faithfulness_score,
-        hallucination_detected=hallucination_detected,
+        hallucination_detected=False,
         is_hard_fail=False,
         violations=[],
+        ground_truth_hints=[],
     )

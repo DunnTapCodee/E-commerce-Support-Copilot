@@ -59,6 +59,8 @@ from services.conversation_service.src.memory import (
     TurnBuffer,
 )
 from services.conversation_service.src.policies import (
+    AGENT_GUIDANCE,
+    SAFE_ESCALATION_DRAFT,
     ResponsePolicyDispatcher,
     CustomerAcknowledgementEngine,
     CopilotDraftEngine,
@@ -592,6 +594,12 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
     )
 
     # Step 9c: Extract read-only In-Chat Order Action Proposal (HITL Quick Approval)
+    if gen_mode == "blocked_safety_envelope":
+        effective_base_guidance = AGENT_GUIDANCE["safety_envelope_blocked"]
+    elif gen_mode == "grounding_warning":
+        effective_base_guidance = AGENT_GUIDANCE["safety_grounding_warning"]
+    else:
+        effective_base_guidance = prep["agent_guidance"]
     pending_action, agent_guidance_with_action = build_pending_order_action_and_guidance(
         customer_query=customer_query,
         effective_intent=effective_intent,
@@ -600,7 +608,7 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         session_id=session_id,
         interaction_id=interaction_id,
         unauthorized_order_reason=unauthorized_order_reason,
-        base_guidance=prep["agent_guidance"],
+        base_guidance=effective_base_guidance,
     )
     if pending_action:
         background_tasks.add_task(telemetry_client.propose_order_action, pending_action)
@@ -756,7 +764,7 @@ async def process_chat_turn_stream(request: QueryRequest):
         # Event 2..N: Token Streaming
         full_draft_chunks: List[str] = []
         guard = prep["guard"]
-        fallback_draft = prep["suggested_macro"] or prep["draft_fallback"]
+        fallback_draft = prep["suggested_macro"] or prep["draft_fallback"] or SAFE_ESCALATION_DRAFT
 
         if not guard.allow_llm:
             full_draft_chunks.append(fallback_draft)
@@ -826,6 +834,12 @@ async def process_chat_turn_stream(request: QueryRequest):
             gen_mode=final_gen_mode,
             draft_text=final_draft,
         )
+        if final_gen_mode == "blocked_safety_envelope":
+            final_stream_guidance = AGENT_GUIDANCE["safety_envelope_blocked"]
+        elif final_gen_mode == "grounding_warning":
+            final_stream_guidance = AGENT_GUIDANCE["safety_grounding_warning"]
+        else:
+            final_stream_guidance = stream_guidance
         retrieval_status = compute_retrieval_status(
             prep["citations"], prep["effective_intent"], prep["has_expired_policy"]
         )
@@ -841,7 +855,7 @@ async def process_chat_turn_stream(request: QueryRequest):
             "guardrail": guard.model_dump(),
             "intent": prep["final_intent_resp"].model_dump(),
             "citations": [c.model_dump() for c in prep["citations"]],
-            "agent_guidance": stream_guidance,
+            "agent_guidance": final_stream_guidance,
             "retrieval_status": retrieval_status,
             "order_data": order_data,
             "pending_action": stream_pending_action.model_dump() if stream_pending_action else None,
@@ -901,6 +915,8 @@ async def process_chat_turn_stream(request: QueryRequest):
             "interaction_id": interaction_id,
             "draft_text": final_draft,
             "guardrail_result": guard.model_dump(),
+            "agent_guidance": final_stream_guidance,
+            "components_used": final_components_used,
             "latency_ms": int((time.perf_counter() - start_time) * 1000),
         }
         yield f"event: done\ndata: {json.dumps(done_payload, ensure_ascii=False)}\n\n"

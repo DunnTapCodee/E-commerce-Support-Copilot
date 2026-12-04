@@ -92,7 +92,7 @@ def build_components_used(
     effective_gen_mode = gen_mode if gen_mode is not None else prep.get("gen_mode")
     llm_used = (
         guard.allow_llm
-        and effective_gen_mode in ("proceed_to_llm", "copilot_gpt_oss")
+        and effective_gen_mode in ("proceed_to_llm", "copilot_gpt_oss", "grounding_warning")
         and not (draft_text or "").startswith("Dạ em cảm ơn anh/chị! Nếu mình có bất kỳ")
     )
     draft_label = (
@@ -100,11 +100,12 @@ def build_components_used(
         if llm_used
         else "Template CSKH & Macro An toàn"
     )
-    safety_label = (
-        "Chốt chặn NLI Faithfulness & Financial Gate (Đạt)"
-        if guard.allow_llm
-        else f"Can thiệp An toàn Guardrail: {guard.action_type}"
-    )
+    if not guard.allow_llm:
+        safety_label = f"Can thiệp An toàn Guardrail: {guard.action_type}"
+    elif effective_gen_mode == "grounding_warning" or guard.hallucination_detected or guard.violations:
+        safety_label = "Cảnh báo Đối chiếu Thông tin (Giữ nháp cho nhân viên)"
+    else:
+        safety_label = "Chốt chặn NLI Faithfulness & Financial Gate (Đạt)"
     return {
         "intent_classifier": prep["intent_model_label"],
         "query_rewriter": prep["rewriter_label"],
@@ -143,6 +144,9 @@ def finalize_draft_with_safety(
     )
     if not runtime_guard.allow_llm:
         return SAFE_ESCALATION_DRAFT, runtime_guard, "blocked_safety_envelope"
+
+    if runtime_guard.hallucination_detected or runtime_guard.violations:
+        return cleaned_draft, runtime_guard, "grounding_warning"
 
     if runtime_guard.faithfulness_score is not None:
         updated_guard = guard.model_copy(

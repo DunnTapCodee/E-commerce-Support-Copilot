@@ -22,7 +22,7 @@
   ],
   "ngram_max": 2,
   "sublinear_tf": true,
-  "temperature": 1.0,
+  "temperature": 0.4,
   "vocab_file": "vocab.json",
   "weights_file": "weights.npz",
   "train_samples": 328

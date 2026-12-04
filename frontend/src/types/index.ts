@@ -31,6 +31,7 @@ export interface GuardrailResult {
   temporal_status?: string;
   is_hard_fail?: boolean;
   violations?: string[];
+  ground_truth_hints?: string[];
 }
 
 export interface GatewayResponse {

@@ -8,12 +8,12 @@ app_port: 7860
 pinned: false
 ---
 
-# E-Commerce Support Copilot — Unified Backend Space
+# E-Commerce Support Copilot — Backend Space Thống nhất
 
-Docker Space hosting the 6-service FastAPI architecture behind the API Gateway (`:7860`):
+Docker Space vận hành kiến trúc 6-service FastAPI phía sau API Gateway (`:7860`):
 
-- `GET /health` — Gateway & Circuit Breaker status
-- `GET /docs` — OpenAPI / Swagger UI
-- `POST /api/v1/copilot/query` & `POST /api/v1/copilot/query_stream` — Multi-turn customer support copilot & SSE streaming
-- `POST /api/v1/copilot/fast_ack` — Low-latency acknowledgement endpoint
-- `POST /api/v1/copilot/testing/run` — In-app QA verification runner
+- `GET /health` — Trạng thái Gateway & Circuit Breaker
+- `GET /docs` — Giao diện OpenAPI / Swagger UI
+- `POST /api/v1/copilot/query` & `POST /api/v1/copilot/query_stream` — Copilot hỗ trợ CSKH đa lượt & SSE streaming
+- `POST /api/v1/copilot/fast_ack` — Endpoint trả câu đệm độ trễ thấp
+- `POST /api/v1/copilot/testing/run` — Trình chạy kiểm chứng QA tích hợp trong ứng dụng

@@ -23,7 +23,7 @@ services:
       - OPENAI_API_KEY_BACKUP=${OPENAI_API_KEY_BACKUP:-}
       - OPENAI_API_KEYS=${OPENAI_API_KEYS:-}
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.xah.io/v1}
-      - OPENAI_MODEL=${OPENAI_MODEL:-vantoanbk57/deepseek-v4.1-flash}
+      - OPENAI_MODEL=${OPENAI_MODEL:-anhyeu00m/deepseek-v4-flash}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
     healthcheck:
@@ -65,7 +65,7 @@ services:
       - OPENAI_API_KEY_BACKUP=${OPENAI_API_KEY_BACKUP:-}
       - OPENAI_API_KEYS=${OPENAI_API_KEYS:-}
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.xah.io/v1}
-      - OPENAI_MODEL=${OPENAI_MODEL:-vantoanbk57/deepseek-v4.1-flash}
+      - OPENAI_MODEL=${OPENAI_MODEL:-anhyeu00m/deepseek-v4-flash}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-1.5-flash}
     healthcheck:
@@ -125,7 +125,7 @@ services:
       - OPENAI_API_KEY_BACKUP=${OPENAI_API_KEY_BACKUP:-}
       - OPENAI_API_KEYS=${OPENAI_API_KEYS:-}
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.xah.io/v1}
-      - OPENAI_MODEL=${OPENAI_MODEL:-vantoanbk57/deepseek-v4.1-flash}
+      - OPENAI_MODEL=${OPENAI_MODEL:-anhyeu00m/deepseek-v4-flash}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-flash-lite-latest}
     healthcheck:
@@ -162,7 +162,7 @@ services:
       - OPENAI_API_KEY_BACKUP=${OPENAI_API_KEY_BACKUP:-}
       - OPENAI_API_KEYS=${OPENAI_API_KEYS:-}
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.xah.io/v1}
-      - OPENAI_MODEL=${OPENAI_MODEL:-vantoanbk57/deepseek-v4.1-flash}
+      - OPENAI_MODEL=${OPENAI_MODEL:-anhyeu00m/deepseek-v4-flash}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
     depends_on:

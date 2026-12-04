@@ -9,48 +9,33 @@ description: >-
   resuming a handoff (use task-resume), or unrelated trivial Fast-path edits.
 ---
 
-# Change Impact Analysis
+# Phân tích Tác động Thay đổi (Change Impact Analysis)
 
-Assess callers, contracts, invariants, risk boundaries, and verification needs
-before modifying sensitive or cross-boundary code.
+Đánh giá callers, contracts, bất biến, ranh giới rủi ro và nhu cầu kiểm chứng trước khi sửa code nhạy cảm hoặc liên ranh giới.
 
-## Constraints
+## Ràng buộc
 
-- **Read-only analysis first:** Do not edit source, schemas, or configs unless
-  implementation is explicitly authorized.
-- **Targeted tracing:** Use symbol/reference search (`git grep` / `rg`) instead
-  of exhaustive codebase scans.
-- **No unassessed side effects:** Never run live services, full unisolated test
-  suites, or external calls during impact analysis.
-- **No protocol duplication:** Follow
-  [TASK_PROTOCOL.md](../../../docs/agent/TASK_PROTOCOL.md) for overall execution
-  paths rather than restating it here.
+- **Chỉ đọc trước khi triển khai (Read-only analysis first):** Không sửa source, schemas hay configs trừ khi đã được phép triển khai.
+- **Truy vết có mục tiêu:** Dùng tìm kiếm symbol/reference (`git grep` / `Select-String`) thay vì quét toàn bộ codebase.
+- **Không phát sinh side effects chưa đánh giá:** Không chạy live services, bộ test chưa cô lập hay lời gọi ngoài trong lúc phân tích tác động.
+- **Không lặp lại giao thức:** Tuân thủ [TASK_PROTOCOL.md](../../../docs/agent/TASK_PROTOCOL.md) cho luồng thực thi tổng thể.
 
-## Procedure
+## Quy trình
 
-1. **Pinpoint the Proposed Surface**
-   - Identify exact target files, symbols, endpoints, schemas, or config keys.
-   - Read [AGENTS.md](../../../AGENTS.md),
-     [RISK_AND_APPROVAL.md](../../../docs/agent/RISK_AND_APPROVAL.md), and (if
-     present) [REPO_GUIDE.md](../../../docs/agent/REPO_GUIDE.md) plus
-     [verification.md](../../../docs/development/verification.md).
+1. **Khoanh vùng Bề mặt Đề xuất**
+   - Xác định chính xác target files, symbols, endpoints, schemas hoặc config keys.
+   - Đọc [AGENTS.md](../../../AGENTS.md), [RISK_AND_APPROVAL.md](../../../docs/agent/RISK_AND_APPROVAL.md), và (nếu có) [REPO_GUIDE.md](../../../docs/agent/REPO_GUIDE.md) cùng [verification.md](../../../docs/development/verification.md).
 
-2. **Map Callers, Consumers & State**
-   - Trace upstream callers, downstream clients, shared DTOs/types, persistent
-     storage schemas, and environment/configuration consumers.
-   - Inspect both producer and consumer code directly before claiming interface
-     compatibility.
+2. **Ánh xạ Callers, Consumers & Trạng thái**
+   - Lần theo callers phía trên, clients phía dưới, shared DTOs/types, persistent storage schemas và consumers của cấu hình/env.
+   - Kiểm tra trực tiếp cả code producer và consumer trước khi kết luận tương thích interface.
 
-3. **Check Requirements, Specs & Invariants**
-   - Locate affected requirements, specs, ADRs, and safety invariants
-     (security/TLS, auth/RBAC, financial/temporal rules, fail-closed fallbacks).
+3. **Kiểm tra Requirements, Specs & Bất biến**
+   - Định vị requirements, specs, ADRs và bất biến an toàn bị ảnh hưởng (bảo mật/TLS, auth/RBAC, quy tắc tài chính/thời hạn, fail-closed fallbacks).
 
-4. **Classify Impacts & Risk Level**
-   - Separate **`Confirmed` impacts** (verified in code/tests) from
-     **`Plausible` impacts** (inferred or unverified cross-boundary/UI paths).
-   - Assign the highest applicable risk (`R0`–`R3`) and flag any approval gate
-     (breaking schema change, data migration, credential/security change).
+4. **Phân loại Tác động & Mức Rủi ro**
+   - Tách bạch **Tác động `Confirmed`** (đã xác minh trong code/tests) khỏi **Tác động `Plausible`** (suy luận hoặc chưa kiểm chứng).
+   - Gắn mức rủi ro cao nhất (`R0`–`R3`) và đánh dấu cổng phê duyệt nếu có (breaking schema change, data migration, đổi credential/bảo mật).
 
-5. **Recommend Minimal Safe Verification**
-   - List the smallest targeted, side-effect-safe checks covering touched files
-     and downstream consumers, plus any blocked or missing test coverage.
+5. **Đề xuất Kiểm chứng An toàn Tối thiểu**
+   - Liệt kê tập checks nhỏ nhất, an toàn side-effect bao phủ các file được sửa và consumers phía sau, kèm các vùng test bị chặn hoặc còn thiếu.

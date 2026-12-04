@@ -1,55 +1,55 @@
-# Risk and Approval Policy — v0.2 (Active Baseline v1)
+# Chính sách Rủi ro & Phê duyệt — v0.2 (Baseline v1 đang hiệu lực)
 
-> Canonical policy for risk and authority. The top-level `AGENTS.md` is only a summary. Markdown is not a security boundary: enforce key restrictions through least-privilege permissions, isolation, and CI where possible.
+> Chính sách chuẩn cho rủi ro và thẩm quyền. File `AGENTS.md` ở gốc chỉ là bản tóm tắt. Markdown không phải ranh giới bảo mật: luôn thực thi giới hạn quan trọng bằng quyền hạn tối thiểu (least-privilege), cô lập và CI khi khả dụng.
 
-## Autonomy versus authority
+## Tự chủ (Autonomy) so với Thẩm quyền (Authority)
 
-- **Autonomy:** agent chooses investigation, design, implementation, and verification steps within the authorized task.
-- **Authority:** agent may perform a particular action or produce a particular side effect.
+- **Tự chủ:** Agent tự chọn các bước điều tra, thiết kế, triển khai và kiểm chứng trong phạm vi tác vụ được ủy quyền.
+- **Thẩm quyền:** Agent được phép thực hiện một hành động cụ thể hoặc tạo ra một side effect cụ thể hay không.
 
-Classify meaningful **actions**, not only entire tasks, using the highest applicable risk. Risk level governs **approval authority and verification rigor**, whereas task complexity/duration (`docs/agent/TASK_PROTOCOL.md`) governs whether a persistent Execution Plan file is needed. A one-line change to an authorization rule can be high risk.
+Phân loại các **hành động** có ý nghĩa (không chỉ cả tác vụ) theo mức rủi ro cao nhất áp dụng. Mức rủi ro quyết định **thẩm quyền phê duyệt và độ chặt kiểm chứng**, còn độ phức tạp/thời lượng (`docs/agent/TASK_PROTOCOL.md`) quyết định có cần file Execution Plan bền vững hay không. Một thay đổi 1 dòng trong quy tắc phân quyền vẫn có thể là rủi ro cao.
 
-| Level | Examples | Default response |
+| Mức | Ví dụ | Phản ứng mặc định |
 | --- | --- | --- |
-| R0 — inspection | Read non-secret code/docs, inspect `git status`, search symbols | Proceed within existing permissions; avoid exposing secret contents |
-| R1 — scoped/reversible | Localized bug fix, test, documentation edit, isolated UI change | Proceed within task scope; use only side-effect-assessed verification |
-| R2 — cross-boundary | Shared contracts, multi-service behavior, persistence changes, major dependencies | Proceed within **authorized scope** without step-by-step approval: map consumers, compatibility, verification, and rollback proportionally; stop and request approval only if scope/agreed behavior changes or an approval gate is crossed |
-| R3 — sensitive/high-impact | Deleting or corrupting data, production access/deployment, financial/security policy change, credential actions, paid/unapproved outbound calls | Stop before the action and obtain specific explicit authorization |
+| R0 — kiểm tra (inspection) | Đọc code/tài liệu không chứa secret, xem `git status`, tìm symbols | Thực hiện trong quyền hiện có; tránh để lộ nội dung secret |
+| R1 — phạm vi hẹp/hoàn tác được | Sửa lỗi cục bộ, thêm test, sửa tài liệu, sửa UI cô lập | Thực hiện trong phạm vi task; chỉ dùng kiểm chứng đã đánh giá side-effect |
+| R2 — liên ranh giới (cross-boundary) | Shared contracts, hành vi đa service, thay đổi persistence, dependencies lớn | Thực hiện trong **phạm vi được ủy quyền** mà không cần xin phép từng bước: ánh xạ consumers, tính tương thích, kiểm chứng và phương án lùi tương xứng; chỉ dừng xin phép nếu phạm vi/hành vi thống nhất thay đổi hoặc chạm cổng phê duyệt |
+| R3 — nhạy cảm/tác động lớn | Xóa hoặc làm hỏng dữ liệu, truy cập/deploy production, sửa chính sách tài chính/bảo mật, thao tác credential, gọi API ngoài trả phí/chưa duyệt | Dừng lại trước hành động và xin ủy quyền cụ thể, tường minh |
 
-## Approval gates
+## Cổng Phê duyệt (Approval gates)
 
-Require explicit task-specific approval before:
+Bắt buộc xin phê duyệt cụ thể theo tác vụ trước khi:
 
-- Deleting, overwriting, or destructively migrating important/shared/production data; resetting or cleaning work trees, rewriting history, or deleting someone else's changes.
-- Pushing, merging, force-pushing, restarting/deploying a live environment, or changing production configuration.
-- Materially changing security/authorization/financial policies; making a breaking API or schema change; performing unrequested broad refactors.
-- Calling paid or sensitive external services, sending third-party messages/transactions, or transmitting sensitive content beyond already authorized access.
-- Revoking, rotating, or distributing credentials, or changing infrastructure and access privileges.
+- Xóa, ghi đè hoặc migrate mang tính phá hủy đối với dữ liệu quan trọng/shared/production; reset hoặc dọn working tree, viết lại lịch sử Git, hoặc xóa công việc của người khác.
+- Push, merge, force-push, khởi động lại/deploy môi trường live, hoặc sửa cấu hình production.
+- Thay đổi trọng yếu chính sách bảo mật/phân quyền/tài chính; tạo breaking API hoặc breaking schema change; thực hiện refactor diện rộng ngoài yêu cầu.
+- Gọi dịch vụ ngoài trả phí hoặc nhạy cảm, gửi tin nhắn/giao dịch tới bên thứ ba, hoặc truyền dữ liệu nhạy cảm vượt quá quyền truy cập đã cấp.
+- Thu hồi, xoay vòng hoặc phân phối credentials, hay thay đổi hạ tầng và quyền truy cập.
 
-Approval for an **investigation** does not imply permission to execute a fix, migration, deployment, or cleanup. Existing tool permissions may be stricter than this document.
+Phê duyệt cho việc **điều tra** không đồng nghĩa với quyền thực thi sửa lỗi, migration, deployment hoặc dọn dẹp. Quyền hạn tool thực tế có thể chặt hơn tài liệu này.
 
-## Pre-command side-effect gate
+## Cổng Kiểm tra Side-Effect Trước khi Chạy Lệnh
 
-Before running a test, script, build, or service, examine whether it can:
+Trước khi chạy một test, script, build hoặc service, kiểm tra xem lệnh đó có thể:
 
-1. Write tracked files, SQLite databases, JSON policy data, model/index artifacts, datasets, build outputs, or other state.
-2. Connect to LLM APIs, running local services backed by persistent data, remote endpoints, or production; consume credits or send content.
-3. Read/expose secrets, change environment settings, bind services, or trigger a destructive operation.
+1. Ghi vào các file đang track, cơ sở dữ liệu SQLite, dữ liệu JSON chính sách, model/index artifacts, datasets, build outputs hoặc trạng thái khác không.
+2. Kết nối tới LLM APIs, các service local đang chạy trên dữ liệu thật, remote endpoints hoặc production; tiêu tốn credit hay gửi nội dung ra ngoài không.
+3. Đọc/lộ secrets, đổi biến môi trường, bind cổng service hoặc kích hoạt thao tác phá hủy không.
 
-Check `docs/agent/REPO_GUIDE.md` for **candidate classifications**, then inspect the current command, imports/fixtures/config, and target environment. A static review is not a runtime guarantee. Prefer disposable worktrees, snapshots, temporary DBs, mocks, or explicit isolation. Unknown behavior is not automatically authorized.
+Xem `docs/agent/REPO_GUIDE.md` để biết **phân loại ứng viên**, sau đó kiểm tra câu lệnh hiện tại, imports/fixtures/config và môi trường đích. Đánh giá tĩnh không thay thế đảm bảo runtime. Ưu tiên worktree dùng một lần, snapshot, DB tạm, mocks hoặc cô lập tường minh. Hành vi chưa rõ không tự động được phép.
 
-## Escalation when risk increases
+## Leo thang khi Rủi ro Tăng
 
-Stop before the newly risky step; preserve current state; explain evidence, uncertainty, affected scope, safe alternatives, verification, and recovery; ask only for approval required to cross the boundary. Independent safe investigation may continue.
+Dừng lại trước bước mới phát sinh rủi ro; bảo toàn trạng thái hiện tại; giải thích bằng chứng, điểm chưa chắc chắn, phạm vi ảnh hưởng, phương án thay thế an toàn, kiểm chứng và cách khôi phục; chỉ hỏi đúng phần phê duyệt cần thiết để vượt qua ranh giới. Việc điều tra an toàn độc lập vẫn có thể tiếp tục.
 
-## Short approval request
+## Mẫu Xin Phê duyệt Ngắn
 
-`Proposed action | Why necessary | Exact affected files/data/environment | Impact/rollback | Planned verification | Approval requested`
+`Hành động đề xuất | Lý do cần thiết | File/dữ liệu/môi trường bị ảnh hưởng chính xác | Tác động/cách rollback | Kiểm chứng dự kiến | Phê duyệt cần xin`
 
-## Security response
+## Phản ứng Bảo mật
 
-If evidence indicates credentials embedded in source or exposed in history, report the **location and exposure risk only**, never the secret values. Prioritize owner-led revocation/rotation and exposure review; deleting a key from the latest commit does not undo earlier exposure. Identify TLS verification bypass as a separate issue and do not expand its use. See repo-specific leads in `REPO_GUIDE.md`.
+Nếu có bằng chứng credentials bị nhúng trong source hoặc lộ trong lịch sử Git, chỉ báo cáo **vị trí và nguy cơ lộ**, tuyệt đối không nêu giá trị secret. Ưu tiên để chủ sở hữu thu hồi/xoay vòng và rà soát mức độ lộ; việc xóa key khỏi commit mới nhất không xóa được dấu vết ở lịch sử cũ. Nhận diện việc tắt xác thực TLS như một lỗi riêng và không mở rộng việc dùng nó. Xem đầu mối cụ thể của repo trong `REPO_GUIDE.md`.
 
-## Enforcement
+## Thực thi (Enforcement)
 
-Apply real permission limits, branch protections, secret scanning, sandboxed tests, CI, and release approval gates where available. Do not interpret a successful prompt as proof of enforcement.
+Áp dụng giới hạn quyền thật, bảo vệ nhánh (branch protections), quét secret, sandboxed tests, CI và cổng duyệt phát hành ở nơi khả dụng. Không coi một prompt thành công là bằng chứng của cơ chế cưỡng chế bảo mật.

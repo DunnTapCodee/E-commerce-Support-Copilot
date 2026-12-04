@@ -1,25 +1,25 @@
-# ADR-001: React/Vite as Primary UI and Streamlit Retained as Legacy
+# ADR-001: Chọn React/Vite làm UI chính và giữ Streamlit làm Legacy
 
-- **Status:** `Accepted` (`Confirmed` by owner; Docker Compose UI migration deferred)
-- **Linked Requirements:** `PG-002`, `FR-UI-001`, `FR-UI-002`, `OD-001`
-- **Linked Architecture / Specs:** [Architecture Overview](../architecture/overview.md), [Copilot Workflow Spec](../specs/copilot-workflow.md)
+- **Trạng thái:** `Accepted` (`Confirmed` bởi chủ dự án; hoãn di chuyển UI trong Docker Compose)
+- **Requirements liên kết:** `PG-002`, `FR-UI-001`, `FR-UI-002`, `OD-001`
+- **Architecture / Specs liên kết:** [Architecture Overview](../architecture/overview.md), [Copilot Workflow Spec](../specs/copilot-workflow.md)
 
-## Context
-The repository contains two separate UI implementations (`Observed`):
-1. `frontend/` — a React 18 / TypeScript / Vite SPA (`:5173`) supporting role selection (`/`), Customer Portal (`/customer`), Staff Workspace (`/staff`), SSE streaming (`/query_stream`), RBAC customer/staff views, policy management, audit notifications, telemetry, and evaluation dashboards.
-2. `services/ui_service/` — a Streamlit application (`:8501`) currently wired into `docker-compose.yml` and `run_dev.py`.
+## Bối cảnh (Context)
+Kho mã nguồn chứa hai triển khai UI tách biệt (`Observed`):
+1. `frontend/` — ứng dụng SPA React 18 / TypeScript / Vite (`:5173`) hỗ trợ chọn vai trò (`/`), Customer Portal (`/customer`), Staff Workspace (`/staff`), SSE streaming (`/query_stream`), phân quyền RBAC customer/staff, quản lý policy, thông báo audit, telemetry và evaluation dashboards.
+2. `services/ui_service/` — ứng dụng Streamlit (`:8501`) hiện vẫn được cấu hình trong `docker-compose.yml` và `run_dev.py`.
 
-Historical rationale for maintaining both UIs in parallel is **unverified** in repository records.
+Lý do lịch sử của việc duy trì song song cả hai UI hiện **chưa được xác minh** trong hồ sơ repo.
 
-## Decision
-- Designate **React/Vite (`frontend/`)** as the official primary UI for ongoing product development.
-- Retain **Streamlit (`services/ui_service/`)** as a legacy UI for reference and existing flows.
-- Do **not** delete `services/ui_service/` or modify `docker-compose.yml` UI container structure solely because of this decision.
+## Quyết định (Decision)
+- Chỉ định **React/Vite (`frontend/`)** là UI chính thức cho mọi hoạt động phát triển sản phẩm tiếp theo.
+- Giữ lại **Streamlit (`services/ui_service/`)** làm UI legacy phục vụ tham chiếu và các luồng hiện hữu.
+- **Không** xóa `services/ui_service/` hay tự ý sửa cấu trúc container UI trong `docker-compose.yml` chỉ vì quyết định này.
 
-## Alternatives Considered
-- **Option A — Remove Streamlit immediately and containerize React in Compose:** Rejected for baseline v1 to avoid unrequested deployment/infrastructure disruption before a dedicated containerization plan (`OD-001`).
-- **Option B — Dual-primary maintenance:** Rejected because new features (e.g., RBAC views, SSE streaming) already live primarily in `frontend/`.
+## Các phương án đã cân nhắc
+- **Phương án A — Xóa ngay Streamlit và containerize React vào Compose:** Bị từ chối cho baseline v1 để tránh xáo trộn deployment/hạ tầng ngoài yêu cầu trước khi có kế hoạch containerize riêng (`OD-001`).
+- **Phương án B — Duy trì song song cả hai làm primary:** Bị từ chối vì các tính năng mới (RBAC views, SSE streaming) hiện đều tập trung chính ở `frontend/`.
 
-## Consequences
-- **Positive:** Clear target for all new UI work and frontend contract alignment (`frontend/src/types/index.ts`, `frontend/src/lib/time.ts`).
-- **Negative / Follow-up:** `docker-compose.yml` continues to ship Streamlit by default while `frontend/` runs via `npm run dev` until `OD-001` is decided. `README.md` still reflects the Streamlit-centric quick start.
+## Hệ quả (Consequences)
+- **Tích cực:** Có mục tiêu rõ ràng cho toàn bộ công việc UI mới và chuẩn hóa contract phía frontend (`frontend/src/types/index.ts`, `frontend/src/lib/time.ts`).
+- **Tiêu cực / Theo dõi tiếp:** `docker-compose.yml` có thể vẫn giữ cấu hình legacy cho tới khi chốt `OD-001`; cần đảm bảo tài liệu khởi chạy (`README.md`) phản ánh rõ vai trò của `frontend/`.

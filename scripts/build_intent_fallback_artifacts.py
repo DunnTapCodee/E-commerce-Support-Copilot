@@ -354,7 +354,7 @@ def main() -> None:
     fit_and_export_numpy_linear(en_texts, en_labels, target_root / "en", c_reg=1.8, temperature=0.80)
 
     vi_texts, vi_labels = collect_vietnamese_dataset()
-    fit_and_export_numpy_linear(vi_texts, vi_labels, target_root / "vi", c_reg=2.2, temperature=1.0)
+    fit_and_export_numpy_linear(vi_texts, vi_labels, target_root / "vi", c_reg=2.2, temperature=0.40)
     print(f"Exported router + EN ({len(en_texts)} rows) + VI ({len(vi_texts)} rows) to {target_root}")
 
 

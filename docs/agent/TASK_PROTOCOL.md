@@ -1,58 +1,58 @@
-# Task Execution Protocol — v0.2 (Active Baseline v1)
+# Giao thức Thực thi Tác vụ — v0.2 (Baseline v1 đang hiệu lực)
 
-> Task complexity and duration determine planning/handoff overhead; risk level (`RISK_AND_APPROVAL.md`) determines approval authority and verification depth. For repository-specific navigation use `REPO_GUIDE.md`, and for authoritative test/side-effect rules use `docs/development/verification.md`.
+> Độ phức tạp và thời lượng tác vụ quyết định chi phí lập kế hoạch/handoff; mức rủi ro (`RISK_AND_APPROVAL.md`) quyết định thẩm quyền phê duyệt và độ sâu kiểm chứng. Để điều hướng trong repo dùng `REPO_GUIDE.md`, và để xem quy tắc test/side-effect chuẩn dùng `docs/development/verification.md`.
 
-## Intake
+## Tiếp nhận (Intake)
 
-Identify the observable goal, acceptance criteria, scope/non-goals, constraints, and any unknown that materially affects correctness or safety. For a small clear change, do this briefly; do not manufacture a large task contract.
+Xác định mục tiêu quan sát được, acceptance criteria, phạm vi/ngoài phạm vi, ràng buộc và bất kỳ điểm chưa biết nào ảnh hưởng trực tiếp tới tính đúng đắn hoặc an toàn. Với thay đổi nhỏ rõ ràng, làm gọn bước này; không tự dựng hợp đồng tác vụ cồng kềnh.
 
-## Preflight
+## Kiểm tra trước (Preflight)
 
-- Inspect branch/working tree and preserve pre-existing edits, untracked files, and generated artifacts.
-- Discover implementation, callers, relevant tests, and current configuration incrementally.
-- Identify invariants, public contracts, data ownership, and relevant documentation; record conflicts rather than silently choosing a side.
-- Classify each planned command and edit for risk and side effects before executing.
+- Kiểm tra nhánh/working tree và bảo toàn các chỉnh sửa có sẵn, untracked files và generated artifacts.
+- Khảo sát triển khai, callers, tests liên quan và cấu hình hiện hành theo hướng tăng dần.
+- Xác định các bất biến (invariants), public contracts, quyền sở hữu dữ liệu và tài liệu liên quan; ghi nhận mâu thuẫn thay vì âm thầm chọn một bên.
+- Phân loại từng lệnh và chỉnh sửa dự kiến về rủi ro và side effects trước khi chạy.
 
-## Execution paths
+## Các luồng Thực thi (Execution paths)
 
-| Path | When useful | Required planning overhead |
+| Luồng | Khi nào phù hợp | Chi phí lập kế hoạch bắt buộc |
 | --- | --- | --- |
-| Fast | Small, clear, single-session, low blast radius | Inline intention; **no** persistent plan or handoff file and no lengthy report |
-| Standard | Several steps, nontrivial bug or multiple modules finished in one session | Short inline plan with expected edits, risks, and tests; persistent handoff only if paused/blocked |
-| Extended | Multi-session, major cross-boundary/architectural work or sensitive migration design | Durable task-specific plan (`docs/agent/templates/EXECUTION_PLAN.md`), milestones, acceptance criteria, and handoff (`SESSION_HANDOFF.md`) when pausing |
+| Fast | Nhỏ, rõ ràng, xong trong 1 phiên, bán kính ảnh hưởng hẹp | Ý định ngắn gọn; **không** tạo file plan hay handoff bền vững và không báo cáo dài dòng |
+| Standard | Nhiều bước, lỗi không tầm thường hoặc nhiều module nhưng xong trong 1 phiên | Plan ngắn trong chat nêu rõ sửa đổi dự kiến, rủi ro và tests; chỉ tạo handoff nếu bị tạm dừng/block |
+| Extended | Đa phiên, thay đổi lớn liên ranh giới/kiến trúc hoặc migration nhạy cảm | Plan bền vững theo tác vụ (`docs/agent/templates/EXECUTION_PLAN.md`), milestones, acceptance criteria và handoff (`SESSION_HANDOFF.md`) khi tạm dừng |
 
-Risk rules apply independently of path: `R2` work within already-authorized scope does **not** require step-by-step approval (only proportionate consumer/verification checks), while `R3` and explicit approval gates (`RISK_AND_APPROVAL.md`) always require specific authorization. Replan if evidence changes assumptions or risk.
+Quy tắc rủi ro áp dụng độc lập với luồng thực thi: công việc `R2` trong phạm vi đã được ủy quyền **không** cần xin phép từng bước (chỉ cần kiểm tra consumer/verification tương xứng), trong khi `R3` và các cổng phê duyệt tường minh (`RISK_AND_APPROVAL.md`) luôn cần ủy quyền cụ thể. Lập lại kế hoạch nếu bằng chứng làm thay đổi giả định hoặc rủi ro.
 
-## Implementation loop
+## Vòng lặp Triển khai (Implementation loop)
 
-- **Bug:** observe/reproduce where feasible → find root cause → add meaningful regression evidence → implement smallest coherent fix → verify.
-- **Feature:** establish behavior and negative cases → inspect established patterns → implement increments → verify each coherent slice.
-- Avoid test-specific hardcoding, narrow exact-phrase band-aids, fabricated/placeholder pass metrics, unrelated refactors, unapproved interface changes, or modifications to existing user work. Verify generalization with unseen paraphrase and negative cases before closing.
-- If unable to reproduce, report confidence and alternative evidence; do not invent a successful reproduction.
+- **Bug:** quan sát/tái hiện khi khả thi → tìm nguyên nhân gốc → thêm bằng chứng regression có ý nghĩa → triển khai bản sửa nhỏ gọn nhất quán → kiểm chứng.
+- **Feature:** chốt hành vi kỳ vọng và negative cases → xem mẫu thiết kế sẵn có → triển khai theo từng lát cắt → kiểm chứng từng lát cắt.
+- Tránh hardcode riêng cho test, vá víu khớp đúng cụm từ hẹp, bịa/placeholder pass metrics, refactor ngoài lề, đổi interface chưa duyệt hoặc sửa phần việc sẵn có của người dùng. Kiểm chứng tính tổng quát bằng paraphrase chưa thấy và negative cases trước khi đóng task.
+- Nếu không thể tái hiện, báo cáo mức độ tin cậy và bằng chứng thay thế; không tự bịa việc tái hiện thành công.
 
-## Verification
+## Kiểm chứng (Verification)
 
-Select the smallest meaningful test set based on touched surfaces, then broaden for shared contracts, safety controls, or regressions. Prefer evidence from the final code state. Before invoking any test, inspect side effects and isolation. Do not assume a command is safe solely because a previous review categorized it as offline.
+Chọn tập test nhỏ nhất có ý nghĩa dựa trên bề mặt bị chạm tới, sau đó mở rộng cho shared contracts, chốt an toàn hoặc regressions. Ưu tiên bằng chứng từ trạng thái code cuối cùng. Trước khi gọi bất kỳ test nào, kiểm tra side effects và tính cô lập. Không mặc định một lệnh là an toàn chỉ vì đánh giá cũ từng xếp nó là offline.
 
-| Touched area | Typical evidence |
+| Vùng bị chạm | Bằng chứng điển hình |
 | --- | --- |
-| UI | Typecheck and build; interactions, accessibility/responsiveness if relevant |
-| Shared contracts/API | Schema tests; all important consumers; contract/integration checks |
-| Backend | Focused unit and error-path tests; affected integrations |
-| Security/financial/temporal policy | Positive/negative authorization and safety cases; audit behavior |
-| RAG/ML | Reproducible evaluation dataset, grounding, behavioral regressions and latency |
-| Storage | Isolated persistence tests, migration checks, recovery/data consistency |
+| UI | Typecheck và build; tương tác, accessibility/responsiveness nếu liên quan |
+| Shared contracts/API | Schema tests; toàn bộ consumers quan trọng; contract/integration checks |
+| Backend | Unit và error-path tests có mục tiêu; tích hợp bị ảnh hưởng |
+| Chính sách bảo mật/tài chính/thời hạn | Positive/negative authorization và safety cases; hành vi audit |
+| RAG/ML | Dataset đánh giá tái lập được, grounding, behavioral regressions và latency |
+| Lưu trữ (Storage) | Persistence tests cô lập, kiểm tra migration, khôi phục/nhất quán dữ liệu |
 
-Distinguish `IMPLEMENTED`, `LOCALLY_VERIFIED`, `INTEGRATION_VERIFIED`, `READY_FOR_REVIEW`, `ACCEPTED`, and `DEPLOYED`. These are different claims; test passes do not automatically imply approval or deployment.
+Phân biệt rõ `IMPLEMENTED`, `LOCALLY_VERIFIED`, `INTEGRATION_VERIFIED`, `READY_FOR_REVIEW`, `ACCEPTED` và `DEPLOYED`. Đây là các khẳng định khác nhau; pass test không tự động đồng nghĩa với phê duyệt hay deploy.
 
-## Reporting and handoff
+## Báo cáo và Bàn giao (Reporting and handoff)
 
-- **Fast:** one or two concise sentences: changed behavior, checks run/results, and blockers if any.
-- **Standard:** summarize change, verification evidence, remaining risk/unknowns, and follow-up.
-- **Extended:** keep a task-scoped status document with goal, approved scope, branch/base, decisions, work done, actual test results, blockers, and next actions.
+- **Fast:** 1–2 câu súc tích: hành vi đã đổi, kiểm tra đã chạy/kết quả, và blockers nếu có.
+- **Standard:** tóm tắt thay đổi, bằng chứng kiểm chứng, rủi ro/điểm chưa rõ còn lại và bước tiếp theo.
+- **Extended:** duy trì tài liệu trạng thái theo tác vụ với mục tiêu, phạm vi đã duyệt, nhánh/base, quyết định, việc đã làm, kết quả test thực tế, blockers và hành động kế tiếp.
 
-Do not create a handoff file for a finished trivial task. For progressive context loading, Execution Plan / Session Handoff triggers, the 5-step Session Recovery Protocol, and the 4-axis progress model (without a global `PROGRESS.md`), follow `docs/agent/CONTEXT_AND_MEMORY.md` and use the reusable templates in `docs/agent/templates/EXECUTION_PLAN.md` and `docs/agent/templates/SESSION_HANDOFF.md`. When resuming a task, always reconcile any handoff snapshot against current Git state and actual code; prior test results may be stale.
+Không tạo file handoff cho tác vụ nhỏ đã hoàn thành. Để nạp ngữ cảnh tăng dần, dùng ngưỡng kích hoạt Execution Plan / Session Handoff, Giao thức Khôi phục Session 5 bước và mô hình tiến độ 4 trục (không tạo `PROGRESS.md` toàn cục), hãy tuân thủ `docs/agent/CONTEXT_AND_MEMORY.md` và dùng templates tái sử dụng tại `docs/agent/templates/EXECUTION_PLAN.md` và `docs/agent/templates/SESSION_HANDOFF.md`. Khi nối lại tác vụ, luôn đối chiếu snapshot handoff với Git state và code thực tế hiện tại; kết quả test cũ có thể đã lỗi thời.
 
-## Example (Historical — Resolved Illustrative Pattern)
+## Ví dụ (Lịch sử — Mẫu Minh họa Đã Xử lý)
 
-When investigating an inter-service contract bug (such as the historical Gateway/RAG `/retrieve` JSON array vs. `{"documents": []}` mismatch), compare the provider endpoint's actual JSON response against the client parser, add a mock-HTTP regression test, and verify downstream consumers before marking the fix `LOCALLY_VERIFIED` (resolved in `services/gateway/src/clients.py` and `tests/test_gateway_rag_fallback.py`).
+Khi điều tra lỗi contract liên service (như sự cố cũ giữa Gateway/RAG về mảng JSON `/retrieve` so với `{"documents": []}`), đối chiếu response JSON thực tế của endpoint cung cấp với bộ parse ở client, thêm mock-HTTP regression test và kiểm chứng các consumers phía sau trước khi đánh dấu bản sửa là `LOCALLY_VERIFIED` (đã xử lý trong `services/gateway/src/clients.py` và `tests/test_gateway_rag_fallback.py`).

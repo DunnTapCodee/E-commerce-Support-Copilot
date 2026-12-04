@@ -137,6 +137,10 @@ class GuardrailResult(BaseModel):
     temporal_status: Optional[str] = Field(default=None, description="Temporal status: ACTIVE, EXPIRED, NOT_YET_EFFECTIVE")
     is_hard_fail: bool = Field(default=False, description="Whether this is a release/operation blocking hard fail")
     violations: List[str] = Field(default_factory=list, description="Specific safety/contract violations detected")
+    ground_truth_hints: List[str] = Field(
+        default_factory=list,
+        description="100% verified order/policy facts surfaced for staff cross-checking on grounding warnings",
+    )
 
 
 # -------------------------------------------------------------------

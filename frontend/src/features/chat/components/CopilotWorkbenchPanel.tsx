@@ -149,20 +149,64 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
             )}
 
             {(copilotResponse?.guardrail?.violations?.length ||
+              copilotResponse?.guardrail?.hallucination_detected ||
               (copilotResponse?.agent_guidance &&
                 copilotResponse.guardrail?.action_type !== 'PROCEED_TO_LLM' &&
-                copilotResponse.guardrail?.action_type !== 'CHITCHAT_RESPONSE')) && (
-              <div className="mb-2.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-900 space-y-1">
-                {copilotResponse?.agent_guidance && (
-                  <p className="font-semibold leading-snug">{copilotResponse.agent_guidance}</p>
-                )}
-                {copilotResponse?.guardrail?.violations?.map((v, idx) => (
-                  <p key={idx} className="text-rose-700 text-[10px]">
-                    • {v}
-                  </p>
-                ))}
-              </div>
-            )}
+                copilotResponse.guardrail?.action_type !== 'CHITCHAT_RESPONSE')) && (() => {
+              const isSoftGroundingWarning = Boolean(
+                copilotResponse?.guardrail?.allow_llm &&
+                  (copilotResponse?.guardrail?.hallucination_detected ||
+                    (copilotResponse?.guardrail?.violations?.length ?? 0) > 0)
+              );
+              const violations = copilotResponse?.guardrail?.violations || [];
+              const groundTruthHints = copilotResponse?.guardrail?.ground_truth_hints || [];
+              return (
+                <div
+                  className={`mb-2.5 p-2.5 rounded-xl border text-[11px] space-y-1.5 ${
+                    isSoftGroundingWarning
+                      ? 'bg-amber-50 border-amber-300 text-amber-950'
+                      : 'bg-rose-50 border-rose-200 text-rose-900'
+                  }`}
+                >
+                  {copilotResponse?.agent_guidance && (
+                    <p className="font-semibold leading-snug">{copilotResponse.agent_guidance}</p>
+                  )}
+                  {violations.length > 0 && (
+                    <div className="space-y-0.5">
+                      <p
+                        className={`font-semibold text-[10px] ${
+                          isSoftGroundingWarning ? 'text-amber-800' : 'text-rose-800'
+                        }`}
+                      >
+                        ⚠️ Điểm cần kiểm tra trong bản nháp:
+                      </p>
+                      {violations.map((v, idx) => (
+                        <p
+                          key={idx}
+                          className={`text-[10px] ${
+                            isSoftGroundingWarning ? 'text-amber-800' : 'text-rose-700'
+                          }`}
+                        >
+                          • {v}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                  {groundTruthHints.length > 0 && (
+                    <div className="p-2 rounded-lg bg-white/90 border border-emerald-200 text-emerald-950 space-y-0.5">
+                      <p className="font-semibold text-[10px] text-emerald-800">
+                        ✅ Dữ liệu chuẩn 100% để đối chiếu:
+                      </p>
+                      {groundTruthHints.map((hint, idx) => (
+                        <p key={idx} className="text-[10px] leading-snug text-emerald-900">
+                          • {hint}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {copilotResponse?.customer_acknowledgement && (
               <div className="mb-2.5 p-2 bg-amber-50 rounded-lg border border-amber-100 text-[11px] text-amber-800">

@@ -1,45 +1,45 @@
-# E-commerce Support Copilot — Architecture Overview (v1)
+# E-commerce Support Copilot — Tổng quan Kiến trúc (v1)
 
-> **Purpose:** Reference architecture document for coding agents and engineers working in `E-commerce-Support-Copilot`.
-> **Epistemic Status Tags:** Every claim in this document is categorized as:
-> - `Observed` — Directly verified in repository files, configuration, or schemas.
-> - `Confirmed` — Explicitly confirmed by the project owner/user.
-> - `Assumption` — Working technical assumption inferred from runtime setup; not a formal requirement.
-> - `Proposed` — Suggested improvement or cleanup; **not** implemented and **not** an approved requirement.
-> - `Open Decision` — Unresolved product or architectural question requiring owner direction.
-
----
-
-## 1. Confirmed Architectural Decisions (`Confirmed`)
-
-1. **Primary UI:** React/Vite (`frontend/`) is the official primary UI for ongoing development. Streamlit (`services/ui_service/`) is the legacy UI retained for reference and existing flows; do not delete Streamlit or alter `docker-compose.yml` UI deployment solely for this decision.
-2. **Intent Classification:** `LLM primary -> ML fallback when LLM is unavailable -> safe human escalation`, using CKEY.VN (`LLM_PROVIDER=openai_compatible`, `OPENAI_BASE_URL=https://api.xah.io/v1`, `OPENAI_MODEL=vantoanbk57/deepseek-v4.1-flash`, `INTENT_BACKEND=llm`). ML is used as fallback only when a local ML artifact is validly loaded; if both LLM and ML are unavailable, the system fails closed and escalates to human support without silently switching to Gemini or another provider.
-3. **Time Handling:** Remove the artificial `+12 hours` shift and restore real Vietnam time (`Asia/Ho_Chi_Minh`, `UTC+07:00`) using timezone-aware ISO 8601 timestamps for new records and explicit UTC vs. `Asia/Ho_Chi_Minh` reconciliation for legacy naive rows. Historical persisted timestamps are **not** batch-migrated or overwritten.
-4. **TLS Security:** Enable TLS certificate verification (`verify=True`) by default across HTTP clients (`contracts/llm_failover.py`, `llm_classifier.py`, `generator.py`, `copilot_draft_engine.py`), with optional CA bundle support via standard environment variables (`LLM_CA_BUNDLE` / `REQUESTS_CA_BUNDLE` / `SSL_CERT_FILE`). Never use `verify=False` as a workaround.
-5. **Git Workflow (Proposed/Confirmed Branch Convention):**
-   - `main`: stable branch
-   - `refine`: current integration branch
-   - `feature/*`, `fix/*`, `docs/*`: scoped working branches
+> **Mục đích:** Tài liệu kiến trúc tham chiếu cho coding agents và kỹ sư làm việc trong `E-commerce-Support-Copilot`.
+> **Nhãn Trạng thái Nhận thức (Epistemic Status Tags):** Mọi nhận định trong tài liệu này được phân loại thành:
+> - `Observed` — Đã xác minh trực tiếp trong mã nguồn, cấu hình hoặc schemas của repo.
+> - `Confirmed` — Đã được chủ dự án/người dùng xác nhận tường minh.
+> - `Assumption` — Giả định kỹ thuật đang dùng suy ra từ cấu hình runtime; chưa phải requirement chính thức.
+> - `Proposed` — Đề xuất cải tiến hoặc dọn dẹp; **chưa** được triển khai và **chưa** phải requirement được duyệt.
+> - `Open Decision` — Câu hỏi về sản phẩm hoặc kiến trúc chưa chốt, cần định hướng từ chủ dự án.
 
 ---
 
-## 2. System Overview & Component Responsibilities (`Observed`)
+## 1. Các Quyết định Kiến trúc đã Chốt (`Confirmed`)
 
-The system is a multi-service Vietnamese/English E-commerce Customer Support Copilot with human-in-the-loop review, deterministic policy/financial guardrails, SQLite persistence, and dual UI clients.
+1. **Primary UI:** React/Vite (`frontend/`) là UI chính thức để tiếp tục phát triển. Streamlit (`services/ui_service/`) là UI legacy được giữ lại để tham chiếu và hỗ trợ các luồng hiện tại; không xóa Streamlit hay tự ý thay đổi cấu trúc UI trong `docker-compose.yml` chỉ vì quyết định này.
+2. **Intent Classification:** `LLM làm chính -> ML fallback khi LLM không khả dụng -> chuyển nhân viên an toàn (safe human escalation)`, sử dụng CKEY.VN (`LLM_PROVIDER=openai_compatible`, `OPENAI_BASE_URL=https://api.xah.io/v1`, `OPENAI_MODEL=vantoanbk57/deepseek-v4.1-flash`, `INTENT_BACKEND=llm`). ML chỉ được dùng làm fallback khi local ML artifact hợp lệ đã được nạp; nếu cả LLM và ML đều không khả dụng, hệ thống fail-closed và chuyển cho nhân viên hỗ trợ mà không âm thầm chuyển sang Gemini hay provider khác.
+3. **Xử lý Thời gian:** Gỡ bỏ độ lệch nhân tạo `+12 hours` và khôi phục giờ Việt Nam thực (`Asia/Ho_Chi_Minh`, `UTC+07:00`) dùng timestamp ISO 8601 có múi giờ cho bản ghi mới, đồng thời đối chiếu tường minh giữa UTC cũ và `Asia/Ho_Chi_Minh` cho các dòng naive cũ. Dữ liệu lịch sử đã lưu **không** bị migrate hàng loạt hay ghi đè.
+4. **Bảo mật TLS:** Bật xác thực chứng chỉ TLS (`verify=True`) mặc định trên mọi HTTP clients (`contracts/llm_failover.py`, `llm_classifier.py`, `generator.py`, `copilot_draft_engine.py`), kèm tùy chọn CA bundle qua các biến môi trường chuẩn (`LLM_CA_BUNDLE` / `REQUESTS_CA_BUNDLE` / `SSL_CERT_FILE`). Tuyệt đối không dùng `verify=False` làm giải pháp tạm.
+5. **Git Workflow (Quy ước nhánh Proposed/Confirmed):**
+   - `main`: nhánh ổn định (stable)
+   - `refine`: nhánh tích hợp hiện tại
+   - `feature/*`, `fix/*`, `docs/*`: các nhánh làm việc theo phạm vi
 
-| Component | Default Port (Local / Docker Host) | Entrypoint / Key Modules | Primary Responsibilities (`Observed`) |
+---
+
+## 2. Tổng quan Hệ thống & Trách nhiệm Từng Thành phần (`Observed`)
+
+Hệ thống là một E-commerce Customer Support Copilot đa service hỗ trợ song ngữ Việt/Anh với quy trình duyệt Human-in-the-Loop, deterministic policy/financial guardrails, lưu trữ SQLite và 2 UI clients.
+
+| Thành phần | Port mặc định (Local / Docker Host) | Entrypoint / Modules chính | Trách nhiệm chính (`Observed`) |
 | --- | --- | --- | --- |
-| **React/Vite SPA (Primary UI)** | `5173` / N/A (not in Compose) | `frontend/src/`, `frontend/vite.config.ts` | Official primary TypeScript/React UI (`npm run dev` on `:5173`) proxying `/api` to `VITE_API_URL` (default `http://127.0.0.1:8000`), including SSE streaming (`/query_stream`) and RBAC customer/staff views. |
-| **Streamlit UI (Legacy UI)** | `8501` / `8501` | `services/ui_service/src/app.py`, `views/` | Legacy workbench UI retained in Docker Compose & `run_dev.py` (Chat, Policy Management, Audit Notifications, Telemetry) communicating with `gateway` via `GATEWAY_URL`. |
-| **API Gateway** | `8000` / `8000, 18000` | `services/gateway/src/main.py`, `clients.py`, `guardrails.py`, `routers/` | Central HTTP ingress (`/api/v1/copilot/*`); proxies dialogue to `conversation_service` with standalone degraded fallback; proxies policy CRUD (`policy_router.py`) and staff/customer RBAC views (`rbac_router.py`); hosts shared guardrail logic. |
-| **Conversation Service** | `8006` / `18006` | `services/conversation_service/src/main.py`, `dialogue_state/`, `input_pipeline/`, `policies/`, `memory/` | Primary multi-turn dialogue orchestrator (`/chat`, `/chat_stream` SSE, `/fast_ack`); concurrent preprocessing (`asyncio.gather` for input classification, intent prediction, query rewriting); session & turn SQLite persistence; order matching; draft generation; runtime safety envelope; background continual-learning CSV export. |
-| **Intent Service** | `8005` / `18005` | `services/intent_service/src/main.py`, `predictor.py`, `llm_classifier.py`, `normalizer.py`, `router.py` | Bilingual intent classification (`POST /predict`) across 16 `TARGET_INTENTS` + `out_of_scope` (`pipeline/dataset.py`). Enforces `LLM primary -> ML fallback -> unavailable_fallback` in `llm`/`hybrid` modes, plus pure offline `ml` mode. |
-| **RAG Service** | `8002` / `18002` | `services/rag_service/src/main.py`, `retriever.py`, `indexer.py`, `generator.py`, `search_experiments.py` | Policy retrieval (`POST /retrieve`) and grounded draft generation (`POST /generate`), plus KB re-indexing (`POST /api/v1/rag/sync-kb` / `/ingest`). Default retrieval method is `bm25` (also supports `tfidf`, `dense`, `hybrid`, `reranked`). |
-| **Document Service** | `8004` / `18004` | `services/document_service/src/main.py`, `policy_manager.py`, `policy_filter.py`, `routers/document_router.py` | Policy lifecycle CRUD, raw text & file parsing (`.docx`, `.pdf`, `.txt`, etc.) via LLM/heuristic filter, automatic `is_active` calculation against Vietnam calendar date (`get_vn_today`), policy audit trail, version rollback, and RAG KB sync trigger. |
-| **Telemetry Service** | `8003` / `18003` | `services/telemetry_service/src/main.py`, `database.py`, `repository.py`, `cache.py`, `metrics.py` | SQLite persistence & LRU-cached lookup for orders (`/orders/*`), interaction audit logs (`/audit/log`, `/audit/action`, `/audit/stats`), Levenshtein edit distance & rubber-stamping metrics, and staff/customer profiles (`/staff`, `/customers`). |
-| **Shared Contracts** | Library | `contracts/schemas.py`, `contracts/llm_failover.py` | Shared Pydantic v2 DTOs, canonical Vietnam timezone helpers (`VN_TZ`, `get_vn_now`, `get_vn_today`, `get_system_now`), and TLS-verified OpenAI-compatible multi-key HTTP/SSE failover client. |
+| **React/Vite SPA (Primary UI)** | `5173` / N/A | `frontend/src/`, `frontend/vite.config.ts` | UI TypeScript/React chính thức (`npm run dev` trên `:5173`) proxy `/api` tới `VITE_API_URL` (mặc định `http://127.0.0.1:8000`), hỗ trợ SSE streaming (`/query_stream`) và giao diện RBAC customer/staff. |
+| **Streamlit UI (Legacy UI)** | `8501` / `8501` | `services/ui_service/src/app.py`, `views/` | UI workbench legacy giữ lại trong Docker Compose & `run_dev.py` (Chat, Policy Management, Audit Notifications, Telemetry) giao tiếp với `gateway` qua `GATEWAY_URL`. |
+| **API Gateway** | `8000` / `8000, 18000` | `services/gateway/src/main.py`, `clients.py`, `guardrails.py`, `routers/` | Cổng HTTP trung tâm (`/api/v1/copilot/*`); proxy hội thoại sang `conversation_service` kèm fallback độc lập khi suy giảm; proxy CRUD chính sách (`policy_router.py`) và RBAC views (`rbac_router.py`); chứa logic guardrail dùng chung. |
+| **Conversation Service** | `8006` / `18006` | `services/conversation_service/src/main.py`, `dialogue_state/`, `input_pipeline/`, `policies/`, `memory/` | Bộ điều phối hội thoại đa lượt chính (`/chat`, `/chat_stream` SSE, `/fast_ack`); tiền xử lý song song (`asyncio.gather` cho phân loại input, dự đoán intent, viết lại câu hỏi); lưu session & turn vào SQLite; khớp đơn hàng; sinh bản nháp; runtime safety envelope; xuất CSV continual-learning ở nền. |
+| **Intent Service** | `8005` / `18005` | `services/intent_service/src/main.py`, `predictor.py`, `llm_classifier.py`, `normalizer.py`, `router.py` | Phân loại intent song ngữ (`POST /predict`) trên 16 `TARGET_INTENTS` + `out_of_scope` (`pipeline/dataset.py`). Thực thi `LLM primary -> ML fallback -> unavailable_fallback` ở chế độ `llm`/`hybrid`, cùng chế độ `ml` thuần offline. |
+| **RAG Service** | `8002` / `18002` | `services/rag_service/src/main.py`, `retriever.py`, `indexer.py`, `generator.py`, `search_experiments.py` | Truy xuất chính sách (`POST /retrieve`) và sinh bản nháp có căn cứ (`POST /generate`), cùng đồng bộ chỉ mục KB (`POST /api/v1/rag/sync-kb` / `/ingest`). Phương pháp truy xuất mặc định là `bm25` (hỗ trợ thêm `tfidf`, `dense`, `hybrid`, `reranked`). |
+| **Document Service** | `8004` / `18004` | `services/document_service/src/main.py`, `policy_manager.py`, `policy_filter.py`, `routers/document_router.py` | CRUD vòng đời chính sách, bóc tách văn bản thô & file (`.docx`, `.pdf`, `.txt`, v.v.) qua bộ lọc LLM/heuristic, tự động tính `is_active` theo ngày Việt Nam (`get_vn_today`), lưu vết audit chính sách, rollback phiên bản và kích hoạt đồng bộ RAG KB. |
+| **Telemetry Service** | `8003` / `18003` | `services/telemetry_service/src/main.py`, `database.py`, `repository.py`, `cache.py`, `metrics.py` | Lưu trữ SQLite & tra cứu LRU-cached cho đơn hàng (`/orders/*`), audit logs tương tác (`/audit/log`, `/audit/action`, `/audit/stats`), chỉ số Levenshtein edit distance & rubber-stamping, và hồ sơ staff/customer (`/staff`, `/customers`). |
+| **Shared Contracts** | Library | `contracts/schemas.py`, `contracts/llm_failover.py`, `contracts/safety.py` | Pydantic v2 DTOs dùng chung, helper múi giờ Việt Nam chuẩn (`VN_TZ`, `get_vn_now`, `get_vn_today`, `get_system_now`), bộ kiểm tra an toàn dùng chung và client HTTP/SSE failover đa key có xác thực TLS. |
 
-### Overall Architecture Diagram (`Observed`)
+### Sơ đồ Kiến trúc Tổng thể (`Observed`)
 
 ```mermaid
 flowchart LR
@@ -69,44 +69,44 @@ flowchart LR
 
 ---
 
-## 3. Service Boundaries, Dependencies & API Contracts (`Observed`)
+## 3. Ranh giới Service, Phụ thuộc & API Contracts (`Observed`)
 
-### 3.1 Inter-Service Communication & Boundaries
+### 3.1 Giao tiếp Liên Service & Ranh giới
 
-- **Gateway (`8000`)** is the single client-facing backend entrypoint:
-  - Chat & sessions: `/api/v1/copilot/query`, `/api/v1/copilot/query_stream` (SSE), `/api/v1/copilot/fast_ack`, `/api/v1/copilot/sessions`, `/api/v1/copilot/session*`, `/api/v1/copilot/message` -> proxied to `conversation_service`.
-  - Policy management (`services/gateway/src/routers/policy_router.py`): `/api/v1/copilot/policy/*` and `/api/v1/copilot/policies*` -> proxied to `document_service`.
-  - Staff & customer RBAC views (`services/gateway/src/routers/rbac_router.py`): `/api/v1/copilot/staff*` -> `telemetry_service`; `/api/v1/copilot/customers/{id}/overview` aggregates `telemetry_service` (`/customers/{id}`, `/orders/customer/{id}`) and `conversation_service` (`/api/v1/conversation/sessions`).
-  - Telemetry & evaluation: `/api/v1/copilot/action`, `/api/v1/copilot/stats` -> `telemetry_service`; `/api/v1/copilot/evaluation/*` runs `evaluation.evaluation_runner.EvaluationRunner` in-process inside Gateway.
-- **Conversation Service (`8006`)** owns multi-turn dialogue state, input classification (`InputClassifier`), contextual query rewriting (`QueryRewriter`), order entity matching (`OrderMatcher` + `OrderTools`), acknowledgement generation (`CustomerAcknowledgementEngine`), response dispatching (`ResponsePolicyDispatcher`), and streaming/non-streaming copilot draft generation (`CopilotDraftEngine`).
-  - *Cross-boundary coupling (`Observed`):* `services/conversation_service/src/main.py` directly imports `append_single_interaction_to_csv` from `scripts/export_continual_learning_dataset.py` and reads `data/mock_orders.json` directly via `OrderTools` as a local fallback when `telemetry_service` returns no order.
-- **Intent Service (`8005`)** implements `LLM primary -> ML fallback -> safe human escalation`:
-  - `IntentPredictor.predict()` prioritizes `LLMIntentClassifier` (CKEY.VN OpenAI-compatible) in `llm`/`hybrid` modes, preserving valid LLM decisions (including `out_of_scope`) without ML override.
-  - When `LLMIntentClassifier` is unavailable (missing credentials, HTTP/network error, or invalid JSON -> internal `semantic_rule_fallback`), `IntentPredictor` falls back to `_predict_ml()` **only if** `has_ml_artifacts` is True (`backends` or `legacy_model` loaded).
-  - If neither LLM nor ML artifacts are available (in normal runtime where `DISABLE_EXTERNAL_LLM` is not enabled), `IntentPredictor` returns `IntentPredictionResponse(intent="unknown_query", confidence=0.0, is_in_scope=False, model_name="unavailable_fallback")`.
-  - Both `gateway` (`evaluate_intent_guard`) and `conversation_service` (`execute_dialogue_preprocessing` + `ResponsePolicyDispatcher`) treat `unavailable_fallback` or unreachable `intent_service` as fail-closed (`ESCALATE_HUMAN`, `allow_llm=False`), even on multi-turn sessions with a prior `active_intent` or `DISABLE_CONFIDENCE_GUARD=true`.
-  - Explicit `DISABLE_EXTERNAL_LLM=true` isolation mode preserves offline test isolation (`_predict_ml` in `hybrid` if loaded, or `semantic_rule_fallback` for offline behavioral/isolation suites).
-- **RAG Service (`8002`)** owns policy indexing/retrieval and policy-grounded draft generation (`POST /generate`). In the **primary** flow, `conversation_service` calls `rag_service /retrieve` for citations and generates drafts via `CopilotDraftEngine`, whereas `gateway` **fallback** calls both `rag_service /retrieve` and `rag_service /generate`.
-- **Document Service (`8004`)** owns the canonical JSON policy store and policy audit log; after mutations (`create`, `update`, `delete`, `rollback`, `sync-active-status`), it notifies `rag_service` via `POST /api/v1/rag/sync-kb`.
-- **Telemetry Service (`8003`)** owns `copilot_telemetry.sqlite3`, an in-memory `OrderLRUCache` (default size `256`), and production telemetry endpoints (`/audit/stats`, `GET /audit/drift` reading `recent_records`, `POST /audit/shadow/evaluate`).
+- **Gateway (`8000`)** là điểm vào backend duy nhất cho client:
+  - Chat & sessions: `/api/v1/copilot/query`, `/api/v1/copilot/query_stream` (SSE), `/api/v1/copilot/fast_ack`, `/api/v1/copilot/sessions`, `/api/v1/copilot/session*`, `/api/v1/copilot/message` -> proxy sang `conversation_service`.
+  - Quản lý chính sách (`services/gateway/src/routers/policy_router.py`): `/api/v1/copilot/policy/*` và `/api/v1/copilot/policies*` -> proxy sang `document_service`.
+  - Giao diện RBAC Staff & Customer (`services/gateway/src/routers/rbac_router.py`): `/api/v1/copilot/staff*` -> `telemetry_service`; `/api/v1/copilot/customers/{id}/overview` tổng hợp `telemetry_service` (`/customers/{id}`, `/orders/customer/{id}`) và `conversation_service` (`/api/v1/conversation/sessions`).
+  - Telemetry & Evaluation: `/api/v1/copilot/action`, `/api/v1/copilot/stats` -> `telemetry_service`; `/api/v1/copilot/evaluation/*` chạy `evaluation.evaluation_runner.EvaluationRunner` và testing suite ngay trong tiến trình Gateway.
+- **Conversation Service (`8006`)** sở hữu trạng thái hội thoại đa lượt, phân loại đầu vào (`InputClassifier`), viết lại câu hỏi theo ngữ cảnh (`QueryRewriter`), khớp đơn hàng (`OrderMatcher` + `OrderTools`), sinh câu đệm (`CustomerAcknowledgementEngine`), điều phối phản hồi (`ResponsePolicyDispatcher`), và sinh bản nháp Copilot streaming/non-streaming (`CopilotDraftEngine`).
+  - *Liên kết chéo ranh giới (`Observed`):* `services/conversation_service/src/main.py` import trực tiếp `append_single_interaction_to_csv` từ `scripts/export_continual_learning_dataset.py` và đọc `data/mock_orders.json` qua `OrderTools` làm fallback cục bộ khi `telemetry_service` không trả về đơn hàng.
+- **Intent Service (`8005`)** thực thi `LLM primary -> ML fallback -> safe human escalation`:
+  - `IntentPredictor.predict()` ưu tiên `LLMIntentClassifier` (CKEY.VN OpenAI-compatible) ở chế độ `llm`/`hybrid`, giữ nguyên các quyết định hợp lệ của LLM (kể cả `out_of_scope`) mà không để ML ghi đè.
+  - Khi `LLMIntentClassifier` không khả dụng (thiếu credentials, lỗi HTTP/mạng, hoặc JSON lỗi -> `semantic_rule_fallback` nội bộ), `IntentPredictor` rơi về `_predict_ml()` **chỉ khi** `has_ml_artifacts` là True (`backends` hoặc `legacy_model` đã nạp).
+  - Nếu cả LLM lẫn ML artifacts đều không khả dụng (trong runtime bình thường khi chưa bật `DISABLE_EXTERNAL_LLM`), `IntentPredictor` trả `IntentPredictionResponse(intent="unknown_query", confidence=0.0, is_in_scope=False, model_name="unavailable_fallback")`.
+  - Cả `gateway` (`evaluate_intent_guard`) và `conversation_service` (`execute_dialogue_preprocessing` + `ResponsePolicyDispatcher`) đều xử lý `unavailable_fallback` hoặc `intent_service` mất kết nối theo hướng fail-closed (`ESCALATE_HUMAN`, `allow_llm=False`), kể cả ở phiên đa lượt đã có `active_intent` trước đó hoặc bật `DISABLE_CONFIDENCE_GUARD=true`.
+  - Cờ `DISABLE_EXTERNAL_LLM=true` đảm bảo cô lập test offline (`_predict_ml` ở `hybrid` nếu đã nạp, hoặc `semantic_rule_fallback` cho bộ test hành vi/cô lập offline).
+- **RAG Service (`8002`)** quản lý lập chỉ mục/truy xuất chính sách và sinh bản nháp dựa trên chính sách (`POST /generate`). Ở luồng **chính**, `conversation_service` gọi `rag_service /retrieve` để lấy citations rồi tự sinh bản nháp qua `CopilotDraftEngine`; còn luồng **fallback** của `gateway` gọi cả `rag_service /retrieve` và `rag_service /generate`.
+- **Document Service (`8004`)** quản lý kho JSON chính sách chuẩn và nhật ký audit chính sách; sau các thao tác thay đổi (`create`, `update`, `delete`, `rollback`, `sync-active-status`), service này gọi `rag_service` qua `POST /api/v1/rag/sync-kb`.
+- **Telemetry Service (`8003`)** quản lý `copilot_telemetry.sqlite3`, bộ nhớ đệm `OrderLRUCache` (mặc định `256`), và các endpoint telemetry production (`/audit/stats`, `GET /audit/drift` đọc `recent_records`, `POST /audit/shadow/evaluate`).
 
-### 3.2 Key Shared Contracts (`contracts/schemas.py`)
+### 3.2 Các Shared Contracts chính (`contracts/schemas.py`)
 
-| Contract Model | Producer -> Consumer | Key Fields / Notes (`Observed`) |
+| Contract Model | Producer -> Consumer | Trường chính / Ghi chú (`Observed`) |
 | --- | --- | --- |
-| `QueryRequest` | UI -> Gateway -> Conversation Service | `query`, `session_id` (UUID default), `customer_id`. |
-| `IntentPredictionResponse` | Intent Service -> Conversation / Gateway | `intent`, `confidence` (`[0, 1]`), `is_in_scope`, `language`, `model_name` (records actual backend/model used, e.g. `vantoanbk57/deepseek-v4.1-flash`, `legacy_baseline`, `semantic_rule_fallback`, `unavailable_fallback`), `latency_ms`, `all_probabilities`. |
+| `QueryRequest` | UI -> Gateway -> Conversation Service | `query`, `session_id` (mặc định UUID), `customer_id`. |
+| `IntentPredictionResponse` | Intent Service -> Conversation / Gateway | `intent`, `confidence` (`[0, 1]`), `is_in_scope`, `language`, `model_name` (ghi nhận đúng backend/model thực tế, VD `vantoanbk57/deepseek-v4.1-flash`, `legacy_baseline`, `semantic_rule_fallback`, `unavailable_fallback`), `latency_ms`, `all_probabilities`. |
 | `RetrievedDocument` | RAG / Document Service -> Consumers | `doc_id`, `category`, `title`, `content`, `version`, `is_active`, `policy_type` (`permanent` \| `temporary` \| `superseded`), `effective_date`, `expiration_date`, `tags`, `score`. |
-| `POST /retrieve` response | `rag_service` -> `conversation_service` / `gateway` | Returns JSON array `List[RetrievedDocument]`. `MicroserviceClients.retrieve_policies` accepts both JSON array and legacy `{"documents": [...]}`. |
+| Response `POST /retrieve` | `rag_service` -> `conversation_service` / `gateway` | Trả về mảng JSON `List[RetrievedDocument]`. `MicroserviceClients.retrieve_policies` chấp nhận cả mảng JSON lẫn định dạng cũ `{"documents": [...]}`. |
 | `RAGGenerateRequest` / `Response` | Gateway -> `rag_service /generate` | Request: `query`, `citations`. Response: `draft_text`, `citations`, `latency_ms`, `generation_mode`, `fallback_reason`. |
 | `GatewayResponse` | Conversation / Gateway -> UI | `interaction_id`, `intent`, `guardrail`, `citations`, `draft_text`, `order_data`, `tool_calls`, `generation_mode`, `suggested_reply`, `agent_guidance`, `input_type`, `active_facts`, `is_live_chat`, `customer_acknowledgement`, `session_turns`, `context_summary`, `retrieval_status`, `circuit_breaker_tripped`, `components_used`, `rewritten_query`. |
-| `AuditLogCreate` / `HumanActionUpdate` | Gateway / Conversation / UI -> Telemetry | `HumanActionUpdate.action` is `Literal["APPROVE", "EDIT", "REJECT", "ESCALATE"]`. |
+| `AuditLogCreate` / `HumanActionUpdate` | Gateway / Conversation / UI -> Telemetry | `HumanActionUpdate.action` thuộc `Literal["APPROVE", "EDIT", "REJECT", "ESCALATE"]`. |
 
 ---
 
-## 4. Core Runtime Flows (`Observed`)
+## 4. Các Luồng Runtime Cốt lõi (`Observed`)
 
-### 4.1 Primary & Fallback Copilot Query Flow (`POST /api/v1/copilot/query`)
+### 4.1 Luồng Hỏi-Đáp Copilot Chính & Fallback (`POST /api/v1/copilot/query`)
 
 ```mermaid
 sequenceDiagram
@@ -145,9 +145,9 @@ sequenceDiagram
     GW-->>UI: GatewayResponse
 ```
 
-*Streaming path (`Observed`):* `POST /api/v1/copilot/query_stream` proxies SSE events (`event: meta`, `event: token`, `event: done`) from `conversation_service /api/v1/conversation/chat_stream`, and falls back to synthesizing 3 SSE events (`meta`, single `token`, `done`) from `process_copilot_query` if streaming fails.
+*Luồng Streaming (`Observed`):* `POST /api/v1/copilot/query_stream` chuyển tiếp các SSE events (`event: meta`, `event: token`, `event: done`) từ `conversation_service /api/v1/conversation/chat_stream`, và tự tổng hợp 3 SSE events (`meta`, 1 `token`, `done`) từ `process_copilot_query` nếu luồng streaming lỗi.
 
-### 4.2 Policy Lifecycle & Knowledge Base Synchronization
+### 4.2 Vòng đời Chính sách & Đồng bộ Knowledge Base
 
 ```mermaid
 flowchart LR
@@ -162,116 +162,116 @@ flowchart LR
 
 ---
 
-## 5. Storage, Databases & Time Handling (`Observed`)
+## 5. Lưu trữ, Cơ sở dữ liệu & Xử lý Thời gian (`Observed`)
 
-### 5.1 Storage Inventory
+### 5.1 Danh mục Lưu trữ
 
-| Store / Artifact | Engine / Format | Owner Service(s) | Docker Path / Local Default | Notes (`Observed`) |
+| Kho lưu / Artifact | Engine / Định dạng | Service sở hữu | Đường dẫn Docker / Mặc định Local | Ghi chú (`Observed`) |
 | --- | --- | --- | --- | --- |
-| **Telemetry & Orders DB** | SQLite (WAL mode) | `telemetry_service` | `/app/db_storage/copilot_telemetry.sqlite3` / `./copilot_telemetry.sqlite3` | Tables: `telemetry_logs`, `orders`, `staff`, `customers`. Auto-migrates from `data/mock_orders.json` if `orders` is empty and auto-seeds staff/customers on startup. |
-| **Conversations DB** | SQLite (WAL mode) | `conversation_service` | `/app/db_storage/copilot_conversations.sqlite3` / `./copilot_conversations.sqlite3` | Tables: `conversation_sessions`, `conversation_turns`. Note: `data/copilot_conversations.sqlite3` also exists in the repository. |
-| **Policy Knowledge Base** | JSON array | `document_service` (rw), `rag_service` (ro) | `data/knowledge_base/policies.json` | Observed 52 total policy records (49 `is_active=True`, including `POL-BRAND-001`). |
-| **Policy Audit Logs** | JSON array | `document_service` | `data/knowledge_base/policy_audit_logs.json` | Stores `CREATE`, `UPDATE`, `SUPERSEDE`, `AUTO_EXPIRE`, `AUTO_ACTIVATE`, `ROLLBACK`, `DELETE` snapshots (latest first). |
-| **Mock Orders Seed** | JSON array | `telemetry_service`, `conversation_service` | `data/mock_orders.json` | Observed 100 order records. Used both for SQLite seeding and `OrderTools`/`OrderMatcher` local lookup. |
-| **Vector Index** | `joblib` pickle | `rag_service` | `artifacts/vector_store/policy_index.pkl` | Stores `TfidfVectorizer`, `documents`, and `doc_matrix`; rebuilt on `rag_service` startup (`lifespan`) and `/sync-kb`. |
-| **Continual Learning CSV** | CSV | `conversation_service` -> `scripts/export_continual_learning_dataset.py` | `data/continual_learning_dataset.csv` | Appended in background on every `/chat` and `/chat_stream` request. |
-| **Intent Model Artifacts** | Directory / `.joblib` / `.onnx` / `.pkl` | `intent_service` | `artifacts/models/intent/` (empty except `.gitkeep`), `artifacts/models/intent_model.pkl`, `artifacts/models/legacy_linearsvc_en/`, `ML-model/` | `artifacts/models/intent/deployment.env` is absent; `_load_legacy_model()` can fall back to `ML-model/` or `artifacts/models/intent_model.pkl` (trained on sklearn `1.6.1`, producing `InconsistentVersionWarning` under sklearn `1.9.1`). |
+| **Telemetry & Orders DB** | SQLite (WAL mode) | `telemetry_service` | `/app/db_storage/copilot_telemetry.sqlite3` / `./copilot_telemetry.sqlite3` | Bảng: `telemetry_logs`, `orders`, `staff`, `customers`. Tự động migrate từ `data/mock_orders.json` nếu `orders` rỗng và tự seed staff/customers khi khởi động. |
+| **Conversations DB** | SQLite (WAL mode) | `conversation_service` | `/app/db_storage/copilot_conversations.sqlite3` / `./copilot_conversations.sqlite3` | Bảng: `conversation_sessions`, `conversation_turns`. Lưu ý: `data/copilot_conversations.sqlite3` cũng tồn tại trong repo. |
+| **Policy Knowledge Base** | JSON array | `document_service` (rw), `rag_service` (ro) | `data/knowledge_base/policies.json` | Ghi nhận 52 bản ghi chính sách (49 `is_active=True`, gồm `POL-BRAND-001`). |
+| **Policy Audit Logs** | JSON array | `document_service` | `data/knowledge_base/policy_audit_logs.json` | Lưu snapshot `CREATE`, `UPDATE`, `SUPERSEDE`, `AUTO_EXPIRE`, `AUTO_ACTIVATE`, `ROLLBACK`, `DELETE` (mới nhất lên đầu). |
+| **Mock Orders Seed** | JSON array | `telemetry_service`, `conversation_service` | `data/mock_orders.json` | Ghi nhận 100 bản ghi đơn hàng. Dùng cho cả SQLite seeding lẫn tra cứu cục bộ `OrderTools`/`OrderMatcher`. |
+| **Vector Index** | `joblib` pickle | `rag_service` | `artifacts/vector_store/policy_index.pkl` | Lưu `TfidfVectorizer`, `documents` và `doc_matrix`; được dựng lại khi `rag_service` khởi động (`lifespan`) và khi gọi `/sync-kb`. |
+| **Continual Learning CSV** | CSV | `conversation_service` -> `scripts/export_continual_learning_dataset.py` | `data/continual_learning_dataset.csv` | Được ghi thêm ở nền sau mỗi request `/chat` và `/chat_stream`. |
+| **Intent Model Artifacts** | Thư mục / `.npz` / `.pkl` | `intent_service` | `artifacts/models/intent/` (`router`, `vi`, `en`), `artifacts/models/intent_model.pkl`, `artifacts/models/legacy_linearsvc_en/`, `ML-model/` | Nạp router + TF-IDF Logistic Regression (`en`/`vi`); `_load_legacy_model()` có thể fallback sang `ML-model/` hoặc `artifacts/models/intent_model.pkl` nếu thiếu artifact chính. |
 
-### 5.2 Timezone & Timestamp Convention (`Observed`)
+### 5.2 Quy ước Múi giờ & Timestamp (`Observed`)
 
-- **Canonical Clock (`contracts/schemas.py`):** `VN_TZ` resolves `ZoneInfo("Asia/Ho_Chi_Minh")` (with `timezone(timedelta(hours=7))` fallback if OS tzdata is absent). `get_vn_now()`, `get_vn_today()`, and `get_system_now()` emit real Vietnam time (`UTC+07:00`) with **no `+12 hours` shift**.
-- **New Writes Format:**
-  - `conversation_service` (`PersistentStateStore`, `ConversationState`, `ConversationSessionState`), `telemetry_service` (`TelemetryRepository.insert_audit_log`, `cancel_order`), and `document_service` (`policy_audit_logs.json`) write timezone-aware ISO 8601 strings (`YYYY-MM-DDTHH:MM:SS+07:00`).
-  - `PersistentStateStore.get_full_session_details()` extracts `"HH:MM"` (`created_at[11:16]`), compatible with both legacy `"YYYY-MM-DD HH:MM:SS"` rows and `"YYYY-MM-DDTHH:MM:SS+07:00"` rows.
-  - Temporal policy date checks (`gateway/src/guardrails.py` and `document_service/src/policy_manager.py`) default `reference_date` to `get_vn_today()`.
-  - `scripts/export_continual_learning_dataset.py` writes `created_at` in `Asia/Ho_Chi_Minh` (`%Y-%m-%d %H:%M:%S`) to preserve existing CSV column format.
-- **Mixed Legacy History Handling (`Observed`, historical records untouched):**
-  - Historical records in `copilot_conversations.sqlite3`, `copilot_telemetry.sqlite3`, `policy_audit_logs.json`, and `continual_learning_dataset.csv` were **not** modified or migrated.
-  - `TelemetryRepository.get_stats()` and `get_continual_learning_pool()` sort candidate rows in Python by parsed UTC instant (interpreting legacy naive `telemetry_logs.timestamp` rows from SQLite `CURRENT_TIMESTAMP` as UTC and new ISO `+07:00` rows by exact offset) so midnight boundaries and mixed history order accurately.
-  - `PersistentStateStore.list_sessions()` and `list_sessions_by_customer()` sort sessions in Python by parsed `VN_TZ` timestamp across legacy naive rows and ISO `+07:00`/`Z` rows.
-  - `frontend/src/lib/time.ts` formats all timezone-aware timestamps in `Asia/Ho_Chi_Minh`; `TelemetryDashboardView.tsx` passes `{ assumeUtcForNaive: true }` so legacy naive UTC `telemetry_logs` rows convert cleanly to `UTC+07:00`, while naive wall-clock strings in `policy_audit_logs` are not erroneously shifted.
+- **Đồng hồ chuẩn (`contracts/schemas.py`):** `VN_TZ` phân giải `ZoneInfo("Asia/Ho_Chi_Minh")` (kèm fallback `timezone(timedelta(hours=7))` nếu thiếu OS tzdata). `get_vn_now()`, `get_vn_today()` và `get_system_now()` trả về giờ Việt Nam thực (`UTC+07:00`) **không có độ lệch `+12 hours`**.
+- **Định dạng ghi mới:**
+  - `conversation_service` (`PersistentStateStore`, `ConversationState`, `ConversationSessionState`), `telemetry_service` (`TelemetryRepository.insert_audit_log`, `cancel_order`) và `document_service` (`policy_audit_logs.json`) ghi chuỗi ISO 8601 kèm múi giờ (`YYYY-MM-DDTHH:MM:SS+07:00`).
+  - `PersistentStateStore.get_full_session_details()` trích xuất `"HH:MM"` (`created_at[11:16]`), tương thích cả dòng cũ `"YYYY-MM-DD HH:MM:SS"` lẫn dòng mới `"YYYY-MM-DDTHH:MM:SS+07:00"`.
+  - Kiểm tra ngày hiệu lực chính sách (`gateway/src/guardrails.py` và `document_service/src/policy_manager.py`) mặc định dùng `reference_date = get_vn_today()`.
+  - `scripts/export_continual_learning_dataset.py` ghi `created_at` theo `Asia/Ho_Chi_Minh` (`%Y-%m-%d %H:%M:%S`) để giữ nguyên cấu trúc cột CSV hiện hữu.
+- **Xử lý Lịch sử Hỗn hợp (`Observed`, dữ liệu cũ giữ nguyên):**
+  - Dữ liệu lịch sử trong `copilot_conversations.sqlite3`, `copilot_telemetry.sqlite3`, `policy_audit_logs.json` và `continual_learning_dataset.csv` **không** bị sửa đổi hay migrate.
+  - `TelemetryRepository.get_stats()` và `get_continual_learning_pool()` sắp xếp các dòng bằng Python theo thời điểm UTC đã parse (diễn giải dòng `telemetry_logs.timestamp` naive cũ từ SQLite `CURRENT_TIMESTAMP` là UTC và dòng ISO `+07:00` mới theo đúng offset) để ranh giới nửa đêm và lịch sử hỗn hợp sắp xếp chính xác.
+  - `PersistentStateStore.list_sessions()` và `list_sessions_by_customer()` sắp xếp sessions bằng Python theo timestamp `VN_TZ` đã parse trên cả dòng naive cũ và dòng ISO `+07:00`/`Z`.
+  - `frontend/src/lib/time.ts` định dạng toàn bộ timestamp có múi giờ theo `Asia/Ho_Chi_Minh`; `TelemetryDashboardView.tsx` truyền `{ assumeUtcForNaive: true }` để chuyển đúng các dòng `telemetry_logs` UTC naive cũ sang `UTC+07:00`, trong khi chuỗi wall-clock naive ở `policy_audit_logs` không bị cộng nhầm múi giờ.
 
 ---
 
-## 6. External LLM Providers & TLS Security (`Confirmed` & `Observed`)
+## 6. Nhà cung cấp LLM Ngoài & Bảo mật TLS (`Confirmed` & `Observed`)
 
-### Confirmed Primary Provider (`Confirmed`)
-- **Provider:** CKEY.VN (`LLM_PROVIDER=openai_compatible`) via `https://api.xah.io/v1`
+### Nhà cung cấp Chính đã Xác nhận (`Confirmed`)
+- **Provider:** CKEY.VN (`LLM_PROVIDER=openai_compatible`) qua `https://api.xah.io/v1`
 - **Model:** `vantoanbk57/deepseek-v4.1-flash`
 - **Intent Backend:** `INTENT_BACKEND=llm` (`LLM primary -> ML fallback -> safe human escalation`)
 
-### Configuration & TLS Audit (`Observed`, secrets redacted)
+### Kiểm tra Cấu hình & TLS (`Observed`, đã ẩn secrets)
 
-1. **Unified Configuration Defaults (`Observed`):**
-   - `.env`, `.env.example`, `docker-compose.yml`, `intent_service`, `conversation_service`, `rag_service`, and `document_service` align on `LLM_PROVIDER=openai_compatible`, `OPENAI_BASE_URL=https://api.xah.io/v1`, `OPENAI_MODEL=vantoanbk57/deepseek-v4.1-flash`, and `INTENT_BACKEND=llm`.
-   - `.env` provides non-empty `OPENAI_API_KEY`, `OPENAI_API_KEY_BACKUP`, `OPENAI_API_KEYS`, and `GEMINI_API_KEY` (exact values withheld).
-   - When `LLM_PROVIDER=openai_compatible`, `LLMIntentClassifier`, `LLMGenerator`, and `CopilotDraftEngine` do **not** silently fall back to Gemini if CKEY.VN is unavailable.
-   - `frontend/src/features/chat/ChatView.tsx` and `conversation_service/src/main.py` no longer hardcode `"openai-gpt-oss-20b"`.
-   - *Remaining minor note (`Observed`):* `docker-compose.yml` still sets differing per-service `GEMINI_MODEL` fallbacks (`gemini-2.5-flash` vs `1.5-flash` vs `flash-lite-latest`, only active if `LLM_PROVIDER=gemini|auto`), and standalone services outside `run_dev.py`/Compose rely on process env injection (except `document_service` and `rag_service/src/generator.py` which read `.env`).
-2. **Failover & Offline Isolation (`contracts/llm_failover.py`) (`Observed`):**
-   - Keys are read strictly from environment variables (`OPENAI_API_KEYS`, `OPENAI_API_KEY`, `OPENAI_API_KEY_BACKUP`); hardcoded `DEFAULT_KEYS` are absent.
-   - `DISABLE_EXTERNAL_LLM=1|true|yes` short-circuits `get_available_api_keys()` to `[]`.
-   - Retries across keys on HTTP `401`, `402`, `429`, `500`, `502`, `503` or connection exceptions.
-3. **TLS Verification Enabled by Default (`Observed`):**
-   - Zero `verify=False` remains in `services/`, `contracts/`, `scripts/`, or `evaluation/`.
-   - `get_tls_verify_for_requests()` and `get_tls_verify_for_httpx()` return `True` by default, and support optional custom CA bundle paths via `LLM_CA_BUNDLE`, `REQUESTS_CA_BUNDLE`, or `SSL_CERT_FILE` (failing closed with `FileNotFoundError` if missing).
-   - *Unverified Online Check (`Pending`):* Live TLS handshake verification against `https://api.xah.io/v1` was **not** executed due to offline constraints and requires verification in an authorized online environment.
-
----
-
-## 7. Verified Business Rules & Architectural Invariants (`Observed`)
-
-1. **Fail-Closed Financial Boundary:**
-   - `FINANCIAL_INTENTS = {"request_refund", "payment_issue"}` (`gateway/src/config.py`, `conversation_service/src/config.py`) always block LLM generation and return `action_type="DIRECT_REFUND_FORM"` (`allow_llm=False`).
-   - Runtime safety envelope (`gateway/src/guardrails.py` & `conversation_service/src/policies/safety_guard.py`) blocks generated drafts promising monetary refunds/compensation unless `order_data.status` is in `{"REFUND_PENDING", "CANCELLED", "RETURN_APPROVED"}`.
-   - Human `APPROVE`/`EDIT` actions record audit metrics only; they do not send customer messages or execute financial transactions.
-2. **Intent Scope, Fallback & Confidence Gate:**
-   - Out-of-scope queries, explicit `human_agent` requests, `unknown_query` / `unavailable_fallback`, invalid/NaN confidence, or confidence `< INTENT_CONFIDENCE_THRESHOLD` (`0.60` default, unless `DISABLE_CONFIDENCE_GUARD=true`) escalate to human (`ESCALATE_HUMAN`).
-   - `unknown_query` / `is_in_scope=False` is never bypassed even when `DISABLE_CONFIDENCE_GUARD=true` or when prior `active_intent` exists in a session.
-3. **Temporal & Superseded Policy Guard (`guardrails.py` & `policy_manager.py`):**
-   - `policy_type="superseded"` is **always** blocked/inactive regardless of `is_active` or dates.
-   - `is_active=False` blocks all policy types.
-   - `policy_type="temporary"` requires valid `effective_date` and `expiration_date` and blocks outside `[effective_date, expiration_date]` evaluated against `get_vn_today()`.
-   - `policy_type="permanent"` ignores missing `expiration_date`.
-4. **Prompt Injection Defense:**
-   - Regex-based detection in `evaluate_prompt_injection()` blocks jailbreak/system-prompt extraction attempts pre-generation (`ResponsePolicyDispatcher` Case `-1`) and post-generation (`evaluate_runtime_safety_envelope`) with `is_hard_fail=True`.
-5. **Response Faithfulness Gate (Gateway Fallback):**
-   - `evaluate_response_faithfulness()` checks claim grounding/numeric consistency against citations and `order_data` against `FAITHFULNESS_THRESHOLD` (`0.70` default).
-6. **Human Review Audit Integrity (`telemetry_service/src/repository.py`):**
-   - `APPROVE` and `EDIT` require non-empty `final_text`; `update_human_action()` computes normalized Levenshtein distance and flags potential rubber-stamping (`detect_rubber_stamping`).
+1. **Mặc định Cấu hình Thống nhất (`Observed`):**
+   - `.env`, `.env.example`, `docker-compose.yml`, `intent_service`, `conversation_service`, `rag_service` và `document_service` đều thống nhất `LLM_PROVIDER=openai_compatible`, `OPENAI_BASE_URL=https://api.xah.io/v1`, `OPENAI_MODEL=vantoanbk57/deepseek-v4.1-flash` và `INTENT_BACKEND=llm`.
+   - `.env` cung cấp `OPENAI_API_KEY`, `OPENAI_API_KEY_BACKUP`, `OPENAI_API_KEYS` và `GEMINI_API_KEY` (giá trị cụ thể được giữ kín).
+   - Khi `LLM_PROVIDER=openai_compatible`, `LLMIntentClassifier`, `LLMGenerator` và `CopilotDraftEngine` **không** âm thầm fallback sang Gemini nếu CKEY.VN không khả dụng.
+   - `frontend/src/features/chat/ChatView.tsx` và `conversation_service/src/main.py` không còn hardcode `"openai-gpt-oss-20b"`.
+   - *Ghi chú nhỏ còn lại (`Observed`):* `docker-compose.yml` vẫn đặt các fallback `GEMINI_MODEL` khác nhau theo từng service (`gemini-2.5-flash` so với `1.5-flash` so với `flash-lite-latest`, chỉ chạy khi `LLM_PROVIDER=gemini|auto`), và các service chạy độc lập ngoài `run_dev.py`/Compose phụ thuộc vào việc nạp biến môi trường từ tiến trình gọi (ngoại trừ `document_service` và `rag_service/src/generator.py` tự đọc `.env`).
+2. **Failover & Cô lập Offline (`contracts/llm_failover.py`) (`Observed`):**
+   - Keys chỉ được đọc từ biến môi trường (`OPENAI_API_KEYS`, `OPENAI_API_KEY`, `OPENAI_API_KEY_BACKUP`); không có `DEFAULT_KEYS` hardcode.
+   - `DISABLE_EXTERNAL_LLM=1|true|yes` ngắt ngắn `get_available_api_keys()` trả về `[]`.
+   - Thử lại qua các key khi gặp HTTP `401`, `402`, `429`, `500`, `502`, `503` hoặc lỗi kết nối.
+3. **Bật Xác thực TLS Mặc định (`Observed`):**
+   - Không còn `verify=False` trong `services/`, `contracts/`, `scripts/` hoặc `evaluation/`.
+   - `get_tls_verify_for_requests()` và `get_tls_verify_for_httpx()` trả về `True` mặc định, và hỗ trợ tùy chọn custom CA bundle qua `LLM_CA_BUNDLE`, `REQUESTS_CA_BUNDLE` hoặc `SSL_CERT_FILE` (fail-closed bằng `FileNotFoundError` nếu file không tồn tại).
+   - *Kiểm tra Online chưa thực hiện (`Pending`):* Live TLS handshake tới `https://api.xah.io/v1` **chưa** được chạy kiểm tra độc lập trong môi trường CI offline và cần xác minh ở môi trường online được cấp quyền.
 
 ---
 
-## 8. Implementation vs. Documentation & Contract Status (`Observed` & Reconciled)
+## 7. Quy tắc Nghiệp vụ & Bất biến Kiến trúc đã Kiểm chứng (`Observed`)
 
-| Area | Docs / Contracts Baseline | Current Implementation State (`Observed`) |
+1. **Ranh giới Tài chính Fail-Closed:**
+   - `FINANCIAL_INTENTS = {"request_refund", "payment_issue"}` (`gateway/src/config.py`, `conversation_service/src/config.py`) luôn chặn sinh câu trả lời bằng LLM và trả `action_type="DIRECT_REFUND_FORM"` (`allow_llm=False`).
+   - Runtime safety envelope (`gateway/src/guardrails.py` & `conversation_service/src/policies/safety_guard.py`) chặn các bản nháp hứa hoàn tiền/bồi thường bằng tiền trừ khi `order_data.status` nằm trong `{"REFUND_PENDING", "CANCELLED", "RETURN_APPROVED"}`.
+   - Thao tác `APPROVE`/`EDIT` của nhân viên chỉ ghi nhận audit metrics; không tự động gửi tin nhắn hay thực thi giao dịch tài chính.
+2. **Chốt chặn Phạm vi Intent, Fallback & Confidence:**
+   - Câu hỏi ngoài phạm vi (`out_of_scope`), yêu cầu gặp người thật (`human_agent`), `unknown_query` / `unavailable_fallback`, confidence lỗi/`NaN`, hoặc confidence `< INTENT_CONFIDENCE_THRESHOLD` (mặc định `0.60`, trừ khi `DISABLE_CONFIDENCE_GUARD=true`) đều chuyển nhân viên (`ESCALATE_HUMAN`).
+   - `unknown_query` / `is_in_scope=False` không bao giờ bị bỏ qua kể cả khi bật `DISABLE_CONFIDENCE_GUARD=true` hay đã có `active_intent` trước đó trong phiên.
+3. **Chốt chặn Thời hạn & Chính sách bị Thay thế (`guardrails.py` & `policy_manager.py`):**
+   - `policy_type="superseded"` **luôn** bị chặn/vô hiệu bất kể `is_active` hay ngày hiệu lực.
+   - `is_active=False` chặn mọi loại chính sách.
+   - `policy_type="temporary"` yêu cầu `effective_date` và `expiration_date` hợp lệ và chặn nếu nằm ngoài `[effective_date, expiration_date]` tính theo `get_vn_today()`.
+   - `policy_type="permanent"` bỏ qua việc thiếu `expiration_date`.
+4. **Phòng thủ Prompt Injection:**
+   - Cơ chế phát hiện bằng regex trong `evaluate_prompt_injection()` chặn các nỗ lực jailbreak / moi system prompt ở cả tiền kiểm (`ResponsePolicyDispatcher` Case `-1`) và hậu kiểm (`evaluate_runtime_safety_envelope`) với `is_hard_fail=True`.
+5. **Độ Trung thực Phản hồi & Safety Envelope 2 Nhánh (`contracts/safety.py`):**
+   - `evaluate_runtime_safety_envelope()` tách bạch **Nhánh 1 — Chặn cứng (Hard Blocks)** (prompt injection, tự ý hứa hoàn tiền/voucher/can thiệp kho, bản nháp rỗng -> `allow_llm=False`, `is_hard_fail=True`, thay thế bản nháp) khỏi **Nhánh 2 — Cảnh báo Đối chiếu (Grounding Advisories)** (`evaluate_response_faithfulness()` ở `FAITHFULNESS_THRESHOLD=0.70` + đối chiếu số liệu `order_data` -> đã triển khai theo `TASK-20261204`, giữ lại bản nháp cho nhân viên kiểm tra đồng thời hiển thị rõ `violations` và 100% `ground_truth_hints`).
+6. **Toàn vẹn Audit Duyệt của Con người (`telemetry_service/src/repository.py`):**
+   - `APPROVE` và `EDIT` yêu cầu `final_text` khác rỗng; `update_human_action()` tính khoảng cách Levenshtein chuẩn hóa và gắn cờ nghi vấn duyệt ẩu (`detect_rubber_stamping`).
+
+---
+
+## 8. Trạng thái Triển khai so với Tài liệu & Contract (`Observed` & Đã đối soát)
+
+| Mảng | Chuẩn Tài liệu / Contracts | Trạng thái Triển khai Hiện tại (`Observed`) |
 | --- | --- | --- |
-| **UI Architecture** | `README.md` now presents React/Vite (`frontend/`, `:5173`) as the primary UI alongside legacy Streamlit (`:8501`). | `frontend/` (`:5173`) is the confirmed primary React/Vite SPA (`ADR-001`); Streamlit remains legacy in `services/ui_service/` and `docker-compose.yml` (`OD-001`). |
-| **Conversation Service Port** | `services/conversation_service/src/main.py` docstring (lines 1, 69) says Port `8006`. | `conversation_service/src/config.py`, `docker-compose.yml`, and `run_dev.py` run it on Port **`8006`** (aligned). |
-| **Module 1 Intent Artifacts** | `README.md` & `services/intent_service/README_MODULE1.md` expect trained artifacts in `artifacts/models/intent/`. | `artifacts/models/intent/` only contains `.gitkeep` (no Module 1 router deployed); `IntentPredictor._load_legacy_model()` falls back to legacy sklearn `1.6.1` artifacts in `ML-model/` or `artifacts/models/intent_model.pkl`. `/health` exposes `model_loaded`, `ml_artifacts_loaded`, and `intent_backend` (`OD-002`). |
-| **Legacy DB Timestamp Rows** | Confirmed time convention uses Vietnam time (`UTC+07:00`). | New rows write explicit `+07:00`, while pre-existing SQLite/JSON/CSV rows remain unmigrated (`telemetry_logs` legacy rows are UTC naive; `conversation_sessions` & `policy_audit_logs.json` legacy rows are naive wall-clock) and are reconciled on read/sort/display (`OD-008`). |
-| **GatewayResponse & TS Parity** | `contracts/schemas.py` defines `GatewayResponse`, `GuardrailResult`, and `IntentPredictionResponse`; `retrieval_status` documents `SUFFICIENT, INSUFFICIENT_EVIDENCE, EMPTY_RETRIEVAL`. | **Reconciled (`OD-007`):** `conversation_service/src/main.py` no longer passes dropped `session_id`/`latency_ms` kwargs to `GatewayResponse(...)` and emits `SUFFICIENT` / `INSUFFICIENT_EVIDENCE` / `EMPTY_RETRIEVAL`; `frontend/src/types/index.ts` includes `retrieval_status`, `circuit_breaker_tripped`, `is_hard_fail`, `violations`, and `all_probabilities`. |
-| **Live Chat Handover Signature** | `gateway/src/clients.py` (`handover_session`) and `conversation_service` `/api/v1/conversation/handover`. | **Reconciled (`OD-007`):** `toggle_live_chat_handover` accepts both query params and JSON body, and `handover_session` aligns both query params and JSON payload (`test_handover_session_client_and_conversation_route_compatibility`). |
-| **Circuit Breaker** | `services/gateway/src/circuit_breaker.py` defines `CircuitBreaker` and `GatewayResponse` includes `circuit_breaker_tripped`. | **Reconciled (`OD-007`):** `conversation_circuit_breaker` is wired into Gateway `/api/v1/copilot/query`, `/query_stream`, and `/health`, setting `circuit_breaker_tripped=True` on open fast-fail (`test_gateway_circuit_breaker_trips_and_fast_fails`). |
-| **Retrieval Contract & Policy Count** | `README.md` cites `52` total / `49` active policies in `policies.json` (while noting the `47` active baseline of `data/retrieval_eval.json`). | `data/knowledge_base/policies.json` currently has `52` total / `49` active policies (added `POL-BRAND-001`); `rag_service/src/retriever.py` filters TF-IDF at `> 0.05` (no `0.50` cutoff for BM25) and falls back to `intent_doc_map` or `POL-CS-001` / `POL-ORD-001`. |
+| **Kiến trúc UI** | `README.md` trình bày React/Vite (`frontend/`, `:5173`) là UI chính bên cạnh Streamlit legacy (`:8501`). | `frontend/` (`:5173`) là SPA React/Vite chính thức (`ADR-001`); Streamlit giữ làm legacy trong `services/ui_service/` và `docker-compose.yml` (`OD-001`). |
+| **Port Conversation Service** | Docstring `services/conversation_service/src/main.py` ghi Port `8006`. | `conversation_service/src/config.py`, `docker-compose.yml` và `run_dev.py` đều chạy ở Port **`8006`** (đã khớp). |
+| **Module 1 Intent Artifacts** | `README.md` & `services/intent_service/README_MODULE1.md` kỳ vọng artifacts trong `artifacts/models/intent/`. | Đã có router + baseline TF-IDF Logistic Regression (`vi`/`en`); `_load_legacy_model()` hỗ trợ fallback về `ML-model/` khi cần; `/health` trả `model_loaded`, `ml_artifacts_loaded` và `intent_backend` (`OD-002`). |
+| **Timestamp DB cũ** | Quy ước thời gian dùng giờ Việt Nam (`UTC+07:00`). | Các dòng mới ghi `+07:00` tường minh, còn dòng SQLite/JSON/CSV cũ giữ nguyên không migrate (`telemetry_logs` cũ là UTC naive; `conversation_sessions` & `policy_audit_logs.json` cũ là wall-clock naive) và được dung hòa khi đọc/sắp xếp/hiển thị (`OD-008`). |
+| **GatewayResponse & TS Parity** | `contracts/schemas.py` định nghĩa `GatewayResponse`, `GuardrailResult` và `IntentPredictionResponse`; `retrieval_status` gồm `SUFFICIENT, INSUFFICIENT_EVIDENCE, EMPTY_RETRIEVAL`. | **Đã đối soát (`OD-007`):** `conversation_service/src/main.py` bỏ kwargs dư `session_id`/`latency_ms` khỏi `GatewayResponse(...)` và trả `SUFFICIENT` / `INSUFFICIENT_EVIDENCE` / `EMPTY_RETRIEVAL`; `frontend/src/types/index.ts` đã có đủ `retrieval_status`, `circuit_breaker_tripped`, `is_hard_fail`, `violations` và `all_probabilities`. |
+| **Signature Handover Live Chat** | `gateway/src/clients.py` (`handover_session`) và `conversation_service` `/api/v1/conversation/handover`. | **Đã đối soát (`OD-007`):** `toggle_live_chat_handover` nhận cả query params và JSON body, `handover_session` khớp cả hai (`test_handover_session_client_and_conversation_route_compatibility`). |
+| **Circuit Breaker** | `services/gateway/src/circuit_breaker.py` định nghĩa `CircuitBreaker` và `GatewayResponse` có `circuit_breaker_tripped`. | **Đã đối soát (`OD-007`):** `conversation_circuit_breaker` đã đấu nối vào Gateway `/api/v1/copilot/query`, `/query_stream` và `/health`, đặt `circuit_breaker_tripped=True` khi fail-fast (`test_gateway_circuit_breaker_trips_and_fast_fails`). |
+| **Retrieval Contract & Số lượng Policy** | `README.md` nêu tổng `52` / `49` policy đang hiệu lực trong `policies.json` (bên cạnh baseline `47` active của `data/retrieval_eval.json`). | `data/knowledge_base/policies.json` hiện có `52` tổng / `49` active policies (đã thêm `POL-BRAND-001`); `rag_service/src/retriever.py` lọc TF-IDF ở `> 0.05` (không áp ngưỡng `0.50` cho BM25) và fallback sang `intent_doc_map` hoặc `POL-CS-001` / `POL-ORD-001`. |
 
 ---
 
-## 9. Assumptions, Proposed Follow-ups & Open Decisions
+## 9. Giả định, Việc tiếp theo Đề xuất & Quyết định Mở (`Open Decisions`)
 
-### Assumptions & ADRs
-- Canonical unverified assumptions, evidence, impact, and verification plans are maintained in [docs/assumptions.md](../assumptions.md) (`ASM-001`..`ASM-007`).
-- Confirmed architectural decisions are recorded in `docs/decisions/` ([ADR-001](../decisions/ADR-001-primary-ui-react-legacy-streamlit.md), [ADR-002](../decisions/ADR-002-intent-llm-primary-ml-fallback.md), [ADR-003](../decisions/ADR-003-vietnam-time-no-12h-offset.md), [ADR-004](../decisions/ADR-004-tls-verification-default-enabled.md)).
-- Product requirements and implementable specifications live in [docs/product/requirements.md](../product/requirements.md), [docs/specs/intent-classification.md](../specs/intent-classification.md), and [docs/specs/copilot-workflow.md](../specs/copilot-workflow.md).
+### Giả định & ADRs
+- Các giả định chưa kiểm chứng đầy đủ, bằng chứng, tác động và kế hoạch xác minh được quản lý tập trung tại [docs/assumptions.md](../assumptions.md) (`ASM-001`..`ASM-007`).
+- Các quyết định kiến trúc đã chốt được lưu tại `docs/decisions/` ([ADR-001](../decisions/ADR-001-primary-ui-react-legacy-streamlit.md), [ADR-002](../decisions/ADR-002-intent-llm-primary-ml-fallback.md), [ADR-003](../decisions/ADR-003-vietnam-time-no-12h-offset.md), [ADR-004](../decisions/ADR-004-tls-verification-default-enabled.md)).
+- Requirements và đặc tả chi tiết nằm tại [docs/product/requirements.md](../product/requirements.md), [docs/specs/intent-classification.md](../specs/intent-classification.md) và [docs/specs/copilot-workflow.md](../specs/copilot-workflow.md).
 
-### Proposed Follow-up Tasks (`Proposed` — separate scoped plans required before execution)
-1. **Module 1 ML Artifact Deployment (`OD-002`):** Train/deploy real Module 1 intent artifacts into `artifacts/models/intent/` matching the serving scikit-learn/ONNX runtime (avoiding legacy `1.6.1` pickle warnings) so ML fallback has full bilingual 16-intent coverage.
-2. **Online TLS Verification (`OD-003`):** Verify `https://api.xah.io/v1` certificate chain in an authorized environment with live credentials (and set `LLM_CA_BUNDLE` if a custom/private CA is needed).
-3. **Guardrail Calibration & Faithfulness Parity (`OD-005` — Resolved in code):** Unified `INTENT_CONFIDENCE_THRESHOLD = 0.60`, decoupled `is_intent_in_scope`, and shared `evaluate_response_faithfulness` / numeric-grounding parity across Gateway fallback and Conversation Service via `contracts/safety.py` (with real Module 1 ML validation cutoff remaining tied to `OD-002`).
-4. **Historical Timestamp Migration (Optional, `OD-008`):** If unified historical SQL analytics are needed later, write a dedicated, reversible migration script for legacy rows in `copilot_telemetry.sqlite3`, `copilot_conversations.sqlite3`, `policy_audit_logs.json`, and `continual_learning_dataset.csv`.
+### Các việc tiếp theo Đề xuất (`Proposed` — cần plan riêng trước khi thực thi)
+1. **Triển khai Module 1 ML Artifact hoàn chỉnh (`OD-002`):** Huấn luyện/triển khai bộ trọng số Module 1 đầy đủ vào `artifacts/models/intent/` khớp runtime serving (tránh cảnh báo legacy pickle `1.6.1`) để ML fallback phủ tốt cả 16 intent song ngữ.
+2. **Kiểm tra TLS Online (`OD-003`):** Kiểm chứng chuỗi chứng chỉ `https://api.xah.io/v1` trong môi trường online được cấp quyền với credentials thật (và cấu hình `LLM_CA_BUNDLE` nếu cần CA riêng).
+3. **Hiệu chuẩn Guardrail & Faithfulness Parity (`OD-005` — Đã xử lý trong code):** Thống nhất `INTENT_CONFIDENCE_THRESHOLD = 0.60`, tách `is_intent_in_scope`, và dùng chung `evaluate_response_faithfulness` / numeric-grounding giữa Gateway fallback và Conversation Service qua `contracts/safety.py` (cắt ngưỡng tối ưu cho Module 1 ML thật vẫn gắn với `OD-002`).
+4. **Migrate Timestamp Lịch sử (Tùy chọn, `OD-008`):** Nếu sau này cần truy vấn phân tích SQL lịch sử thống nhất, viết script migration riêng có thể hoàn tác cho các dòng cũ trong `copilot_telemetry.sqlite3`, `copilot_conversations.sqlite3`, `policy_audit_logs.json` và `continual_learning_dataset.csv`.
 
-### Open Decisions (`Open Decision` — requires owner confirmation)
-1. **Docker Compose UI Target:** Keep `ui_service` (Streamlit) as the sole containerized UI in `docker-compose.yml` for now, or plan a dedicated task to containerize React (`frontend/`)?
-2. **Module 1 ML Artifacts Roadmap:** Confirm when/whether trained Module 1 artifacts will be deployed into `artifacts/models/intent/` (mocked unit tests verify fallback logic only, not trained model quality).
-3. **CKEY.VN (`https://api.xah.io/v1`) Certificate Chain:** Confirm via an authorized online check whether standard CA roots validate cleanly or `LLM_CA_BUNDLE` is required.
-4. **Historical Timestamp Policy:** Confirm whether keeping legacy SQLite/JSON/CSV timestamps unmigrated (reconciled on read/sort/display) is sufficient long-term.
+### Quyết định Mở (`Open Decision` — cần xác nhận từ chủ dự án)
+1. **Mục tiêu UI trong Docker Compose:** Giữ `ui_service` (Streamlit) làm UI duy nhất trong `docker-compose.yml` hay containerize thêm/thay thế bằng React (`frontend/`)?
+2. **Lộ trình Module 1 ML Artifacts:** Xác nhận thời điểm và bộ dữ liệu chuẩn để triển khai Module 1 artifacts đầy đủ vào `artifacts/models/intent/`.
+3. **Chuỗi chứng chỉ CKEY.VN (`https://api.xah.io/v1`):** Xác nhận qua kiểm tra online xem CA gốc mặc định có xác thực sạch không hay cần `LLM_CA_BUNDLE`.
+4. **Chính sách Timestamp Lịch sử:** Xác nhận giữ nguyên dữ liệu SQLite/JSON/CSV cũ không migrate (chỉ dung hòa khi đọc/sắp xếp/hiển thị) có đủ cho dài hạn hay không.

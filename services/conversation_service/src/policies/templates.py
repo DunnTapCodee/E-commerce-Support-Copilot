@@ -88,6 +88,16 @@ AGENT_GUIDANCE = {
         "🟠 CẢNH BÁO PHÁP LÝ: Khách hàng hỏi về chính sách/ưu đãi cũ đã hết hiệu lực. "
         "Đã khóa LLM để tránh cam kết sai luật. Sử dụng câu đệm an toàn để chuyển giao."
     ),
+    "safety_envelope_blocked": (
+        "🟠 CẢNH BÁO HẬU KIỂM AN TOÀN: Bản nháp AI bị chặn do phát hiện nguy cơ ảo giác "
+        "hoặc cam kết vượt thẩm quyền. Hệ thống đã thay bằng mẫu phản hồi an toàn; "
+        "vui lòng đối chiếu lại chính sách và chỉnh sửa trước khi gửi."
+    ),
+    "safety_grounding_warning": (
+        "🟠 CẢNH BÁO ĐỐI CHIẾU THÔNG TIN: Bản nháp AI có chi tiết chưa khớp hoàn toàn với dữ liệu/chính sách. "
+        "Hệ thống vẫn giữ nguyên bản nháp để bạn chỉnh sửa nhanh — vui lòng đối chiếu các điểm gạch đầu dòng "
+        "và dữ liệu chuẩn 100% bên dưới trước khi gửi."
+    ),
     "happy_path": (
         "🟢 BẢN NHÁP COPILOT SẴN SÀNG: Câu hỏi hợp lệ, chính sách còn hạn và không phát hiện ảo giác. "
         "Vui lòng kiểm tra nhanh nội dung nháp bên dưới trước khi bấm duyệt gửi cho khách."

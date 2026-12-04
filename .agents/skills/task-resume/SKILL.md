@@ -9,52 +9,36 @@ description: >-
   change-impact-analysis).
 ---
 
-# Task Resume & Session Recovery
+# Nối lại Tác vụ & Khôi phục Session (Task Resume)
 
-Resume an existing or handed-off task safely while treating live Git and fresh
-verification outputs as higher authority than stale handoff text.
+Tiếp tục một tác vụ cũ hoặc bàn giao một cách an toàn, luôn coi Git trực tiếp và kết quả kiểm chứng mới có thẩm quyền cao hơn ghi chú handoff cũ.
 
-## Constraints
+## Ràng buộc
 
-- **Live state wins:** Never treat a handoff snapshot as proof of current
-  repository state or current test health.
-- **Idempotency & protection:** Never re-apply edits already present on disk,
-  and never reset, clean, or overwrite pre-existing dirty/untracked files.
-- **Authority & tracking hygiene:** Respect
-  [RISK_AND_APPROVAL.md](../../../docs/agent/RISK_AND_APPROVAL.md) gates and do
-  not create duplicate global progress trackers.
+- **Trạng thái thực tế thắng (Live state wins):** Không bao giờ coi snapshot handoff là bằng chứng cho trạng thái repo hiện tại hay tình trạng test hiện tại.
+- **Idempotency & Bảo vệ:** Không áp lại chỉnh sửa đã có sẵn trên đĩa, và không bao giờ reset, clean hay ghi đè file dirty/untracked có sẵn.
+- **Thẩm quyền & Vệ sinh theo dõi:** Tuân thủ cổng [RISK_AND_APPROVAL.md](../../../docs/agent/RISK_AND_APPROVAL.md) và không tạo thêm tracker tiến độ toàn cục trùng lặp.
 
-## Procedure
+## Quy trình
 
-1. **Identify Target Task**
-   - Locate the target handoff and linked execution plan (commonly under
-     `docs/tasks/`).
-   - If multiple unfinished tasks exist and the user's target is ambiguous, ask
-     a brief clarifying question before modifying files.
+1. **Xác định Tác vụ Mục tiêu**
+   - Tìm file handoff mục tiêu và execution plan liên kết (thường nằm dưới `docs/tasks/`).
+   - Nếu có nhiều tác vụ chưa xong và mục tiêu chưa rõ, hỏi ngắn gọn để làm rõ trước khi sửa file.
 
-2. **Load Context Progressively**
-   - Read [AGENTS.md](../../../AGENTS.md),
-     [CONTEXT_AND_MEMORY.md](../../../docs/agent/CONTEXT_AND_MEMORY.md) (if
-     present), and [REPO_GUIDE.md](../../../docs/agent/REPO_GUIDE.md) (if
-     present).
-   - Read the target Session Handoff and Execution Plan, plus only the specific
-     specs, ADRs, or verification rules named in the handoff recovery section.
+2. **Nạp Ngữ cảnh Tăng dần**
+   - Đọc [AGENTS.md](../../../AGENTS.md), [CONTEXT_AND_MEMORY.md](../../../docs/agent/CONTEXT_AND_MEMORY.md) (nếu có), và [REPO_GUIDE.md](../../../docs/agent/REPO_GUIDE.md) (nếu có).
+   - Đọc Session Handoff và Execution Plan mục tiêu, cộng thêm đúng các specs, ADRs hoặc quy tắc kiểm chứng được nêu trong mục khôi phục của handoff.
 
-3. **Reconcile Snapshot vs. Live Repository**
-   - Run `git status --short`, current branch, `HEAD` commit, and `git diff --stat`.
-   - Inspect files listed under completed and remaining work on disk to verify
-     what was actually committed, modified, reverted, or left untracked.
-   - Flag any discrepancy between the snapshot and live state before acting.
+3. **Đối chiếu Snapshot với Repo Trực tiếp**
+   - Chạy `git status --short`, nhánh hiện tại, commit `HEAD` và `git diff --stat`.
+   - Kiểm tra các file liệt kê ở mục đã xong và còn lại trên đĩa để xác minh phần nào đã commit, sửa, revert hoặc để untracked.
+   - Báo cáo mọi sai lệch giữa snapshot và trạng thái trực tiếp trước khi hành động.
 
-4. **Check 4-Axis Status & Select Safe Action**
-   - Inspect `Task`, `Implementation`, `Verification`, and `Approval` status.
-   - If the task is already `COMPLETED` (or all acceptance criteria are satisfied
-     on disk), switch to read-only verification/reconciliation, report current
-     state plus any doc drift, and stop without re-running completed edits.
-   - Otherwise execute the next uncompleted, unblocked step within authorized
-     `R0`–`R2` scope; stop for explicit approval on `R3` or approval-gated work.
+4. **Kiểm tra Trạng thái 4 Trục & Chọn Hành động An toàn**
+   - Kiểm tra trạng thái `Task`, `Implementation`, `Verification` và `Approval`.
+   - Nếu tác vụ đã `COMPLETED` (hoặc mọi acceptance criteria đã thỏa trên đĩa), chuyển sang chế độ chỉ đọc để đối chiếu, báo cáo trạng thái hiện tại cùng độ lệch tài liệu (nếu có) và dừng lại không sửa lại việc đã xong.
+   - Ngược lại, thực thi bước tiếp theo chưa hoàn thành trong phạm vi `R0`–`R2` được ủy quyền; dừng xin phép cho `R3` hoặc cổng phê duyệt.
 
-5. **Verify & Update Task Memory**
-   - Run side-effect-assessed verification checks from the final file state.
-   - Update the active Plan/Handoff with observed verification outputs only, and
-     mark closed (`COMPLETED`) once all acceptance criteria pass.
+5. **Kiểm chứng & Cập nhật Task Memory**
+   - Chạy các kiểm tra đã đánh giá side-effect trên trạng thái file cuối cùng.
+   - Chỉ cập nhật Plan/Handoff bằng kết quả kiểm chứng quan sát được, và đánh dấu đóng (`COMPLETED`) khi toàn bộ acceptance criteria đã pass.

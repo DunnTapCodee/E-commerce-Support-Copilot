@@ -299,7 +299,7 @@ class TestGatewayGuardrails(unittest.TestCase):
         self.assertTrue(res_out.allow_llm)
 
     def test_runtime_safety_envelope_faithfulness_and_order_numeric_grounding(self):
-        """Conversation Service runtime safety envelope blocks fabricated numbers/claims (OD-005 parity)."""
+        """Tier-2 soft grounding advisory preserves draft while flagging exact violations & 100% Ground Truth hints."""
         from services.conversation_service.src.policies.safety_guard import evaluate_runtime_safety_envelope
 
         citations = [
@@ -314,14 +314,16 @@ class TestGatewayGuardrails(unittest.TestCase):
         bad_policy_draft = (
             "Chính sách của Tiki cho phép đổi trả trong vòng 90 ngày với mọi sản phẩm không cần lý do."
         )
-        blocked = evaluate_runtime_safety_envelope(
+        advisory = evaluate_runtime_safety_envelope(
             customer_query="Chính sách đổi trả như thế nào?",
             draft_text=bad_policy_draft,
             citations=citations,
         )
-        self.assertFalse(blocked.allow_llm)
-        self.assertTrue(blocked.is_hard_fail)
-        self.assertTrue(blocked.hallucination_detected)
+        self.assertTrue(advisory.allow_llm)
+        self.assertFalse(advisory.is_hard_fail)
+        self.assertTrue(advisory.hallucination_detected)
+        self.assertTrue(any("90 ngày" in v for v in advisory.violations))
+        self.assertTrue(any("POL-RET-001" in h and "30 ngày" in h for h in advisory.ground_truth_hints))
 
         order_data = {"order_id": "ORD-1003", "status": "Đang giao hàng", "total_amount": 250000}
         truthful_order_draft = "Đơn ORD-1003 đang giao hàng, tổng thanh toán là 250.000đ."
@@ -331,6 +333,7 @@ class TestGatewayGuardrails(unittest.TestCase):
             order_data=order_data,
         )
         self.assertTrue(ok_order.allow_llm)
+        self.assertFalse(ok_order.hallucination_detected)
 
         hallucinated_order_draft = "Đơn ORD-1003 có tổng thanh toán là 9.999.999đ."
         bad_order = evaluate_runtime_safety_envelope(
@@ -338,8 +341,35 @@ class TestGatewayGuardrails(unittest.TestCase):
             draft_text=hallucinated_order_draft,
             order_data=order_data,
         )
-        self.assertFalse(bad_order.allow_llm)
+        self.assertTrue(bad_order.allow_llm)
+        self.assertFalse(bad_order.is_hard_fail)
         self.assertTrue(bad_order.hallucination_detected)
+        self.assertTrue(any("9.999.999" in v for v in bad_order.violations))
+        self.assertTrue(any("ORD-1003" in h and "250.000đ" in h for h in bad_order.ground_truth_hints))
+
+    def test_polite_closing_invitation_not_penalized_as_hallucination(self):
+        """Natural Vietnamese closing invitations without numbers/commitments pass cleanly."""
+        from services.conversation_service.src.policies.safety_guard import evaluate_runtime_safety_envelope
+
+        doc = RetrievedDocument(
+            doc_id="POL-ORD-001",
+            title="Theo dõi đơn hàng",
+            content="Khách hàng có thể kiểm tra trạng thái đơn hàng trong mục Đơn hàng của tôi.",
+            is_active=True,
+        )
+        draft = (
+            "Dạ đơn ORD-1001 của mình hiện đang ở trạng thái Đang giao hàng với tổng tiền 350.000đ ạ. "
+            "Nếu anh/chị cần hỗ trợ đổi trả hoặc kiểm tra hóa đơn cho đơn này, mình cứ nhắn em nhé!"
+        )
+        res = evaluate_runtime_safety_envelope(
+            customer_query="Kiểm tra giúp mình đơn ORD-1001",
+            draft_text=draft,
+            order_data={"order_id": "ORD-1001", "status": "Đang giao hàng", "total_amount": 350000},
+            citations=[doc],
+        )
+        self.assertTrue(res.allow_llm)
+        self.assertFalse(res.hallucination_detected)
+        self.assertEqual(res.violations, [])
 
     def test_canonical_scope_decoupled_from_confidence_threshold(self):
         """CANONICAL_INTENTS matches TARGET_INTENTS and is_intent_in_scope is orthogonal to confidence."""

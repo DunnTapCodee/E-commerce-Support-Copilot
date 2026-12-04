@@ -1,112 +1,112 @@
-# Execution Plan Template (Reusable Core)
+# Mẫu Execution Plan (Reusable Core)
 
-> **Usage:** Use this template for **Extended** or multi-session **Standard** tasks (`docs/agent/TASK_PROTOCOL.md`, `docs/agent/CONTEXT_AND_MEMORY.md`). Skip for small Fast-path tasks.
-> **Rule:** A checked milestone box indicates step completion only; it is **not** proof of verification unless backed by observed command output in Section 8. Never store secrets, API keys, PII, or full raw logs here.
+> **Cách dùng:** Dùng mẫu này cho các tác vụ **Extended** hoặc **Standard** kéo dài nhiều phiên (`docs/agent/TASK_PROTOCOL.md`, `docs/agent/CONTEXT_AND_MEMORY.md`). Bỏ qua cho tác vụ Fast-path nhỏ.
+> **Quy tắc:** Ô milestone được tick chỉ thể hiện bước đó đã làm xong; **không** phải bằng chứng kiểm chứng trừ khi có output lệnh thực tế ở Mục 8. Tuyệt đối không lưu secrets, API keys, PII hoặc full raw logs tại đây.
 
 ---
 
-## 1. Task Identity & Status
+## 1. Định danh & Trạng thái Tác vụ
 
 - **Task ID:** `<TASK-YYYYMMDD-short-slug>`
-- **Task Title:** `<Concise action-oriented title>`
-- **Created / Updated At:** `<YYYY-MM-DDTHH:MM:SS±HH:MM>`
+- **Tên tác vụ:** `<Tiêu đề ngắn gọn hướng hành động>`
+- **Thời điểm Tạo / Cập nhật:** `<YYYY-MM-DDTHH:MM:SS±HH:MM>`
 - **Task Status:** `NOT_STARTED | IN_PROGRESS | BLOCKED | COMPLETED | ARCHIVED`
 - **Implementation Status:** `PLANNED | IN_PROGRESS | PARTIAL | IMPLEMENTED`
 - **Verification Status:** `NOT_VERIFIED | LOCALLY_VERIFIED | INTEGRATION_VERIFIED | BLOCKED`
-- **Approval Status:** `NOT_REQUIRED (R0/R1 or authorized R2 in scope) | PENDING_APPROVAL (R3 / approval gate or scope change) | APPROVED | ACCEPTED`
+- **Approval Status:** `NOT_REQUIRED (R0/R1 hoặc R2 được ủy quyền trong phạm vi) | PENDING_APPROVAL (cổng R3 / phê duyệt hoặc đổi phạm vi) | APPROVED | ACCEPTED`
 
 ---
 
-## 2. Goal & Expected Outcome
+## 2. Mục tiêu & Kết quả Kỳ vọng
 
-- **Objective:** `<1–3 sentences describing the observable problem to solve or capability to deliver>`
-- **Expected Outcome:** `<Concrete deliverables: files, behavior changes, tests, or docs>`
-
----
-
-## 3. Scope & Non-Goals
-
-- **In Scope:**
-  - `<Module / component / document 1>`
-  - `<Module / component / document 2>`
-- **Out of Scope (Non-Goals):**
-  - `<Unrelated refactors, unapproved migrations, live external calls, etc.>`
+- **Mục tiêu:** `<1–3 câu mô tả bài toán quan sát được cần giải quyết hoặc năng lực cần bàn giao>`
+- **Kết quả kỳ vọng:** `<Sản phẩm cụ thể: files, thay đổi hành vi, tests hoặc docs>`
 
 ---
 
-## 4. Relevant Requirements, Specifications & ADRs
+## 3. Phạm vi & Ngoài phạm vi
 
-- **Requirements:** `<e.g., BR-xxx, FR-xxx, NFR-xxx, SC-xxx>`
-- **Specifications:** `<Path(s) to relevant spec files>`
-- **ADRs / Architecture:** `<Path(s) to relevant ADRs and architecture section>`
-
----
-
-## 5. Constraints & Risk Classification
-
-- **Highest Risk Level (`R0`–`R3`):** `<R1 / R2 / R3 — see docs/agent/RISK_AND_APPROVAL.md>`
-- **Hard Constraints:**
-  - Preserve all pre-existing working tree edits and untracked files.
-  - `<Additional constraints: offline-only, no DB mutation, no schema break, etc.>`
-- **Approval Gates Required:** `<None (within authorized scope) | Specify R3 / approval-gate action requiring explicit user approval before execution>`
+- **Trong phạm vi (In Scope):**
+  - `<Module / thành phần / tài liệu 1>`
+  - `<Module / thành phần / tài liệu 2>`
+- **Ngoài phạm vi (Out of Scope / Non-Goals):**
+  - `<Refactor không liên quan, migration chưa duyệt, gọi API ngoài, v.v.>`
 
 ---
 
-## 6. Proposed Approach
+## 4. Requirements, Specifications & ADRs Liên quan
 
-`<Brief technical design: key root cause or architectural approach, affected consumers, backward compatibility, and rollback strategy>`
-
----
-
-## 7. Implementation Steps / Milestones
-
-> Tag each step with `[PLANNED]`, `[IN_PROGRESS]`, `[IMPLEMENTED]`, `[VERIFIED]`, or `[BLOCKED]`.
-
-- [ ] **M1 (`[PLANNED]`):** `<Step 1 description — target files>`
-- [ ] **M2 (`[PLANNED]`):** `<Step 2 description — target files>`
-- [ ] **M3 (`[PLANNED]`):** `<Add/update targeted regression tests — target test files>`
-- [ ] **M4 (`[PLANNED]`):** `<Run safe verification suite & reconcile docs>`
+- **Requirements:** `<VD: BR-xxx, FR-xxx, NFR-xxx, SC-xxx>`
+- **Specifications:** `<Đường dẫn tới các file spec liên quan>`
+- **ADRs / Architecture:** `<Đường dẫn tới các ADR và mục kiến trúc liên quan>`
 
 ---
 
-## 8. Verification Strategy & Observed Evidence
+## 5. Ràng buộc & Phân loại Rủi ro
 
-- **Planned Safe Commands:**
-  - `<Command 1 — why safe / isolated>`
-  - `<Command 2 — why safe / isolated>`
-- **Observed Verification Results (fill only after actual execution):**
-  - `Command:` `<exact command run>`
-  - `Result:` `<pass/fail counts, exit code, timestamp — or NOT_YET_RUN>`
-  - `Limitations:` `<what was mocked vs. unverified in live integration>`
+- **Mức rủi ro cao nhất (`R0`–`R3`):** `<R1 / R2 / R3 — xem docs/agent/RISK_AND_APPROVAL.md>`
+- **Ràng buộc cứng:**
+  - Bảo toàn toàn bộ chỉnh sửa sẵn có trên working tree và untracked files.
+  - `<Ràng buộc bổ sung: offline-only, không sửa DB, không phá schema, v.v.>`
+- **Cổng phê duyệt cần xin:** `<Không (trong phạm vi được ủy quyền) | Nêu rõ hành động R3 / approval-gate cần user duyệt trước khi thực thi>`
 
 ---
 
-## 9. Dependencies & Blockers
+## 6. Hướng Tiếp cận Đề xuất
 
-- **Active Blockers:** `<None | Describe missing artifact, credential, external service, or pending owner decision>`
-- **Assumptions Relied Upon:** `<e.g., ASM-xxx>`
-
----
-
-## 10. Acceptance Criteria / Definition of Done
-
-- [ ] `<Criterion 1 — mapped to requirement/spec>`
-- [ ] `<Criterion 2 — regression test added and passing>`
-- [ ] `<Criterion 3 — no unintended side effects in git status / diff>`
+`<Thiết kế kỹ thuật ngắn gọn: nguyên nhân gốc hoặc hướng kiến trúc, consumers bị ảnh hưởng, tương thích ngược và chiến lược rollback>`
 
 ---
 
-## 11. Decisions & Plan Changes Log
+## 7. Các bước Triển khai / Milestones
 
-| Timestamp | Change / Decision | Rationale / Evidence | Status (`Confirmed` / `Observed`) |
+> Gắn nhãn từng bước với `[PLANNED]`, `[IN_PROGRESS]`, `[IMPLEMENTED]`, `[VERIFIED]`, hoặc `[BLOCKED]`.
+
+- [ ] **M1 (`[PLANNED]`):** `<Mô tả bước 1 — target files>`
+- [ ] **M2 (`[PLANNED]`):** `<Mô tả bước 2 — target files>`
+- [ ] **M3 (`[PLANNED]`):** `<Bổ sung/cập nhật regression tests có mục tiêu — target test files>`
+- [ ] **M4 (`[PLANNED]`):** `<Chạy bộ kiểm chứng an toàn & đối soát tài liệu>`
+
+---
+
+## 8. Chiến lược Kiểm chứng & Bằng chứng Quan sát
+
+- **Các lệnh An toàn Dự kiến:**
+  - `<Lệnh 1 — lý do an toàn / cô lập>`
+  - `<Lệnh 2 — lý do an toàn / cô lập>`
+- **Kết quả Kiểm chứng Quan sát được (chỉ điền sau khi chạy thật):**
+  - `Command:` `<lệnh chính xác đã chạy>`
+  - `Result:` `<số pass/fail, exit code, timestamp — hoặc NOT_YET_RUN>`
+  - `Limitations:` `<phần nào đang mock so với chưa kiểm chứng ở tích hợp live>`
+
+---
+
+## 9. Phụ thuộc & Blockers
+
+- **Blockers hiện tại:** `<Không | Mô tả artifact thiếu, credential, service ngoài hoặc quyết định chờ chủ dự án>`
+- **Giả định đang dựa vào:** `<VD: ASM-xxx>`
+
+---
+
+## 10. Tiêu chí Nghiệm thu / Definition of Done
+
+- [ ] `<Tiêu chí 1 — ánh xạ tới requirement/spec>`
+- [ ] `<Tiêu chí 2 — regression test đã thêm và pass>`
+- [ ] `<Tiêu chí 3 — không có side effects ngoài ý muốn trong git status / diff>`
+
+---
+
+## 11. Nhật ký Quyết định & Thay đổi Plan
+
+| Timestamp | Thay đổi / Quyết định | Lý do / Bằng chứng | Trạng thái (`Confirmed` / `Observed`) |
 | --- | --- | --- | --- |
-| `<ISO timestamp>` | `<Initial plan baseline>` | `<Preflight inspection>` | `Observed` |
+| `<ISO timestamp>` | `<Baseline plan ban đầu>` | `<Khảo sát preflight>` | `Observed` |
 
 ---
 
-## 12. Current Progress & References
+## 12. Tiến độ Hiện tại & Tham chiếu
 
-- **Completed So Far:** `<Summary of finished milestones>`
-- **Next Action:** `<Immediate next step for current or receiving agent>`
-- **References:**
-  - `<Link to REPO_GUIDE.md, verification doc, or active SESSION_HANDOFF.md>`
+- **Đã xong tới hiện tại:** `<Tóm tắt các milestones đã hoàn thành>`
+- **Bước tiếp theo:** `<Bước ngay kế tiếp cho agent hiện tại hoặc agent tiếp nhận>`
+- **Tham chiếu:**
+  - `<Link tới REPO_GUIDE.md, tài liệu verification hoặc SESSION_HANDOFF.md đang mở>`

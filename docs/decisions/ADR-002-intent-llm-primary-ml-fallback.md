@@ -1,27 +1,27 @@
-# ADR-002: Intent Classification Strategy — LLM Primary, ML Fallback, Fail-Closed Escalation
+# ADR-002: Chiến lược Phân loại Intent — LLM làm chính, ML làm Fallback, Fail-Closed Escalation
 
-- **Status:** `Accepted` (`Confirmed` by owner; logic implemented & locally verified with mocks; Module 1 ML artifacts deployment pending)
-- **Linked Requirements:** `BR-002`, `FR-INT-001`, `FR-INT-002`, `FR-INT-003`, `FR-INT-004`, `SC-003`, `OD-002`, `OD-004`
-- **Linked Specs:** [Intent Classification Spec](../specs/intent-classification.md)
+- **Trạng thái:** `Accepted` (`Confirmed` bởi chủ dự án; logic đã triển khai & kiểm chứng local với mock; việc triển khai Module 1 ML artifacts hoàn chỉnh đang tiếp tục)
+- **Requirements liên kết:** `BR-002`, `FR-INT-001`, `FR-INT-002`, `FR-INT-003`, `FR-INT-004`, `SC-003`, `OD-002`, `OD-004`
+- **Specs liên kết:** [Intent Classification Spec](../specs/intent-classification.md)
 
-## Context
-Previously (`Observed` prior to alignment):
-- `IntentPredictor` and `LLMIntentClassifier` diverged across `.env` (`INTENT_BACKEND=llm`), `docker-compose.yml` (`hybrid`), and hardcoded defaults (`openai-gpt-oss-20b`, `gemini-2.5-flash` in `models` property).
-- `LLMIntentClassifier.predict()` caught errors and silently returned `_semantic_fallback()` labeled as `"llm_intent_classifier"`, preventing `IntentPredictor` from reaching ML fallback or failing closed.
-- When `intent_service` failed or returned `unknown_query`, `conversation_service` could carry over prior `active_intent`, bypassing human escalation.
+## Bối cảnh (Context)
+Trước đây (`Observed` trước khi đồng bộ):
+- `IntentPredictor` và `LLMIntentClassifier` bị lệch cấu hình giữa `.env` (`INTENT_BACKEND=llm`), `docker-compose.yml` (`hybrid`) và các giá trị mặc định hardcode (`openai-gpt-oss-20b`, `gemini-2.5-flash` trong thuộc tính `models`).
+- `LLMIntentClassifier.predict()` bắt lỗi rồi âm thầm trả về `_semantic_fallback()` nhưng lại gắn nhãn `"llm_intent_classifier"`, làm `IntentPredictor` không bao giờ chạm tới ML fallback hoặc fail-closed.
+- Khi `intent_service` lỗi hoặc trả về `unknown_query`, `conversation_service` có thể kế thừa `active_intent` trước đó, vô tình vượt qua chốt chặn chuyển nhân viên (human escalation).
 
-## Decision
-1. Adopt **`LLM primary -> ML fallback when LLM is unavailable -> safe human escalation`**.
-2. Standardize primary LLM configuration on CKEY.VN: `LLM_PROVIDER=openai_compatible`, `OPENAI_BASE_URL=https://api.xah.io/v1`, `OPENAI_MODEL=vantoanbk57/deepseek-v4.1-flash`, `INTENT_BACKEND=llm`.
-3. Invoke local ML fallback (`_predict_ml`) **only** when the primary LLM is unavailable **and** valid ML artifacts are loaded (`has_ml_artifacts=True`). Do not allow ML to override valid LLM outputs (including `out_of_scope`).
-4. When both LLM and ML are unavailable (online runtime), return fail-closed `unknown_query` (`confidence=0.0`, `is_in_scope=False`, `model_name="unavailable_fallback"`) and escalate to human (`ESCALATE_HUMAN`) in both `gateway` and `conversation_service`.
-5. Do **not** silently fall back to Gemini or another external provider when `LLM_PROVIDER=openai_compatible`.
-6. Record the actual backend in `model_name` and expose `ml_artifacts_loaded` and `intent_backend` in `GET /health`.
+## Quyết định (Decision)
+1. Áp dụng luồng **`LLM làm chính -> ML fallback khi LLM không khả dụng -> chuyển nhân viên an toàn (fail-closed escalation)`**.
+2. Chuẩn hóa cấu hình LLM chính trên CKEY.VN: `LLM_PROVIDER=openai_compatible`, `OPENAI_BASE_URL=https://api.xah.io/v1`, `OPENAI_MODEL=vantoanbk57/deepseek-v4.1-flash`, `INTENT_BACKEND=llm`.
+3. **Chỉ** gọi local ML fallback (`_predict_ml`) khi LLM chính không khả dụng **và** ML artifacts hợp lệ đã được nạp (`has_ml_artifacts=True`). Tuyệt đối không để ML ghi đè kết quả hợp lệ từ LLM (bao gồm `out_of_scope`).
+4. Khi cả LLM và ML đều không khả dụng (runtime online), trả về `unknown_query` theo cơ chế fail-closed (`confidence=0.0`, `is_in_scope=False`, `model_name="unavailable_fallback"`) và chuyển nhân viên (`ESCALATE_HUMAN`) ở cả `gateway` lẫn `conversation_service`.
+5. **Không** âm thầm fallback sang Gemini hoặc nhà cung cấp bên ngoài khác khi `LLM_PROVIDER=openai_compatible`.
+6. Ghi nhận đúng backend thực thi vào `model_name` và công khai `ml_artifacts_loaded`, `intent_backend` tại `GET /health`.
 
-## Alternatives Considered
-- **ML-first with LLM fallback:** Not selected by owner; Module 1 bilingual ML artifacts are not yet trained/deployed in `artifacts/models/intent/`.
-- **Silent fallback to Gemini or regex heuristics (`_semantic_fallback`) in production:** Rejected because it violates provider policy and risks bypassing guardrails with high-confidence heuristic guesses.
+## Các phương án đã cân nhắc
+- **ML làm chính với LLM fallback:** Không được chủ dự án lựa chọn do bộ artifacts song ngữ Module 1 trong `artifacts/models/intent/` chưa hoàn thiện huấn luyện/triển khai đầy đủ.
+- **Âm thầm fallback sang Gemini hoặc regex heuristics (`_semantic_fallback`) trên production:** Bị từ chối vì vi phạm chính sách provider và có nguy cơ vượt qua guardrails bằng phán đoán heuristic có confidence cao giả tạo.
 
-## Consequences
-- **Positive:** Predictable provider usage, honest observability, and fail-closed safety across `intent_service`, `conversation_service`, and `gateway`.
-- **Negative / Risk:** Until real Module 1 artifacts are deployed in `artifacts/models/intent/` (`OD-002`, `ASM-002`), an extended CKEY.VN outage falls back either to legacy sklearn `1.6.1` pickle (`ML-model/`) or directly to human escalation.
+## Hệ quả (Consequences)
+- **Tích cực:** Kiểm soát nhất quán nhà cung cấp LLM, truy vết trung thực (honest observability) và an toàn fail-closed xuyên suốt `intent_service`, `conversation_service` và `gateway`.
+- **Tiêu cực / Rủi ro:** Cho tới khi Module 1 artifacts chuẩn được triển khai đầy đủ tại `artifacts/models/intent/` (`OD-002`, `ASM-002`), sự cố CKEY.VN kéo dài sẽ rơi về legacy sklearn `1.6.1` pickle (`ML-model/`) / artifacts fallback hiện có hoặc chuyển thẳng cho nhân viên.

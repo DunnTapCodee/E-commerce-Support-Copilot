@@ -162,7 +162,13 @@ export const apiClient = {
     callbacks: {
       onMeta?: (meta: any) => void;
       onToken?: (token: string) => void;
-      onDone?: (data: { draft_text: string; interaction_id?: string }) => void;
+      onDone?: (data: {
+        draft_text: string;
+        interaction_id?: string;
+        guardrail_result?: any;
+        agent_guidance?: string;
+        components_used?: Record<string, string>;
+      }) => void;
       onError?: (err: any) => void;
     }
   ): Promise<void> {

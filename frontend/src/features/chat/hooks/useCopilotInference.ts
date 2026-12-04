@@ -117,7 +117,14 @@ export function useCopilotInference({
                 [selectedCustomerId]: list.map((s) => {
                   if (s.sessionId !== currentSessionId) return s;
                   const doneResp = s.copilotResponse
-                    ? { ...s.copilotResponse, draft_text: finalDraft, customer_question: queryText }
+                    ? {
+                        ...s.copilotResponse,
+                        draft_text: finalDraft,
+                        customer_question: queryText,
+                        ...(data.guardrail_result ? { guardrail: data.guardrail_result } : {}),
+                        ...(data.agent_guidance ? { agent_guidance: data.agent_guidance } : {}),
+                        ...(data.components_used ? { components_used: data.components_used } : {}),
+                      }
                     : null;
                   const newItem: PendingDraftItem = {
                     interactionId: data.interaction_id || doneResp?.interaction_id || `draft_${Date.now()}`,

@@ -316,6 +316,8 @@ async def process_copilot_query(
                             "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. "
                             "Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
                         )
+                    elif runtime_guard.hallucination_detected or runtime_guard.violations:
+                        generation_mode = "grounding_warning"
                 except Exception as exc:
                     generation_mode = "blocked_generation_error"
                     guardrail_decision = GuardrailResult(
@@ -363,7 +365,11 @@ async def process_copilot_query(
         tool_calls=tool_records,
         generation_mode=generation_mode,
         suggested_reply=draft_text,
-        agent_guidance=guardrail_decision.reason if not guardrail_decision.allow_llm else None,
+        agent_guidance=(
+            guardrail_decision.reason
+            if (not guardrail_decision.allow_llm or guardrail_decision.hallucination_detected or guardrail_decision.violations)
+            else None
+        ),
         circuit_breaker_tripped=cb_tripped,
         components_used={
             "intent_classifier": (

@@ -653,6 +653,7 @@ class TestAcknowledgementAndDraftEngines(unittest.TestCase):
         from contracts.schemas import QueryRequest
         import services.conversation_service.src.main as conv_main
         from services.conversation_service.src.dialogue_state.sqlite_state_store import PersistentStateStore
+        from services.conversation_service.src.policies.templates import AGENT_GUIDANCE
         from services.conversation_service.src.policies.turn_finalizer import SAFE_ESCALATION_DRAFT
 
         multi_ctx = {
@@ -689,7 +690,7 @@ class TestAcknowledgementAndDraftEngines(unittest.TestCase):
             "guard": GuardrailResult(allow_llm=True, action_type="PROCEED_TO_LLM", reason="Safe"),
             "draft_fallback": "Fallback",
             "suggested_macro": None,
-            "agent_guidance": "Kiểm tra kỹ thông tin.",
+            "agent_guidance": AGENT_GUIDANCE["happy_path"],
             "gen_mode": "proceed_to_llm",
             "customer_ack": "Dạ anh/chị đợi em một xíu nhé ạ.",
             "intent_model_label": "LLM Intent Classifier (vantoanbk57/deepseek-v4.1-flash)",
@@ -726,6 +727,8 @@ class TestAcknowledgementAndDraftEngines(unittest.TestCase):
                     chat_data = r_chat.json()
                     self.assertEqual(chat_data["draft_text"], SAFE_ESCALATION_DRAFT)
                     self.assertFalse(chat_data["guardrail"]["allow_llm"])
+                    self.assertEqual(chat_data["agent_guidance"], AGENT_GUIDANCE["safety_envelope_blocked"])
+                    self.assertNotIn("BẢN NHÁP COPILOT SẴN SÀNG", chat_data["agent_guidance"])
                     self.assertNotIn("gpt-oss", json.dumps(chat_data["components_used"]).lower())
 
                     r_stream = client.post(
@@ -745,13 +748,266 @@ class TestAcknowledgementAndDraftEngines(unittest.TestCase):
                         events[ev_name] = ev_data
 
                     self.assertEqual(events["done"]["draft_text"], SAFE_ESCALATION_DRAFT)
+                    self.assertFalse(events["done"]["guardrail_result"]["allow_llm"])
+                    self.assertEqual(events["done"]["agent_guidance"], AGENT_GUIDANCE["safety_envelope_blocked"])
+                    self.assertNotIn("BẢN NHÁP COPILOT SẴN SÀNG", events["done"]["agent_guidance"])
+                    self.assertIn("Can thiệp An toàn Guardrail", events["done"]["components_used"]["safety_envelope"])
                     self.assertEqual(events["meta"]["dynamic_components"]["draft_engine"], "LLM Draft Engine (deepseek-parity-model)")
+
+                    stream_details = tmp_store.get_full_session_details("sess-parity-2")
+                    self.assertIsNotNone(stream_details)
+                    self.assertEqual(
+                        stream_details["copilotResponse"]["agent_guidance"],
+                        AGENT_GUIDANCE["safety_envelope_blocked"],
+                    )
+                    self.assertFalse(stream_details["copilotResponse"]["guardrail"]["allow_llm"])
 
             # MemoryWorker received the finalized draft, NEVER the waiting customer_ack
             self.assertGreaterEqual(len(memory_calls), 2)
             for call_kw in memory_calls:
                 self.assertEqual(call_kw["agent_response"], SAFE_ESCALATION_DRAFT)
                 self.assertNotEqual(call_kw["agent_response"], fake_prep["customer_ack"])
+
+    def test_chat_and_chat_stream_preserve_happy_path_guidance_when_draft_safe(self):
+        """Negative check: valid grounded draft preserves AGENT_GUIDANCE['happy_path'] across REST, SSE done, and SQLite."""
+        import json
+        from unittest.mock import AsyncMock, patch
+        from fastapi.testclient import TestClient
+        import services.conversation_service.src.main as conv_main
+        from services.conversation_service.src.dialogue_state.sqlite_state_store import PersistentStateStore
+        from services.conversation_service.src.policies.templates import AGENT_GUIDANCE
+
+        order_stub = {
+            "order_id": "ORD-1001",
+            "customer_id": "CUST-1",
+            "status": "Delivered",
+            "total_amount": 350000,
+        }
+        fake_intent = IntentPredictionResponse(
+            intent="track_order",
+            confidence=0.95,
+            is_in_scope=True,
+            model_name="deepseek-test",
+            all_probabilities={"track_order": 0.95},
+        )
+        fake_prep = {
+            "input_type": "new_question",
+            "new_facts": {},
+            "input_conf": 0.96,
+            "ml_intent_resp": fake_intent,
+            "effective_intent": "track_order",
+            "effective_conf": 0.95,
+            "final_intent_resp": fake_intent,
+            "rewritten_query": "Kiểm tra đơn ORD-1001",
+            "rewrite_method": "llm_query_rewriter",
+            "effective_query_for_rag": "Kiểm tra đơn ORD-1001",
+            "citations": [
+                RetrievedDocument(
+                    doc_id="POL-ORD-001",
+                    title="Kiểm tra đơn",
+                    content="Khách hàng có thể kiểm tra trạng thái đơn hàng Delivered trên hệ thống.",
+                    is_active=True,
+                )
+            ],
+            "has_expired_policy": False,
+            "guard": GuardrailResult(allow_llm=True, action_type="PROCEED_TO_LLM", reason="Safe"),
+            "draft_fallback": "Fallback",
+            "suggested_macro": None,
+            "agent_guidance": AGENT_GUIDANCE["happy_path"],
+            "gen_mode": "proceed_to_llm",
+            "customer_ack": "Dạ em kiểm tra đơn ORD-1001 ngay ạ.",
+            "intent_model_label": "LLM Intent Classifier (deepseek-test)",
+            "rewriter_label": "LLM Query Rewriter (llm_query_rewriter)",
+            "rag_label": "BM25 + Semantic Vector Retrieval (1 tài liệu)",
+        }
+        safe_draft = "Dạ đơn hàng ORD-1001 của mình hiện đang ở trạng thái Delivered ạ."
+
+        async def _fake_safe_stream(**kwargs):
+            yield safe_draft
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
+            tmp_store = PersistentStateStore(Path(tmpdir) / "safe.sqlite3")
+            with (
+                patch.object(conv_main, "state_store", tmp_store),
+                patch.object(conv_main, "_resolve_scoped_order_and_guard", new=AsyncMock(return_value=(order_stub, None, None))),
+                patch.object(conv_main, "execute_dialogue_preprocessing", new=AsyncMock(return_value=dict(fake_prep))),
+                patch.object(conv_main.CopilotDraftEngine, "generate_draft", new=AsyncMock(return_value=safe_draft)),
+                patch.object(conv_main.CopilotDraftEngine, "generate_draft_stream", side_effect=_fake_safe_stream),
+                patch.object(conv_main.MemoryWorker, "update_memory_task", new=AsyncMock()),
+                patch.object(conv_main.telemetry_client, "record_audit_log", new=AsyncMock()),
+                patch.dict(os.environ, {"OPENAI_MODEL": "deepseek-test", "DISABLE_CONTINUAL_LEARNING_CSV_EXPORT": "true"}, clear=False),
+            ):
+                with TestClient(conv_main.app) as client:
+                    r_chat = client.post(
+                        "/api/v1/conversation/chat",
+                        json={"query": "Kiểm tra đơn ORD-1001", "session_id": "sess-safe-1", "customer_id": "CUST-1"},
+                    )
+                    self.assertEqual(r_chat.status_code, 200)
+                    chat_data = r_chat.json()
+                    self.assertTrue(chat_data["guardrail"]["allow_llm"])
+                    self.assertEqual(chat_data["agent_guidance"], AGENT_GUIDANCE["happy_path"])
+
+                    r_stream = client.post(
+                        "/api/v1/conversation/chat_stream",
+                        json={"query": "Kiểm tra đơn ORD-1001", "session_id": "sess-safe-2", "customer_id": "CUST-1"},
+                    )
+                    self.assertEqual(r_stream.status_code, 200)
+                    events = {}
+                    for block in r_stream.text.strip().split("\n\n"):
+                        lines = block.splitlines()
+                        ev_name = lines[0].replace("event:", "").strip()
+                        ev_data = json.loads(lines[1].replace("data:", "", 1).strip())
+                        events[ev_name] = ev_data
+
+                    self.assertTrue(events["done"]["guardrail_result"]["allow_llm"])
+                    self.assertEqual(events["done"]["agent_guidance"], AGENT_GUIDANCE["happy_path"])
+                    stream_details = tmp_store.get_full_session_details("sess-safe-2")
+                    self.assertEqual(stream_details["copilotResponse"]["agent_guidance"], AGENT_GUIDANCE["happy_path"])
+
+    def test_chat_and_chat_stream_tier2_grounding_warning_preserves_draft_and_emits_ground_truth(self):
+        """Tier-2 grounding mismatches preserve LLM draft while surfacing exact violations & 100% Ground Truth hints."""
+        import json
+        from unittest.mock import AsyncMock, patch
+        from fastapi.testclient import TestClient
+        import services.conversation_service.src.main as conv_main
+        from services.conversation_service.src.dialogue_state.sqlite_state_store import PersistentStateStore
+        from services.conversation_service.src.policies.templates import AGENT_GUIDANCE
+        from services.conversation_service.src.policies.turn_finalizer import SAFE_ESCALATION_DRAFT
+
+        order_stub = {
+            "order_id": "ORD-1001",
+            "customer_id": "CUST-1",
+            "status": "Delivered",
+            "total_amount": 350000,
+            "payment_method": "COD",
+        }
+        fake_intent = IntentPredictionResponse(
+            intent="track_order",
+            confidence=0.95,
+            is_in_scope=True,
+            model_name="deepseek-test",
+            all_probabilities={"track_order": 0.95},
+        )
+        fake_prep = {
+            "input_type": "new_question",
+            "new_facts": {},
+            "input_conf": 0.96,
+            "ml_intent_resp": fake_intent,
+            "effective_intent": "track_order",
+            "effective_conf": 0.95,
+            "final_intent_resp": fake_intent,
+            "rewritten_query": "Kiểm tra đơn ORD-1001",
+            "rewrite_method": "llm_query_rewriter",
+            "effective_query_for_rag": "Kiểm tra đơn ORD-1001",
+            "citations": [
+                RetrievedDocument(
+                    doc_id="POL-ORD-001",
+                    title="Kiểm tra đơn",
+                    content="Khách hàng có thể kiểm tra trạng thái đơn hàng Delivered trên hệ thống.",
+                    is_active=True,
+                )
+            ],
+            "has_expired_policy": False,
+            "guard": GuardrailResult(allow_llm=True, action_type="PROCEED_TO_LLM", reason="Safe"),
+            "draft_fallback": "Fallback",
+            "suggested_macro": None,
+            "agent_guidance": AGENT_GUIDANCE["happy_path"],
+            "gen_mode": "proceed_to_llm",
+            "customer_ack": "Dạ em kiểm tra đơn ORD-1001 ngay ạ.",
+            "intent_model_label": "LLM Intent Classifier (deepseek-test)",
+            "rewriter_label": "LLM Query Rewriter (llm_query_rewriter)",
+            "rag_label": "BM25 + Semantic Vector Retrieval (1 tài liệu)",
+        }
+        wrong_num_draft = "Dạ đơn hàng ORD-1001 của mình hiện đang ở trạng thái Delivered với tổng thanh toán là 999.000đ ạ."
+
+        async def _fake_wrong_stream(**kwargs):
+            yield wrong_num_draft
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
+            tmp_store = PersistentStateStore(Path(tmpdir) / "tier2.sqlite3")
+            with (
+                patch.object(conv_main, "state_store", tmp_store),
+                patch.object(conv_main, "_resolve_scoped_order_and_guard", new=AsyncMock(return_value=(order_stub, None, None))),
+                patch.object(conv_main, "execute_dialogue_preprocessing", new=AsyncMock(return_value=dict(fake_prep))),
+                patch.object(conv_main.CopilotDraftEngine, "generate_draft", new=AsyncMock(return_value=wrong_num_draft)),
+                patch.object(conv_main.CopilotDraftEngine, "generate_draft_stream", side_effect=_fake_wrong_stream),
+                patch.object(conv_main.MemoryWorker, "update_memory_task", new=AsyncMock()),
+                patch.object(conv_main.telemetry_client, "record_audit_log", new=AsyncMock()),
+                patch.dict(os.environ, {"OPENAI_MODEL": "deepseek-test", "DISABLE_CONTINUAL_LEARNING_CSV_EXPORT": "true"}, clear=False),
+            ):
+                with TestClient(conv_main.app) as client:
+                    r_chat = client.post(
+                        "/api/v1/conversation/chat",
+                        json={"query": "Kiểm tra đơn ORD-1001", "session_id": "sess-tier2-1", "customer_id": "CUST-1"},
+                    )
+                    self.assertEqual(r_chat.status_code, 200)
+                    chat_data = r_chat.json()
+                    self.assertEqual(chat_data["draft_text"], wrong_num_draft)
+                    self.assertNotEqual(chat_data["draft_text"], SAFE_ESCALATION_DRAFT)
+                    self.assertTrue(chat_data["guardrail"]["allow_llm"])
+                    self.assertFalse(chat_data["guardrail"]["is_hard_fail"])
+                    self.assertTrue(chat_data["guardrail"]["hallucination_detected"])
+                    self.assertTrue(any("999.000" in v for v in chat_data["guardrail"]["violations"]))
+                    self.assertTrue(any("ORD-1001" in h and "350.000đ" in h for h in chat_data["guardrail"]["ground_truth_hints"]))
+                    self.assertEqual(chat_data["agent_guidance"], AGENT_GUIDANCE["safety_grounding_warning"])
+
+                    r_stream = client.post(
+                        "/api/v1/conversation/chat_stream",
+                        json={"query": "Kiểm tra đơn ORD-1001", "session_id": "sess-tier2-2", "customer_id": "CUST-1"},
+                    )
+                    self.assertEqual(r_stream.status_code, 200)
+                    events = {}
+                    for block in r_stream.text.strip().split("\n\n"):
+                        lines = block.splitlines()
+                        ev_name = lines[0].replace("event:", "").strip()
+                        ev_data = json.loads(lines[1].replace("data:", "", 1).strip())
+                        events[ev_name] = ev_data
+
+                    self.assertEqual(events["done"]["draft_text"], wrong_num_draft)
+                    self.assertTrue(events["done"]["guardrail_result"]["allow_llm"])
+                    self.assertTrue(events["done"]["guardrail_result"]["hallucination_detected"])
+                    self.assertTrue(any("999.000" in v for v in events["done"]["guardrail_result"]["violations"]))
+                    self.assertTrue(any("ORD-1001" in h and "350.000đ" in h for h in events["done"]["guardrail_result"]["ground_truth_hints"]))
+                    self.assertEqual(events["done"]["agent_guidance"], AGENT_GUIDANCE["safety_grounding_warning"])
+                    self.assertIn("Cảnh báo Đối chiếu Thông tin", events["done"]["components_used"]["safety_envelope"])
+
+                    stream_details = tmp_store.get_full_session_details("sess-tier2-2")
+                    self.assertEqual(stream_details["copilotResponse"]["draft_text"], wrong_num_draft)
+                    self.assertEqual(stream_details["copilotResponse"]["agent_guidance"], AGENT_GUIDANCE["safety_grounding_warning"])
+                    self.assertTrue(
+                        any("350.000đ" in h for h in stream_details["copilotResponse"]["guardrail"]["ground_truth_hints"])
+                    )
+
+    def test_vietnamese_ml_fallback_temperature_calibration(self):
+        """Calibrated VI ML fallback (temperature=0.40) clears >=0.60 on clear queries while keeping ambiguous/OOV <0.60."""
+        from services.intent_service.src.predictor import IntentPredictor
+
+        predictor = IntentPredictor(intent_backend="ml")
+        clear_cases = [
+            ("Kiểm tra giúp mình đơn ORD-1001", "track_order"),
+            ("Đổi trả hàng trong mấy ngày?", "return_policy"),
+            ("Hủy đơn ORD-1001 giúp mình", "cancel_order"),
+            ("Phí ship đi Hà Nội hết bao nhiêu tiền vậy shop?", "shipping_costs"),
+        ]
+        for query, expected_intent in clear_cases:
+            res = predictor.predict(query)
+            self.assertEqual(res.intent, expected_intent, f"Unexpected intent for '{query}': {res}")
+            self.assertGreaterEqual(res.confidence, 0.60, f"Under-confident ML prediction for '{query}': {res.confidence}")
+
+        low_conf_cases = [
+            "alo shop oi giup minh voi",
+            "asdfghjkl 12345",
+            "dm shop lam an nhu cc",
+        ]
+        for query in low_conf_cases:
+            res = predictor.predict(query)
+            self.assertTrue(
+                res.confidence < 0.60 or res.intent == "out_of_scope",
+                f"Low-signal query leaked confident in-scope prediction for '{query}': {res}",
+            )
+
+        oos_res = predictor.predict("hôm nay thời tiết thế nào?")
+        self.assertEqual(oos_res.intent, "out_of_scope")
 
 
 if __name__ == "__main__":
