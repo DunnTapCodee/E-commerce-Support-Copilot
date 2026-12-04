@@ -9,6 +9,7 @@ ROOT_DIR = Path(__file__).resolve().parents[3]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 from fastapi import FastAPI, HTTPException
+from contracts.runtime_faults import is_fault_active
 from contracts.schemas import IntentPredictionRequest, IntentPredictionResponse
 from services.intent_service.src.predictor import IntentPredictor
 
@@ -36,13 +37,19 @@ app = FastAPI(title='Bilingual Intent Service', version='2.0.0', lifespan=lifesp
 
 @app.get('/health')
 def health_check():
-    healthy = predictor_instance is not None and predictor_instance.is_loaded
+    llm_down = is_fault_active('external_llm_down')
+    ml_down = is_fault_active('intent_ml_unavailable')
+    active_faults = [f for f in ('external_llm_down', 'intent_ml_unavailable') if is_fault_active(f)]
+    base_loaded = predictor_instance is not None and predictor_instance.is_loaded
+    healthy = base_loaded and not active_faults
+    fault_err = f"Runtime fault(s) active: {', '.join(active_faults)}" if active_faults else load_error
     return {'status': 'healthy' if healthy else 'degraded', 'service': 'intent_service',
-            'model_loaded': healthy,
+            'model_loaded': base_loaded,
             'ml_artifacts_loaded': predictor_instance.has_ml_artifacts if predictor_instance is not None else False,
             'intent_backend': predictor_instance.intent_backend if predictor_instance is not None else None,
             'routing_mode': os.getenv('INTENT_ROUTING_MODE', 'router'),
-            'models': predictor_instance.models if healthy else {}, 'error': load_error}
+            'active_faults': active_faults,
+            'models': predictor_instance.models if base_loaded else {}, 'error': fault_err}
 
 
 @app.post('/predict', response_model=IntentPredictionResponse)

@@ -21,6 +21,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from contracts.continual_learning import append_single_interaction_to_csv
+from contracts.runtime_faults import is_fault_active
 from contracts.safety import clean_draft_header, is_intent_in_scope
 from contracts.schemas import (
     AuditLogCreate,
@@ -95,6 +96,16 @@ order_tools = OrderTools()
 
 @app.get("/health")
 async def health_check():
+    if is_fault_active("conversation_service_down"):
+        return {
+            "status": "degraded",
+            "service": "conversation_service",
+            "port": PORT,
+            "db_healthy": True,
+            "active_sessions": 0,
+            "fault_injected": "conversation_service_down",
+            "error": "Runtime fault active: conversation_service_down",
+        }
     try:
         active_sessions = len(state_store.list_sessions())
         db_ok = True
@@ -507,6 +518,11 @@ async def execute_dialogue_preprocessing(
 @app.post("/api/v1/conversation/chat", response_model=GatewayResponse)
 async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundTasks):
     """Central dialogue execution with concurrent preprocessing (asyncio.gather)."""
+    if is_fault_active("conversation_service_down"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Runtime fault active: conversation_service_down",
+        )
     start_time = time.perf_counter()
     interaction_id = str(uuid.uuid4())
     customer_query = request.query.strip()
@@ -673,6 +689,11 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
 @app.post("/api/v1/conversation/chat_stream")
 async def process_chat_turn_stream(request: QueryRequest):
     """Streaming dialogue execution with Server-Sent Events (SSE) and concurrent preprocessing."""
+    if is_fault_active("conversation_service_down"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Runtime fault active: conversation_service_down",
+        )
     start_time = time.perf_counter()
     interaction_id = str(uuid.uuid4())
     customer_query = request.query.strip()

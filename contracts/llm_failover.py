@@ -9,6 +9,8 @@ import os
 from pathlib import Path
 import ssl
 from typing import Any, AsyncGenerator, Dict, List, Optional, Union
+
+from contracts.runtime_faults import is_fault_active
 try:
     import httpx
 except ImportError:  # Lightweight containers (e.g. telemetry_service) may omit httpx
@@ -66,6 +68,9 @@ def is_external_llm_disabled() -> bool:
 def get_available_api_keys() -> List[str]:
     """Retrieve OpenAI-compatible API keys strictly from environment variables."""
     if is_external_llm_disabled():
+        return []
+    if is_fault_active("external_llm_down"):
+        logger.warning("[LLMFailover] Runtime fault 'external_llm_down' active; blocking external LLM keys.")
         return []
 
     keys: List[str] = []

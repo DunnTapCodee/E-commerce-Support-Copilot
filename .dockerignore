@@ -25,6 +25,7 @@ gateway-openapi.json
 gateway-schemas.json
 *.log
 *.tmp
+data/.runtime_faults.json
 
 # Documentation, Notebooks, Reports
 reports/

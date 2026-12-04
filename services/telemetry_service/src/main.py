@@ -13,6 +13,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from contracts.release_config import ReleaseConfigRegistry
+from contracts.runtime_faults import is_fault_active
 from contracts.schemas import (
     AuditLogCreate,
     HumanActionUpdate,
@@ -51,6 +52,15 @@ app = FastAPI(
 @app.get("/health")
 def health_check():
     """Health check endpoint for telemetry service."""
+    if is_fault_active("telemetry_service_down"):
+        return {
+            "status": "degraded",
+            "service": "telemetry_service",
+            "db_path": str(repo_instance.db_path),
+            "cache": repo_instance.get_cache_stats(),
+            "fault_injected": "telemetry_service_down",
+            "error": "Runtime fault active: telemetry_service_down",
+        }
     db_ok = False
     db_error = None
     db_path = repo_instance.db_path
@@ -89,6 +99,11 @@ def health_check():
 @app.post("/audit/log", status_code=status.HTTP_201_CREATED)
 def record_audit_log(payload: AuditLogCreate):
     """Save or upsert initial interaction audit log."""
+    if is_fault_active("telemetry_service_down"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Runtime fault active: telemetry_service_down",
+        )
     try:
         repo_instance.insert_audit_log(payload)
         return {"status": "success", "interaction_id": payload.interaction_id}
@@ -186,6 +201,11 @@ def evaluate_shadow_deployment(payload: ShadowEvaluationRequest):
 @app.get("/orders/phone/{phone}")
 def get_orders_by_phone(phone: str, customer_id: Optional[str] = None):
     """Retrieve all orders belonging to a phone number."""
+    if is_fault_active("telemetry_service_down"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Runtime fault active: telemetry_service_down",
+        )
     orders = repo_instance.get_orders_by_phone(phone, customer_id=customer_id)
     if not orders:
         raise HTTPException(
@@ -198,6 +218,11 @@ def get_orders_by_phone(phone: str, customer_id: Optional[str] = None):
 @app.get("/orders/{identifier}")
 def get_order_by_identifier(identifier: str, customer_id: Optional[str] = None):
     """Look up order by order_id, phone, tracking_code, or customer_id using LRU cache + indexed SQLite."""
+    if is_fault_active("telemetry_service_down"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Runtime fault active: telemetry_service_down",
+        )
     order = repo_instance.get_order(identifier, customer_id=customer_id)
     if not order:
         raise HTTPException(

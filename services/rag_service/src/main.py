@@ -10,6 +10,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from contracts.runtime_faults import is_fault_active
 from contracts.schemas import (
     RAGGenerateRequest,
     RAGGenerateResponse,
@@ -66,6 +67,16 @@ app = FastAPI(
 @app.get("/health")
 def health_check():
     """Health check for RAG service."""
+    if is_fault_active("rag_service_down"):
+        return {
+            "status": "degraded",
+            "service": "rag_service",
+            "documents_indexed": 0,
+            "index_path": str(INDEX_PATH),
+            "retrieval_method": retriever_instance.method if retriever_instance else RETRIEVAL_METHOD,
+            "fault_injected": "rag_service_down",
+            "error": "Runtime fault active: rag_service_down",
+        }
     num_docs = len(indexer_instance.documents) if indexer_instance else 0
     return {
         "status": "healthy" if num_docs > 0 else "degraded",
@@ -97,6 +108,11 @@ def trigger_ingestion():
 @app.post("/api/v1/rag/retrieve", response_model=List[RetrievedDocument])
 def retrieve_policies(request: RAGRetrieveRequest):
     """Retrieve top-k policy documents with active version filtering."""
+    if is_fault_active("rag_service_down"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Runtime fault active: rag_service_down",
+        )
     if not retriever_instance:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -114,6 +130,11 @@ def retrieve_policies(request: RAGRetrieveRequest):
 @app.post("/api/v1/rag/generate", response_model=RAGGenerateResponse)
 async def generate_draft(request: RAGGenerateRequest):
     """Generate grounded draft response citing policy documents."""
+    if is_fault_active("rag_service_down"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Runtime fault active: rag_service_down",
+        )
     try:
         return await generator_instance.generate_draft(request.query, request.citations)
     except TimeoutError as te:

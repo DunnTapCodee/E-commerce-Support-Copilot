@@ -51,4 +51,7 @@ artifacts/models/intent_eval_en/
 frontend/node_modules/
 frontend/dist/
 
+# Live runtime fault injection state
+data/.runtime_faults.json
+
 docs/lectures

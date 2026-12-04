@@ -8,6 +8,16 @@ import {
 const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
 export const API_BASE = `${RAW_API_BASE_URL}/api/v1/copilot`;
 
+export function getResolvedApiBaseDisplay(): string {
+  if (RAW_API_BASE_URL) {
+    return `${RAW_API_BASE_URL}/api/v1/copilot`;
+  }
+  if (typeof window !== 'undefined') {
+    return `${window.location.origin}/api/v1/copilot (proxy)`;
+  }
+  return '/api/v1/copilot';
+}
+
 export const apiClient = {
   // Fast Buffer Acknowledgement (< 50ms)
   async getFastAck(query: string, sessionId: string, customerId?: string): Promise<{ customer_acknowledgement: string; intent: string }> {
@@ -572,6 +582,98 @@ export const apiClient = {
       body: JSON.stringify(payload),
     });
     if (!res.ok) throw new Error(`Broadcast failed (${res.status})`);
+    return res.json();
+  },
+
+  // Group 5: Live Auto Fault Scanner, Multi-Fault Injection & Recovery Ops
+  async runLiveOpsScan(): Promise<any> {
+    const res = await fetch(`${API_BASE}/ops/live-scan`);
+    if (!res.ok) throw new Error(`Live scan failed (${res.status}): ${await res.text()}`);
+    return res.json();
+  },
+
+  async getRuntimeFaults(): Promise<any> {
+    const res = await fetch(`${API_BASE}/ops/faults`);
+    if (!res.ok) throw new Error(`Get faults failed (${res.status}): ${await res.text()}`);
+    return res.json();
+  },
+
+  async updateRuntimeFaults(payload: {
+    faults?: Record<string, boolean>;
+    ttl_seconds?: number;
+    reason?: string;
+    reset_all?: boolean;
+  }): Promise<any> {
+    const res = await fetch(`${API_BASE}/ops/faults`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(`Update faults failed (${res.status}): ${await res.text()}`);
+    return res.json();
+  },
+
+  async resetAllRuntimeFaults(): Promise<any> {
+    return this.updateRuntimeFaults({ reset_all: true });
+  },
+
+  async listReleaseSnapshots(): Promise<any> {
+    const res = await fetch(`${API_BASE}/ops/releases`);
+    if (!res.ok) throw new Error(`List releases failed (${res.status}): ${await res.text()}`);
+    return res.json();
+  },
+
+  async createReleaseSnapshot(payload?: {
+    notes?: string;
+    created_by?: string;
+    release_gate_status?: string;
+  }): Promise<any> {
+    const res = await fetch(`${API_BASE}/ops/releases/snapshot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {}),
+    });
+    if (!res.ok) throw new Error(`Create snapshot failed (${res.status}): ${await res.text()}`);
+    return res.json();
+  },
+
+  async rollbackReleaseSnapshot(payload: {
+    target_version_id?: string;
+    reason: string;
+    performed_by?: string;
+  }): Promise<any> {
+    const res = await fetch(`${API_BASE}/ops/releases/rollback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      let detail = '';
+      try {
+        detail = (await res.json()).detail || '';
+      } catch {
+        detail = await res.text();
+      }
+      throw new Error(detail || `Rollback failed (${res.status})`);
+    }
+    return res.json();
+  },
+
+  async runIncidentReplay(payload?: { interaction_id?: string; session_id?: string }): Promise<any> {
+    const res = await fetch(`${API_BASE}/ops/replay`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {}),
+    });
+    if (!res.ok) {
+      let detail = '';
+      try {
+        detail = (await res.json()).detail || '';
+      } catch {
+        detail = await res.text();
+      }
+      throw new Error(detail || `Replay failed (${res.status})`);
+    }
     return res.json();
   },
 };

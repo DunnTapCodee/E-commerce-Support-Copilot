@@ -10,6 +10,7 @@ from pathlib import Path
 import logging
 import numpy as np
 from contracts.llm_failover import get_default_openai_model, is_external_llm_disabled
+from contracts.runtime_faults import is_fault_active
 from contracts.schemas import IntentPredictionResponse
 from services.intent_service.src.llm_classifier import LLMIntentClassifier
 from services.intent_service.src.pipeline.dataset import TARGET_INTENTS, OOS_LABEL
@@ -256,6 +257,8 @@ class IntentPredictor:
     @property
     def has_ml_artifacts(self) -> bool:
         """Return True when at least one local ML artifact backend is loaded."""
+        if is_fault_active("intent_ml_unavailable"):
+            return False
         return bool(self.backends) or (self.legacy_model is not None)
 
     @property

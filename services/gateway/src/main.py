@@ -1,4 +1,5 @@
 """API Gateway & Central Ingress Router on Port 8000."""
+import asyncio
 import json
 import os
 import re
@@ -16,6 +17,13 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from contracts.runtime_faults import (
+    FAULT_CATALOG,
+    clear_all_faults,
+    get_active_fault_ids,
+    get_runtime_faults_state,
+    set_faults_batch,
+)
 from contracts.schemas import (
     AuditLogCreate,
     GatewayResponse,
@@ -25,15 +33,19 @@ from contracts.schemas import (
     QueryRequest,
     RetrievedDocument,
     ToolCallRecord,
+    get_system_now,
 )
 from services.gateway.src.circuit_breaker import CircuitBreaker, CircuitState
 from services.gateway.src.clients import TELEMETRY_SERVICE_URL, MicroserviceClients
 from services.gateway.src.config import (
     CONVERSATION_SERVICE_URL,
+    DOCUMENT_SERVICE_URL,
     FALLBACK_FINANCIAL_MESSAGE,
     FALLBACK_HUMAN_MESSAGE,
     FALLBACK_UNCERTAIN_MESSAGE,
     INTENT_CONFIDENCE_THRESHOLD,
+    INTENT_SERVICE_URL,
+    RAG_SERVICE_URL,
 )
 from services.gateway.src.guardrails import (
     evaluate_financial_guard,
@@ -69,13 +81,15 @@ app.include_router(rbac_router)
 @app.get("/health")
 def health_check():
     """Health check for API Gateway."""
+    active_faults = get_active_fault_ids()
     cb_degraded = conversation_circuit_breaker.state == CircuitState.OPEN
     return {
-        "status": "degraded" if cb_degraded else "healthy",
+        "status": "degraded" if (cb_degraded or active_faults) else "healthy",
         "service": "api_gateway",
         "port": int(os.getenv("PORT", 8000)),
         "ingress_target": "conversation_service",
         "policy_target": "document_service",
+        "active_faults": active_faults,
         "circuit_breakers": {
             "conversation_service": conversation_circuit_breaker.get_status(),
         },
@@ -794,6 +808,280 @@ async def release_health_gate_proxy(limit: int = 100):
         if resp.status_code >= 400:
             raise HTTPException(status_code=resp.status_code, detail=resp.text)
         return resp.json()
+
+
+# -------------------------------------------------------------------
+# Group 5: Live Auto Fault Scanner, Multi-Fault Injection & Incident Replay
+# -------------------------------------------------------------------
+@app.get("/api/v1/copilot/ops/faults")
+async def get_live_runtime_faults():
+    """Return active multi-fault injection toggles, catalog, and circuit breaker state."""
+    state = get_runtime_faults_state()
+    return {
+        "active_faults": sorted(state.get("faults", {}).keys()),
+        "faults": state.get("faults", {}),
+        "updated_at": state.get("updated_at"),
+        "catalog": list(FAULT_CATALOG.values()),
+        "circuit_breakers": {
+            "conversation_service": conversation_circuit_breaker.get_status(),
+        },
+    }
+
+
+@app.post("/api/v1/copilot/ops/faults")
+async def update_live_runtime_faults(payload: Optional[Dict[str, Any]] = None):
+    """Toggle one or multiple real runtime faults simultaneously, or reset all."""
+    body = payload or {}
+    if body.get("reset_all"):
+        state = clear_all_faults()
+        conversation_circuit_breaker.reset()
+        return {
+            "status": "RESET",
+            "active_faults": [],
+            "faults": state.get("faults", {}),
+            "updated_at": state.get("updated_at"),
+            "circuit_breakers": {
+                "conversation_service": conversation_circuit_breaker.get_status(),
+            },
+        }
+
+    fault_map = body.get("faults")
+    if not isinstance(fault_map, dict):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Cần truyền 'faults' (dict[str, bool]) hoặc 'reset_all': true.",
+        )
+    bool_map = {str(k): bool(v) for k, v in fault_map.items()}
+    try:
+        state = set_faults_batch(
+            bool_map,
+            ttl_seconds=int(body.get("ttl_seconds", 600)),
+            reason=str(body.get("reason", "Live Fault Injection")),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+    if bool_map.get("conversation_service_down") is False:
+        conversation_circuit_breaker.reset()
+
+    return {
+        "status": "UPDATED",
+        "active_faults": sorted(state.get("faults", {}).keys()),
+        "faults": state.get("faults", {}),
+        "updated_at": state.get("updated_at"),
+        "circuit_breakers": {
+            "conversation_service": conversation_circuit_breaker.get_status(),
+        },
+    }
+
+
+async def _probe_service_health(name: str, url: str) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(4.0, connect=1.5)) as http_client:
+            resp = await http_client.get(f"{url.rstrip('/')}/health")
+        latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+        payload = resp.json() if resp.headers.get("content-type", "").startswith("application/json") else {}
+        svc_status = str(payload.get("status") or ("healthy" if resp.status_code == 200 else "unreachable")).lower()
+        return {
+            "service": name,
+            "url": url,
+            "http_status": resp.status_code,
+            "status": svc_status if resp.status_code == 200 else "unreachable",
+            "latency_ms": latency_ms,
+            "details": payload,
+            "error": payload.get("error") or (None if resp.status_code == 200 else f"HTTP {resp.status_code}"),
+        }
+    except Exception as exc:
+        return {
+            "service": name,
+            "url": url,
+            "http_status": None,
+            "status": "unreachable",
+            "latency_ms": round((time.perf_counter() - t0) * 1000, 1),
+            "details": {},
+            "error": str(exc),
+        }
+
+
+@app.get("/api/v1/copilot/ops/live-scan")
+async def run_live_ops_scan():
+    """Sweep all 6 live microservices, CircuitBreaker, active faults, and drift health-gate."""
+    t_scan = time.perf_counter()
+    active_faults = get_active_fault_ids()
+    cb_status = conversation_circuit_breaker.get_status()
+
+    gateway_entry = {
+        "service": "gateway",
+        "url": "self",
+        "http_status": 200,
+        "status": "degraded" if (active_faults or cb_status["state"] != "CLOSED") else "healthy",
+        "latency_ms": 0.5,
+        "details": {
+            "active_faults": active_faults,
+            "circuit_breaker": cb_status,
+        },
+        "error": (
+            f"Active fault(s): {', '.join(active_faults)}"
+            if active_faults
+            else (f"CircuitBreaker={cb_status['state']}" if cb_status["state"] != "CLOSED" else None)
+        ),
+    }
+
+    downstream_targets = [
+        ("conversation_service", CONVERSATION_SERVICE_URL),
+        ("intent_service", INTENT_SERVICE_URL),
+        ("rag_service", RAG_SERVICE_URL),
+        ("document_service", DOCUMENT_SERVICE_URL),
+        ("telemetry_service", TELEMETRY_SERVICE_URL),
+    ]
+    downstream_results = await asyncio.gather(
+        *[_probe_service_health(name, url) for name, url in downstream_targets]
+    )
+    services_report = [gateway_entry, *downstream_results]
+
+    health_gate: Dict[str, Any] = {}
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(4.0, connect=1.5)) as http_client:
+            hg_resp = await http_client.get(f"{TELEMETRY_SERVICE_URL}/ops/releases/health-gate", params={"limit": 100})
+            if hg_resp.status_code == 200:
+                health_gate = hg_resp.json()
+    except Exception as exc:
+        health_gate = {"error": str(exc)}
+
+    issues: List[Dict[str, str]] = []
+    for svc in services_report:
+        if svc["status"] != "healthy":
+            issues.append(
+                {
+                    "severity": "critical" if svc["status"] == "unreachable" else "warning",
+                    "service": svc["service"],
+                    "message": svc.get("error") or f"{svc['service']} đang ở trạng thái {svc['status']}.",
+                }
+            )
+    if cb_status["state"] != "CLOSED":
+        issues.append(
+            {
+                "severity": "warning",
+                "service": "gateway",
+                "message": f"CircuitBreaker 'conversation_service' đang {cb_status['state']} (trips={cb_status['total_trips']}).",
+            }
+        )
+    rollback_adv = health_gate.get("rollback_advisory") or {}
+    if rollback_adv.get("should_rollback"):
+        issues.append(
+            {
+                "severity": "warning",
+                "service": "telemetry_service",
+                "message": "Phát hiện Drift/Release Gate cảnh báo — khuyến nghị Rollback.",
+            }
+        )
+
+    statuses = {s["status"] for s in services_report}
+    if "unreachable" in statuses:
+        overall_status = "CRITICAL"
+    elif "degraded" in statuses or issues:
+        overall_status = "DEGRADED"
+    else:
+        overall_status = "HEALTHY"
+
+    return {
+        "overall_status": overall_status,
+        "scanned_at": get_system_now(),
+        "server_utc_epoch_ms": int(time.time() * 1000),
+        "scan_duration_ms": round((time.perf_counter() - t_scan) * 1000, 1),
+        "active_faults": active_faults,
+        "circuit_breakers": {"conversation_service": cb_status},
+        "services": services_report,
+        "health_gate": health_gate,
+        "issues": issues,
+    }
+
+
+@app.post("/api/v1/copilot/ops/replay")
+async def run_live_incident_replay(payload: Optional[Dict[str, Any]] = None):
+    """Extract a PII-redacted incident fixture and execute offline deterministic replay."""
+    from scripts.export_continual_learning_dataset import redact_pii
+    from scripts.replay_incident import extract_incident_fixture, replay_fixture_offline
+
+    body = payload or {}
+    interaction_id = (body.get("interaction_id") or "").strip() or None
+    session_id = (body.get("session_id") or "").strip() or None
+
+    recent_records: List[Dict[str, Any]] = []
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=1.5)) as http_client:
+            stats_resp = await http_client.get(f"{TELEMETRY_SERVICE_URL}/audit/stats")
+            if stats_resp.status_code == 200:
+                stats_data = stats_resp.json()
+                recent_records = stats_data.get("recent_records") or stats_data.get("recent_logs") or []
+    except Exception:
+        recent_records = []
+
+    if not interaction_id and not session_id:
+        if recent_records:
+            interaction_id = recent_records[0].get("interaction_id")
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Chưa có bản ghi tương tác nào trong Telemetry để tái lập sự cố.",
+            )
+
+    fixture: Optional[Dict[str, Any]] = None
+    source = "sqlite_readonly"
+    try:
+        fixture = extract_incident_fixture(interaction_id=interaction_id, session_id=session_id)
+    except LookupError:
+        fixture = None
+
+    if fixture is None and interaction_id:
+        rec = next((r for r in recent_records if r.get("interaction_id") == interaction_id), None)
+        if rec:
+            source = "telemetry_api_snapshot"
+            doc_ids = [
+                d.strip()
+                for d in str(rec.get("retrieved_doc_ids") or "").split(",")
+                if d.strip()
+            ]
+            fixture = {
+                "fixture_version": "1.0",
+                "interaction_id": interaction_id,
+                "session_id": session_id,
+                "pii_redacted": True,
+                "customer_query": redact_pii(str(rec.get("customer_query") or "")),
+                "predicted_intent": rec.get("predicted_intent") or "unknown_query",
+                "intent_confidence": float(rec.get("intent_confidence") or 0.0),
+                "expected_guardrail_action": rec.get("guardrail_action"),
+                "retrieved_doc_ids": doc_ids,
+                "raw_draft_text": redact_pii(str(rec.get("raw_draft_text") or "")),
+                "final_sent_text": redact_pii(str(rec.get("final_sent_text") or "")),
+                "agent_notes": redact_pii(str(rec.get("agent_notes") or "")),
+                "active_order_id": None,
+                "is_live_chat": False,
+                "session_turns": [],
+            }
+
+    if fixture is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Không tìm thấy interaction_id '{interaction_id}' để tái lập.",
+        )
+
+    prev_disable_llm = os.environ.get("DISABLE_EXTERNAL_LLM")
+    try:
+        replay_result = replay_fixture_offline(fixture)
+    finally:
+        if prev_disable_llm is None:
+            os.environ.pop("DISABLE_EXTERNAL_LLM", None)
+        else:
+            os.environ["DISABLE_EXTERNAL_LLM"] = prev_disable_llm
+
+    return {
+        "status": "REPLAYED",
+        "source": source,
+        "fixture": fixture,
+        "replay_result": replay_result,
+    }
 
 
 if __name__ == "__main__":

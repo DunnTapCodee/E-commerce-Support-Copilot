@@ -23,6 +23,7 @@ import {
   QaPillarConfig,
 } from '../../lib/qa-catalog';
 import { FoundationsTestPanel } from './testing/FoundationsTestPanel';
+import { LiveOpsPanel } from './testing/LiveOpsPanel';
 
 const IMPLEMENTED_TESTING_IDS = new Set([
   't-foundations',
@@ -37,6 +38,13 @@ const IMPLEMENTED_TESTING_IDS = new Set([
   't-3.1',
   't-3.2',
   't-3.3',
+]);
+
+const LIVE_OPS_TESTING_IDS = new Set([
+  't-versioning',
+  't-5.1',
+  't-5.2',
+  't-5.3',
 ]);
 
 interface QaWorkspaceShellProps {
@@ -250,7 +258,9 @@ export const QaWorkspaceShell: React.FC<QaWorkspaceShellProps> = ({ config }) =>
           </div>
 
           {/* Workspace Body: Plug in implemented waves, keep clean placeholder for upcoming ones */}
-          {config.id === 'testing' && IMPLEMENTED_TESTING_IDS.has(selectedId) ? (
+          {config.id === 'testing' && LIVE_OPS_TESTING_IDS.has(selectedId) ? (
+            <LiveOpsPanel selectionId={selectedId} onSelectItem={setSelectedId} />
+          ) : config.id === 'testing' && IMPLEMENTED_TESTING_IDS.has(selectedId) ? (
             <FoundationsTestPanel selectionId={selectedId} onSelectItem={setSelectedId} />
           ) : (
             <div className="flex-1 flex items-center justify-center p-8">
