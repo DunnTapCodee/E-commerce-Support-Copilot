@@ -177,3 +177,8 @@ f9f08e2b-a946-4b4d-9d25-9acf74813a05,1_standalone,Kiểm tra giúp mình đơn c
 195c3ab7-8aa8-42e6-9682-4662b818c3af,3_rewritten,gói TikiPRO lj v,Gói TikiPRO là gì và gói này có những quyền lợi gì?,out_of_scope,0.9,0,AUTO_LLM,2026-11-24 16:51:04
 3ef98ab2-6ec1-4c96-8c80-99d557426e59,3_rewritten,gói TikiPRO lj v,Gói TikiPRO là gì và gói này có quyền lợi gì đối với đơn hàng ORD-1070 của khách hàng Bùi Thị An?,track_order,0.9735,0,AUTO_LLM,2026-11-24 16:54:33
 c881ddde-3507-4fa5-8066-4de0f2952b27,3_rewritten,gói TikiPRO lj v,Gói TikiPRO của đơn hàng ORD-1070 là gì vậy?,track_order,0.9735,0,AUTO_LLM,2026-11-24 16:54:46
+b6270f9f-dde9-4713-8b5c-cbbf72e4cd15,1_standalone,đơn hàng của mình là gì,đơn hàng của mình là gì,track_order,0.3158,0,DRAFT_GENERATED,2026-12-04 11:07:29
+13275ee8-db99-4307-a08f-2426d8f299bf,1_standalone,đơn hàng của mình là gì,đơn hàng của mình là gì,track_order,0.65,0,DRAFT_GENERATED,2026-12-04 11:08:21
+2e23545a-33e7-431b-96ca-c0fdb2819476,1_standalone,tai nghe bluetooth mua tận 2 c à,tai nghe bluetooth mua tận 2 c à,track_order,0.9,0,DRAFT_GENERATED,2026-12-04 11:09:10
+44142c30-664a-4a03-a773-33e5f90eca77,1_standalone,oke mỗi cái bnhieu tièn,oke mỗi cái bnhieu tièn,track_order,0.9,0,DRAFT_GENERATED,2026-12-04 11:09:43
+10bdf82a-d7cc-4a4c-9221-1bf98bb33eeb,1_standalone,oke mỗi cái bnhieu tièn,oke mỗi cái bnhieu tièn,track_order,0.9,0,DRAFT_GENERATED,2026-12-04 11:11:05

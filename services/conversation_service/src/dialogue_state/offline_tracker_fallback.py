@@ -21,6 +21,7 @@ TOPIC_SWITCH_KEYWORDS = (
 _CHITCHAT_INTENTS = frozenset({
     "chitchat_greeting", "chitchat_thanks", "chitchat_confirm", "greeting", "chitchat",
 })
+_NON_CARRYOVER_INTENTS = _CHITCHAT_INTENTS | {"out_of_scope", "unknown_query"}
 
 
 class OfflineTrackerFallback:
@@ -63,7 +64,7 @@ class OfflineTrackerFallback:
     ) -> Tuple[str, float, bool]:
         """Deterministic transition arbiter used for offline/fallback and non-LLM turns."""
         if input_type == "chitchat":
-            if state.active_intent and state.active_intent not in _CHITCHAT_INTENTS:
+            if state.active_intent and state.active_intent not in _NON_CARRYOVER_INTENTS:
                 return state.active_intent, 0.90, False
             q_low = user_text.lower().strip()
             if any(k in q_low for k in ("cam on", "cảm ơn", "thanks", "thank")):
@@ -82,7 +83,7 @@ class OfflineTrackerFallback:
                 and (not state.active_intent or has_explicit_topic)
             ):
                 return ml_intent_resp.intent, ml_intent_resp.confidence, (ml_intent_resp.intent != state.active_intent)
-            if state.active_intent and state.active_intent not in _CHITCHAT_INTENTS:
+            if state.active_intent and state.active_intent not in _NON_CARRYOVER_INTENTS:
                 return state.active_intent, 0.90, False
             if "order_id" in extracted_facts:
                 return "track_order", 0.85, True
@@ -104,7 +105,11 @@ class OfflineTrackerFallback:
             if new_conf >= INTENT_CONFIDENCE_THRESHOLD:
                 return new_intent, new_conf, (new_intent != state.active_intent)
 
-            if state.active_intent and new_conf < INTENT_CONFIDENCE_THRESHOLD:
+            if (
+                state.active_intent
+                and state.active_intent not in _NON_CARRYOVER_INTENTS
+                and new_conf < INTENT_CONFIDENCE_THRESHOLD
+            ):
                 if any(k in user_text.lower() for k in ("nó", "đơn", "hàng", "sản phẩm", "ship")):
                     return state.active_intent, 0.65, False
 

@@ -181,6 +181,33 @@ class TestCredentialAndOfflineIsolation(unittest.TestCase):
                         self.assertEqual(resp.model_name, "mock-online-llm")
                         mock_predict.assert_called_once()
 
+    def test_crlf_trailing_whitespace_stripped_in_base_url_and_model(self):
+        """Windows CRLF trailing characters in OPENAI_BASE_URL/OPENAI_MODEL must be stripped cleanly."""
+        resp_200 = MagicMock(status_code=200)
+        resp_200.json.return_value = {"choices": [{"message": {"content": "ok"}}]}
+
+        with patch.dict(
+            os.environ,
+            {
+                "OPENAI_API_KEY": "mock-primary\r",
+                "OPENAI_API_KEY_BACKUP": "",
+                "OPENAI_API_KEYS": "",
+                "OPENAI_BASE_URL": "https://api.xah.io/v1/\r\n",
+                "OPENAI_MODEL": "vantoanbk57/deepseek-v4.1-flash\r",
+                "DISABLE_EXTERNAL_LLM": "",
+            },
+            clear=False,
+        ):
+            self.assertEqual(llm_failover.get_default_openai_model(), "vantoanbk57/deepseek-v4.1-flash")
+            self.assertEqual(llm_failover.get_available_api_keys(), ["mock-primary"])
+            with patch("contracts.llm_failover.requests.post", return_value=resp_200) as mock_post:
+                res = llm_failover.call_chat_completion_sync_with_failover(
+                    {"model": llm_failover.get_default_openai_model(), "messages": []}
+                )
+                self.assertIsNotNone(res)
+                self.assertEqual(mock_post.call_args.args[0], "https://api.xah.io/v1/chat/completions")
+                self.assertEqual(mock_post.call_args.kwargs["headers"]["Authorization"], "Bearer mock-primary")
+
 
 if __name__ == "__main__":
     unittest.main()

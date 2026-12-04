@@ -29,7 +29,24 @@ DEFAULT_OPENAI_MODEL = "vantoanbk57/deepseek-v4.1-flash"
 
 def get_default_openai_model() -> str:
     """Single source of truth for configured OpenAI-compatible model ID."""
-    return os.getenv("OPENAI_MODEL") or os.getenv("LLM_MODEL") or DEFAULT_OPENAI_MODEL
+    raw = os.getenv("OPENAI_MODEL") or os.getenv("LLM_MODEL") or DEFAULT_OPENAI_MODEL
+    return raw.strip() or DEFAULT_OPENAI_MODEL
+
+
+def _resolve_chat_completions_url(base_url: Optional[str] = None) -> str:
+    """Resolve OpenAI-compatible chat/completions URL cleanly even with CRLF env values."""
+    raw_base = (base_url or os.getenv("OPENAI_BASE_URL") or DEFAULT_OPENAI_BASE_URL).strip().rstrip("/")
+    return f"{raw_base}/chat/completions"
+
+
+def _sanitize_payload(payload: Dict[str, Any], stream: bool = False) -> Dict[str, Any]:
+    """Copy request payload while stripping accidental CR/LF whitespace on model id."""
+    req_payload = dict(payload)
+    if isinstance(req_payload.get("model"), str):
+        req_payload["model"] = req_payload["model"].strip()
+    if stream:
+        req_payload["stream"] = True
+    return req_payload
 
 
 def _resolve_ca_bundle() -> Optional[str]:
@@ -101,12 +118,13 @@ async def call_chat_completion_with_failover(
     headers: Optional[Dict[str, str]] = None,
 ) -> Optional[Dict[str, Any]]:
     """Execute chat completion with automatic failover across multiple keys."""
-    url = f"{(base_url or os.getenv('OPENAI_BASE_URL', 'https://api.xah.io/v1')).rstrip('/')}/chat/completions"
+    url = _resolve_chat_completions_url(base_url)
     keys = get_available_api_keys()
     if not keys:
         logger.debug("[LLMFailover] No OpenAI-compatible API keys available; skipping request.")
         return None
 
+    req_payload = _sanitize_payload(payload)
     base_headers = dict(headers or {})
     base_headers["Content-Type"] = "application/json"
 
@@ -119,7 +137,7 @@ async def call_chat_completion_with_failover(
 
         try:
             async with httpx.AsyncClient(timeout=timeout, verify=get_tls_verify_for_httpx()) as client:
-                resp = await client.post(url, json=payload, headers=req_headers)
+                resp = await client.post(url, json=req_payload, headers=req_headers)
                 if resp.status_code == 200:
                     data = resp.json()
                     choices = data.get("choices", [])
@@ -157,12 +175,13 @@ def call_chat_completion_sync_with_failover(
     headers: Optional[Dict[str, str]] = None,
 ) -> Optional[Dict[str, Any]]:
     """Synchronous chat completion with automatic failover (for sync classifiers)."""
-    url = f"{(base_url or os.getenv('OPENAI_BASE_URL', 'https://api.xah.io/v1')).rstrip('/')}/chat/completions"
+    url = _resolve_chat_completions_url(base_url)
     keys = get_available_api_keys()
     if not keys:
         logger.debug("[LLMFailover Sync] No OpenAI-compatible API keys available; skipping request.")
         return None
 
+    req_payload = _sanitize_payload(payload)
     base_headers = dict(headers or {})
     base_headers["Content-Type"] = "application/json"
 
@@ -175,7 +194,7 @@ def call_chat_completion_sync_with_failover(
             if requests is not None:
                 resp = requests.post(
                     url,
-                    json=payload,
+                    json=req_payload,
                     headers=req_headers,
                     timeout=timeout,
                     verify=get_tls_verify_for_requests(),
@@ -183,7 +202,7 @@ def call_chat_completion_sync_with_failover(
             else:
                 resp = httpx.post(
                     url,
-                    json=payload,
+                    json=req_payload,
                     headers=req_headers,
                     timeout=timeout,
                     verify=get_tls_verify_for_httpx(),
@@ -215,7 +234,7 @@ async def stream_chat_completion_with_failover(
     headers: Optional[Dict[str, str]] = None,
 ) -> AsyncGenerator[str, None]:
     """Stream chat completion tokens (Server-Sent Events) with initial connection failover."""
-    url = f"{(base_url or os.getenv('OPENAI_BASE_URL', 'https://api.xah.io/v1')).rstrip('/')}/chat/completions"
+    url = _resolve_chat_completions_url(base_url)
     keys = get_available_api_keys()
     if not keys:
         logger.debug("[LLMFailover Stream] No OpenAI-compatible API keys available; skipping stream.")
@@ -224,8 +243,7 @@ async def stream_chat_completion_with_failover(
     base_headers = dict(headers or {})
     base_headers["Content-Type"] = "application/json"
 
-    req_payload = dict(payload)
-    req_payload["stream"] = True
+    req_payload = _sanitize_payload(payload, stream=True)
 
     for idx, key in enumerate(keys):
         req_headers = dict(base_headers)

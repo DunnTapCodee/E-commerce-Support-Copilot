@@ -199,6 +199,59 @@ class TestDialogueTracker(unittest.TestCase):
         self.assertEqual(guard.action_type, "ESCALATE_HUMAN")
         self.assertEqual(mode, "low_confidence_abstain")
 
+    def test_low_confidence_question_after_chitchat_never_reuses_chitchat_intent(self):
+        """Non-task prior states (chitchat/oos/unknown) must not hijack low-confidence follow-ups."""
+        low_ml = IntentPredictionResponse(
+            intent="track_order",
+            confidence=0.42,
+            is_in_scope=True,
+            model_name="tfidf_logreg_numpy_vi",
+            all_probabilities={"track_order": 0.42},
+        )
+        for prior_intent in ("chitchat_greeting", "chitchat_thanks", "out_of_scope"):
+            self.state.active_intent = prior_intent
+            resolved_intent, resolved_conf, switched = self.tracker.resolve_intent_transition_sync(
+                user_text="đơn hàng này sao chưa thấy giao",
+                input_type="new_question",
+                extracted_facts={},
+                ml_intent_resp=low_ml,
+                state=self.state,
+            )
+            self.assertEqual(resolved_intent, "track_order")
+            self.assertAlmostEqual(resolved_conf, 0.42)
+            self.assertTrue(switched)
+
+            guard, _, _, _, mode = ResponsePolicyDispatcher.dispatch(
+                user_query="đơn hàng này sao chưa thấy giao",
+                input_type="new_question",
+                intent_resp=IntentPredictionResponse(
+                    intent=resolved_intent,
+                    confidence=resolved_conf,
+                    is_in_scope=True,
+                    all_probabilities={"track_order": 0.42},
+                ),
+                order_data=None,
+                citations=[],
+                has_expired_policy=False,
+                is_live_chat=False,
+            )
+            self.assertFalse(guard.allow_llm)
+            self.assertEqual(guard.action_type, "ESCALATE_HUMAN")
+            self.assertEqual(mode, "low_confidence_abstain")
+
+        # Negative case: valid domain active_intent still carries over on vague reference ("đơn này")
+        self.state.active_intent = "return_product"
+        kept_intent, kept_conf, switched_back = self.tracker.resolve_intent_transition_sync(
+            user_text="đơn hàng này xử lý lâu không",
+            input_type="new_question",
+            extracted_facts={},
+            ml_intent_resp=low_ml,
+            state=self.state,
+        )
+        self.assertEqual(kept_intent, "return_product")
+        self.assertAlmostEqual(kept_conf, 0.65)
+        self.assertFalse(switched_back)
+
 
 class TestMemoryAndSummary(unittest.TestCase):
     def test_turn_buffer_and_summary(self):
