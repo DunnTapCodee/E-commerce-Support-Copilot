@@ -53,5 +53,7 @@ frontend/dist/
 
 # Live runtime fault injection state
 data/.runtime_faults.json
+data/.active_runtime_config.json
+data/.release_bundles/
 
 docs/lectures

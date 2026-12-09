@@ -158,7 +158,14 @@ class AuditLogCreate(BaseModel):
     latency_ms: int = Field(default=0, ge=0, description="End-to-end processing latency")
     model_name: Optional[str] = None
     generation_mode: Optional[str] = None
+    rewritten_query: Optional[str] = None
     components_used: Dict[str, str] = Field(default_factory=dict)
+
+
+class IntentFeedbackRequest(BaseModel):
+    """Explicit staff Like/Dislike verdict on predicted intent for continual learning gating."""
+    interaction_id: str = Field(..., description="Target interaction ID")
+    feedback: Optional[Literal["LIKE", "DISLIKE"]] = Field(default=None)
 
 
 class HumanActionUpdate(BaseModel):

@@ -49,6 +49,8 @@ def init_db(db_path: Path, mock_orders_path: Optional[Path] = None) -> None:
             ("model_name", "TEXT"),
             ("generation_mode", "TEXT"),
             ("components_used_json", "TEXT"),
+            ("intent_feedback", "TEXT NULL"),
+            ("rewritten_query", "TEXT NULL"),
         ]
         existing_cols = {col[1] for col in conn.execute("PRAGMA table_info(telemetry_logs);").fetchall()}
         for col_name, col_type in columns_to_add:

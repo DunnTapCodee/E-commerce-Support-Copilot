@@ -694,17 +694,9 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         model_name=final_intent_resp.model_name,
         generation_mode=gen_mode,
         components_used=components_used,
-    )
-    background_tasks.add_task(telemetry_client.record_audit_log, audit_payload)
-    background_tasks.add_task(
-        append_single_interaction_to_csv,
-        interaction_id=interaction_id,
-        customer_query=customer_query,
-        predicted_intent=effective_intent,
-        confidence=effective_conf,
-        human_action="DRAFT_GENERATED",
         rewritten_query=prep.get("rewritten_query"),
     )
+    background_tasks.add_task(telemetry_client.record_audit_log, audit_payload)
 
     # Format session turns for UI inspector
     ui_turns = [
@@ -942,19 +934,9 @@ async def process_chat_turn_stream(request: QueryRequest, raw_request: Request):
             model_name=prep["final_intent_resp"].model_name,
             generation_mode=final_gen_mode,
             components_used=final_components_used,
+            rewritten_query=prep.get("rewritten_query"),
         )
         asyncio.create_task(telemetry_client.record_audit_log(audit_payload))
-        asyncio.create_task(
-            asyncio.to_thread(
-                append_single_interaction_to_csv,
-                interaction_id=interaction_id,
-                customer_query=customer_query,
-                predicted_intent=prep["effective_intent"],
-                confidence=prep["effective_conf"],
-                human_action="DRAFT_GENERATED",
-                rewritten_query=prep.get("rewritten_query"),
-            )
-        )
 
         # Event N+1: Final Done Event
         done_payload = {

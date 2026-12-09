@@ -690,6 +690,8 @@ export const apiClient = {
     notes?: string;
     created_by?: string;
     release_gate_status?: string;
+    config?: Record<string, any>;
+    version_id?: string;
   }): Promise<any> {
     const res = await fetch(`${API_BASE}/ops/releases/snapshot`, {
       method: 'POST',
@@ -697,6 +699,28 @@ export const apiClient = {
       body: JSON.stringify(payload || {}),
     });
     if (!res.ok) throw new Error(`Create snapshot failed (${res.status}): ${await res.text()}`);
+    return res.json();
+  },
+
+  async getReleaseHealthGate(limit = 100): Promise<any> {
+    const res = await fetch(`${API_BASE}/ops/releases/health-gate?limit=${limit}`);
+    if (!res.ok) throw new Error(`Health gate failed (${res.status}): ${await res.text()}`);
+    return res.json();
+  },
+
+  async submitIntentFeedback(interactionId: string, feedback: 'LIKE' | 'DISLIKE' | null): Promise<any> {
+    const res = await fetch(`${API_BASE}/intent-feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ interaction_id: interactionId, feedback }),
+    });
+    if (!res.ok) throw new Error(`Intent feedback failed (${res.status}): ${await res.text()}`);
+    return res.json();
+  },
+
+  async getContinualLearningLive(limit = 50): Promise<any> {
+    const res = await fetch(`${API_BASE}/continual-learning/live?limit=${limit}`);
+    if (!res.ok) throw new Error(`Get continual learning failed (${res.status}): ${await res.text()}`);
     return res.json();
   },
 

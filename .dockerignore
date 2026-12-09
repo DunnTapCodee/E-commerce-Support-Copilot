@@ -26,6 +26,8 @@ gateway-schemas.json
 *.log
 *.tmp
 data/.runtime_faults.json
+data/.active_runtime_config.json
+data/.release_bundles/
 
 # Documentation, Notebooks, Reports
 reports/

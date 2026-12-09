@@ -7,6 +7,12 @@ import re
 from typing import Any, Dict, List, Optional
 import uuid
 
+from contracts.continual_learning import (
+    DEFAULT_CSV_PATH,
+    remove_interaction_from_csv,
+    update_csv_human_action_if_present,
+    upsert_liked_interaction_to_csv,
+)
 from contracts.order_actions import evaluate_order_action_eligibility
 from contracts.schemas import (
     AuditLogCreate,
@@ -44,10 +50,24 @@ def _parse_timestamp_utc(ts: Optional[str], naive_tz: timezone = timezone.utc) -
 class TelemetryRepository:
     """Manages persistence of telemetry audit records and cached order queries."""
 
-    def __init__(self, db_path: Path, mock_orders_path: Path, cache_size: int = 256):
+    def __init__(
+        self,
+        db_path: Path,
+        mock_orders_path: Path,
+        cache_size: int = 256,
+        csv_path: Optional[Path] = None,
+    ):
         self.db_path = db_path
         self.mock_orders_path = mock_orders_path
         self.cache = OrderLRUCache(max_size=cache_size)
+        self.csv_path = Path(csv_path) if csv_path is not None else None
+
+    def _resolved_csv_path(self) -> Optional[Path]:
+        if self.csv_path is not None:
+            return self.csv_path
+        if self.db_path.name == "copilot_telemetry.sqlite3":
+            return DEFAULT_CSV_PATH
+        return None
 
     def insert_audit_log(self, record: AuditLogCreate) -> None:
         """Insert or update initial interaction log with explicit +07:00 timestamp."""
@@ -58,8 +78,8 @@ class TelemetryRepository:
                 INSERT INTO telemetry_logs
                 (interaction_id, timestamp, customer_query, predicted_intent, intent_confidence,
                  guardrail_action, retrieved_doc_ids, raw_draft_text, latency_ms,
-                 model_name, generation_mode, components_used_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 model_name, generation_mode, rewritten_query, components_used_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(interaction_id) DO UPDATE SET
                  timestamp=excluded.timestamp,
                  customer_query=excluded.customer_query,
@@ -71,6 +91,7 @@ class TelemetryRepository:
                  latency_ms=excluded.latency_ms,
                  model_name=excluded.model_name,
                  generation_mode=excluded.generation_mode,
+                 rewritten_query=excluded.rewritten_query,
                  components_used_json=excluded.components_used_json;
                 """,
                 (
@@ -85,6 +106,7 @@ class TelemetryRepository:
                     record.latency_ms,
                     record.model_name,
                     record.generation_mode,
+                    record.rewritten_query,
                     json.dumps(record.components_used, ensure_ascii=False),
                 ),
             )
@@ -147,7 +169,66 @@ class TelemetryRepository:
                 ),
             )
             conn.commit()
-            return cursor.rowcount > 0
+            updated_ok = cursor.rowcount > 0
+
+        if updated_ok:
+            csv_target = self._resolved_csv_path()
+            if csv_target is not None:
+                update_csv_human_action_if_present(
+                    update.interaction_id,
+                    action,
+                    output_path=csv_target,
+                )
+        return updated_ok
+
+    def update_intent_feedback(
+        self,
+        interaction_id: str,
+        feedback: Optional[str],
+    ) -> Optional[Dict[str, Any]]:
+        """Persist staff Like/Dislike on predicted intent and sync continual learning CSV."""
+        with get_db_connection(self.db_path) as conn:
+            row = conn.execute(
+                """
+                SELECT interaction_id, customer_query, predicted_intent,
+                       intent_confidence, human_action, rewritten_query
+                FROM telemetry_logs
+                WHERE interaction_id = ?;
+                """,
+                (interaction_id,),
+            ).fetchone()
+            if not row:
+                return None
+
+            conn.execute(
+                "UPDATE telemetry_logs SET intent_feedback = ? WHERE interaction_id = ?;",
+                (feedback, interaction_id),
+            )
+            conn.commit()
+
+        csv_target = self._resolved_csv_path()
+        csv_synced = False
+        if csv_target is not None:
+            if feedback == "LIKE":
+                res = upsert_liked_interaction_to_csv(
+                    interaction_id=interaction_id,
+                    customer_query=row["customer_query"],
+                    predicted_intent=row["predicted_intent"],
+                    confidence=float(row["intent_confidence"] or 0.0),
+                    human_action=row["human_action"] or "PENDING_DRAFT",
+                    rewritten_query=row["rewritten_query"],
+                    output_path=csv_target,
+                )
+                csv_synced = res is not None
+            else:
+                remove_interaction_from_csv(interaction_id, output_path=csv_target)
+                csv_synced = True
+
+        return {
+            "interaction_id": interaction_id,
+            "intent_feedback": feedback,
+            "csv_synced": csv_synced,
+        }
 
     def get_stats(self) -> Dict[str, Any]:
         """Aggregate audit statistics for dashboards, including Module 4 Safety Metrics."""
@@ -200,6 +281,14 @@ class TelemetryRepository:
                 "SELECT COUNT(*) FROM telemetry_logs WHERE is_continual_learning = 1;"
             ).fetchone()[0] or 0
 
+            intent_liked_count = conn.execute(
+                "SELECT COUNT(*) FROM telemetry_logs WHERE intent_feedback = 'LIKE';"
+            ).fetchone()[0] or 0
+
+            intent_disliked_count = conn.execute(
+                "SELECT COUNT(*) FROM telemetry_logs WHERE intent_feedback = 'DISLIKE';"
+            ).fetchone()[0] or 0
+
             intent_counts = conn.execute(
                 """
                 SELECT predicted_intent, COUNT(*) as count
@@ -244,6 +333,8 @@ class TelemetryRepository:
             "rubber_stamping_rate": rubber_rate,
             "mean_edit_distance": round(float(avg_edit_dist), 4),
             "continual_learning_pool_count": cl_count,
+            "intent_liked_count": intent_liked_count,
+            "intent_disliked_count": intent_disliked_count,
             "average_latency_ms": round(float(avg_latency), 2),
             "avg_latency_ms": round(float(avg_latency), 2),
             "recent_records": records,

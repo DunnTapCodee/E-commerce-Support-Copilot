@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Tuple
 from contracts.order_actions import detect_order_action_intent
+from contracts.release_config import get_effective_runtime_config
 from contracts.safety import is_intent_in_scope, is_valid_confidence, policy_temporal_status
 from contracts.schemas import (
     GuardrailResult,
@@ -223,7 +224,10 @@ class ResponsePolicyDispatcher:
             )
             return guard, draft, None, AGENT_GUIDANCE["low_confidence"], "blocked_intent_unavailable"
 
-        if not DISABLE_CONFIDENCE_GUARD and confidence < INTENT_CONFIDENCE_THRESHOLD:
+        active_conf_threshold = float(
+            get_effective_runtime_config().get("intent_confidence_threshold", INTENT_CONFIDENCE_THRESHOLD)
+        )
+        if not DISABLE_CONFIDENCE_GUARD and confidence < active_conf_threshold:
             guard = GuardrailResult(
                 allow_llm=False,
                 action_type="ESCALATE_HUMAN",

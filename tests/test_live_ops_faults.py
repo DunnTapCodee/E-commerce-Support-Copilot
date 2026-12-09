@@ -116,3 +116,31 @@ def test_gateway_ops_faults_and_live_scan(tmp_path, monkeypatch):
     reset_json = reset_resp.json()
     assert reset_json["active_faults"] == []
     assert reset_json["circuit_breakers"]["conversation_service"]["state"] == "CLOSED"
+
+
+def test_intent_and_document_service_fault_hooks(tmp_path, monkeypatch):
+    import services.document_service.src.main as doc_main
+    import services.intent_service.src.main as intent_main
+
+    fault_file = tmp_path / "runtime_faults.json"
+    monkeypatch.setenv("RUNTIME_FAULTS_PATH", str(fault_file))
+    clear_all_faults()
+
+    with TestClient(intent_main.app) as intent_client, TestClient(doc_main.app) as doc_client:
+        set_faults_batch({"intent_service_down": True, "document_service_down": True})
+
+        ih = intent_client.get("/health")
+        assert ih.status_code == 200
+        assert ih.json()["status"] == "degraded"
+        assert "intent_service_down" in ih.json()["active_faults"]
+        assert intent_client.post("/predict", json={"query": "kiem tra don hang"}).status_code == 503
+
+        dh = doc_client.get("/health")
+        assert dh.status_code == 200
+        assert dh.json()["status"] == "degraded"
+        assert doc_client.get("/api/v1/documents/policies").status_code == 503
+
+        clear_all_faults()
+        assert intent_client.get("/health").json()["status"] == "healthy"
+        assert doc_client.get("/health").json()["status"] == "healthy"
+        assert doc_client.get("/api/v1/documents/policies").status_code == 200

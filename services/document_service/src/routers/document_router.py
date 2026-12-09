@@ -1,6 +1,8 @@
 """FastAPI Router for Document and Policy Management (Port 8004)."""
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+
+from contracts.runtime_faults import is_fault_active
 
 from contracts.schemas import (
     PolicyAuditLogEntry,
@@ -18,7 +20,19 @@ from services.document_service.src.policy_filter import (
 )
 from services.document_service.src.policy_manager import policy_manager
 
-router = APIRouter(prefix="/api/v1/documents", tags=["documents"])
+def _check_document_service_fault() -> None:
+    if is_fault_active("document_service_down"):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Runtime fault active: document_service_down",
+        )
+
+
+router = APIRouter(
+    prefix="/api/v1/documents",
+    tags=["documents"],
+    dependencies=[Depends(_check_document_service_fault)],
+)
 
 
 @router.post("/filter-preview", response_model=PolicyFilterResult)

@@ -178,6 +178,7 @@ class IntentPredictor:
         if self.routing_mode not in {'router', 'multilingual'}:
             raise ValueError('INTENT_ROUTING_MODE must be router or multilingual')
 
+        self._explicit_backend = intent_backend is not None
         self.intent_backend = (intent_backend or os.getenv("INTENT_BACKEND", "llm")).lower()
         if self.intent_backend not in {"llm", "hybrid", "ml"}:
             raise ValueError(
@@ -375,13 +376,20 @@ class IntentPredictor:
         return self.llm_classifier._semantic_fallback(query)
 
     def predict(self, query: str) -> IntentPredictionResponse:
+        active_backend = self.intent_backend
+        if not getattr(self, "_explicit_backend", False):
+            from contracts.release_config import get_effective_runtime_config
+            cand = str(get_effective_runtime_config().get("intent_backend") or self.intent_backend).strip().lower()
+            if cand in {"llm", "hybrid", "ml"}:
+                active_backend = cand
+
         # 1. Pure ML mode (chỉ dùng ML offline, không gọi LLM)
-        if self.intent_backend == "ml":
+        if active_backend == "ml":
             return self._predict_ml(query)
 
         # 2. Explicit offline isolation mode: avoid any external LLM calls
         if is_external_llm_disabled():
-            if self.intent_backend == "hybrid" and self.has_ml_artifacts:
+            if active_backend == "hybrid" and self.has_ml_artifacts:
                 return self._predict_ml(query)
             return self.llm_classifier._semantic_fallback(query)
 

@@ -12,12 +12,14 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from contracts.continual_learning import read_recent_csv_rows
 from contracts.release_config import ReleaseConfigRegistry
 from contracts.runtime_faults import is_fault_active
 from contracts.schemas import (
     AuditLogCreate,
     HumanActionUpdate,
     IncidentBroadcastRequest,
+    IntentFeedbackRequest,
     OrderActionDecisionRequest,
     OrderActionProposal,
     OrderCancelRequest,
@@ -161,6 +163,25 @@ def get_continual_learning_pool(limit: int = 50):
         "count": len(repo_instance.get_continual_learning_pool(limit)),
         "samples": repo_instance.get_continual_learning_pool(limit),
     }
+
+
+@app.post("/audit/intent-feedback")
+def record_intent_feedback(payload: IntentFeedbackRequest):
+    """Record explicit Like/Dislike on predicted intent and gate continual learning CSV."""
+    res = repo_instance.update_intent_feedback(payload.interaction_id, payload.feedback)
+    if not res:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Không tìm thấy interaction_id cần đánh giá intent.",
+        )
+    return {"status": "recorded", **res}
+
+
+@app.get("/audit/continual_learning/csv")
+def get_continual_learning_csv_live(limit: int = 50):
+    """Return latest rows from data/continual_learning_dataset.csv for live monitoring."""
+    csv_target = repo_instance._resolved_csv_path()
+    return read_recent_csv_rows(limit=limit, output_path=csv_target)
 
 
 class ShadowEvaluationRequest(BaseModel):
@@ -340,8 +361,12 @@ def record_incident_broadcast(payload: IncidentBroadcastRequest):
 def _get_release_registry() -> ReleaseConfigRegistry:
     reg_env = os.getenv("RELEASE_REGISTRY_PATH")
     if reg_env:
-        return ReleaseConfigRegistry(Path(reg_env))
-    return ReleaseConfigRegistry(repo_instance.db_path.parent / "release_config_registry.json")
+        return ReleaseConfigRegistry(Path(reg_env), enable_live_assets=False)
+    live_enabled = repo_instance.db_path.name == "copilot_telemetry.sqlite3"
+    return ReleaseConfigRegistry(
+        repo_instance.db_path.parent / "release_config_registry.json",
+        enable_live_assets=live_enabled,
+    )
 
 
 @app.get("/ops/releases")

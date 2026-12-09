@@ -10,6 +10,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from contracts.release_config import get_effective_runtime_config
 from contracts.runtime_faults import is_fault_active
 from contracts.schemas import (
     RAGGenerateRequest,
@@ -37,17 +38,20 @@ generator_instance = LLMGenerator(timeout_seconds=int(os.getenv("LLM_TIMEOUT_SEC
 def init_knowledge_base():
     """Load or build vector store index from policies.json."""
     global indexer_instance, retriever_instance
-    print(f"[rag_service] Loading policies from {POLICIES_PATH.name}...")
+    effective_method = str(get_effective_runtime_config().get("retrieval_method") or RETRIEVAL_METHOD).strip().lower()
+    if effective_method not in {"bm25", "tfidf", "dense", "hybrid", "hybrid_rerank"}:
+        effective_method = RETRIEVAL_METHOD
+    print(f"[rag_service] Loading policies from {POLICIES_PATH.name} (method={effective_method})...")
     docs = load_policy_documents(POLICIES_PATH)
     indexer_instance.fit_and_save(docs, INDEX_PATH)
     retriever_instance = PolicyRetriever(
         indexer_instance,
-        method=RETRIEVAL_METHOD,
+        method=effective_method,
         dense_model=DENSE_EMBEDDING_MODEL,
         reranker_model=RERANKER_MODEL,
         device=RETRIEVAL_DEVICE,
     )
-    print(f"[rag_service] Indexed {len(docs)} documents with {RETRIEVAL_METHOD}. Ready.")
+    print(f"[rag_service] Indexed {len(docs)} documents with {effective_method}. Ready.")
 
 
 @asynccontextmanager

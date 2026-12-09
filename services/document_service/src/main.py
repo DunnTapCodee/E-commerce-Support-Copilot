@@ -12,6 +12,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from contracts.runtime_faults import is_fault_active
 from services.document_service.src.config import PORT
 from services.document_service.src.policy_manager import policy_manager
 from services.document_service.src.routers.document_router import router as document_router
@@ -50,6 +51,14 @@ app.include_router(document_router)
 @app.get("/health")
 def health_check():
     """Health check endpoint for Document Service."""
+    if is_fault_active("document_service_down"):
+        return {
+            "status": "degraded",
+            "service": "document_service",
+            "port": PORT,
+            "fault_injected": "document_service_down",
+            "error": "Runtime fault active: document_service_down",
+        }
     docs = policy_manager.load_policies()
     logs = policy_manager.load_audit_logs()
     active_count = sum(1 for d in docs if d.is_active)

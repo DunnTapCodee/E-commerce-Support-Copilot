@@ -20,6 +20,13 @@ FAULT_CATALOG: Dict[str, Dict[str, str]] = {
         "impact": "Dịch vụ hội thoại đa lượt trả HTTP 503 và /health báo degraded.",
         "expected_fallback": "CircuitBreaker tại Gateway mở mạch (OPEN) sau 3 lỗi và chuyển sang Gateway Single-Turn Fallback (HTTP 200, giữ nguyên guardrails).",
     },
+    "intent_service_down": {
+        "id": "intent_service_down",
+        "title": "Sập Intent Service (:8005)",
+        "component": "intent_service",
+        "impact": "Dịch vụ phân loại ý định :8005 trả HTTP 503 và /health báo degraded.",
+        "expected_fallback": "Hệ thống khóa an toàn (Fail-Closed -> ESCALATE_HUMAN), không đoán mò ý định và chuyển nhân viên CSKH.",
+    },
     "external_llm_down": {
         "id": "external_llm_down",
         "title": "Mất kết nối External LLM API",
@@ -40,6 +47,13 @@ FAULT_CATALOG: Dict[str, Dict[str, str]] = {
         "component": "rag_service",
         "impact": "Truy xuất & sinh nháp /retrieve, /generate trả HTTP 503 và /health báo degraded.",
         "expected_fallback": "Hệ thống không bịa trích dẫn [POL-...], đánh dấu EMPTY_RETRIEVAL / degraded và chuyển phiếu an toàn cho nhân viên CSKH.",
+    },
+    "document_service_down": {
+        "id": "document_service_down",
+        "title": "Sập Document Service (:8004)",
+        "component": "document_service",
+        "impact": "Dịch vụ quản trị chính sách :8004 trả HTTP 503 và /health báo degraded.",
+        "expected_fallback": "Cô lập sự cố: tạm dừng cập nhật policy mới, luồng chat vẫn hoạt động bình thường nhờ chỉ mục BM25 trong RAM của RAG Service.",
     },
     "telemetry_service_down": {
         "id": "telemetry_service_down",

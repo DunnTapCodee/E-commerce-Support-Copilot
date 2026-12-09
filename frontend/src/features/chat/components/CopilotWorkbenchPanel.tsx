@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   Bot,
   CheckCircle,
   ChevronDown,
@@ -8,8 +9,12 @@ import {
   Edit2,
   Eye,
   FileText,
+  RotateCcw,
+  ThumbsDown,
+  ThumbsUp,
   Zap,
 } from 'lucide-react';
+import { apiClient } from '../../../lib/api-client';
 import { Card } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import {
@@ -83,7 +88,83 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
   onChangeActionDecisionReason,
   onDecideOrderAction,
 }) => {
+  const [activeFaults, setActiveFaults] = useState<string[]>([]);
+  const [cbTrippedFromOps, setCbTrippedFromOps] = useState(false);
+  const [resettingFaults, setResettingFaults] = useState(false);
+  const [intentFeedbackById, setIntentFeedbackById] = useState<Record<string, 'LIKE' | 'DISLIKE' | null>>({});
+  const [savingIntentFbId, setSavingIntentFbId] = useState<string | null>(null);
+  const [intentFbError, setIntentFbError] = useState<string | null>(null);
+
   const componentsUsed = copilotResponse?.components_used || {};
+  const isFallbackComponentLabel = (val?: string) =>
+    Boolean(val && /fallback|unavailable|không khả dụng|template|can thiệp|cảnh báo|direct policy|gateway fallback/i.test(val));
+  const hasAnyFallbackComponent =
+    Boolean(copilotResponse?.circuit_breaker_tripped) ||
+    cbTrippedFromOps ||
+    isFallbackComponentLabel(componentsUsed.intent_classifier) ||
+    isFallbackComponentLabel(componentsUsed.retrieval_engine) ||
+    isFallbackComponentLabel(componentsUsed.draft_engine) ||
+    isFallbackComponentLabel(componentsUsed.safety_envelope);
+
+  const FAULT_SHORT_NAMES: Record<string, string> = {
+    conversation_service_down: 'Hội thoại (:8006)',
+    intent_service_down: 'Intent (:8005)',
+    external_llm_down: 'External LLM API',
+    intent_ml_unavailable: 'ML Intent',
+    rag_service_down: 'RAG (:8002)',
+    document_service_down: 'Document (:8004)',
+    telemetry_service_down: 'Order DB (:8003)',
+  };
+
+  useEffect(() => {
+    let mounted = true;
+    const checkFaults = async () => {
+      try {
+        const res = await apiClient.getRuntimeFaults();
+        if (!mounted) return;
+        setActiveFaults(res?.active_faults || []);
+        const cb = res?.circuit_breakers?.conversation_service;
+        setCbTrippedFromOps(Boolean(cb && cb.state !== 'CLOSED'));
+      } catch {
+        // Silent background check
+      }
+    };
+    checkFaults();
+    const timer = setInterval(checkFaults, 5000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, [copilotResponse?.interaction_id]);
+
+  const handleResetFaultsFromChat = async () => {
+    setResettingFaults(true);
+    try {
+      await apiClient.resetAllRuntimeFaults();
+      setActiveFaults([]);
+      setCbTrippedFromOps(false);
+    } catch {
+      // Ignore transient errors
+    } finally {
+      setResettingFaults(false);
+    }
+  };
+
+  const handleIntentFeedback = async (interactionId: string, nextChoice: 'LIKE' | 'DISLIKE') => {
+    const current = intentFeedbackById[interactionId] || null;
+    const target: 'LIKE' | 'DISLIKE' | null = current === nextChoice ? null : nextChoice;
+    setSavingIntentFbId(interactionId);
+    setIntentFbError(null);
+    try {
+      await apiClient.submitIntentFeedback(interactionId, target);
+      setIntentFeedbackById((prev) => ({ ...prev, [interactionId]: target }));
+    } catch (err) {
+      setIntentFbError(err instanceof Error ? err.message : 'Chưa lưu được đánh giá intent');
+    } finally {
+      setSavingIntentFbId(null);
+    }
+  };
+
   const activeQueuedItem = activeSession?.pendingDrafts?.find(
     (d) =>
       d.interactionId ===
@@ -100,6 +181,34 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
       style={{ width: `${width}px` }}
       className="flex-shrink-0 flex flex-col space-y-4 overflow-y-auto overscroll-contain"
     >
+      {(activeFaults.length > 0 || copilotResponse?.circuit_breaker_tripped) && (
+        <div className="rounded-xl border border-amber-400 bg-amber-50 px-3 py-2.5 text-xs text-amber-950 flex items-start justify-between gap-2 shadow-2xs">
+          <div className="flex items-start gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <div className="min-w-0 space-y-0.5">
+              <div className="font-bold">
+                Đang có sự cố thật — Hệ thống chạy Fallback dự phòng
+              </div>
+              <div className="text-[11px] text-amber-800 truncate">
+                {activeFaults.length > 0
+                  ? activeFaults.map((fid) => FAULT_SHORT_NAMES[fid] || fid).join(' • ')
+                  : 'Circuit Breaker Gateway đang mở mạch (OPEN)'}
+              </div>
+            </div>
+          </div>
+          {activeFaults.length > 0 && (
+            <button
+              type="button"
+              disabled={resettingFaults}
+              onClick={handleResetFaultsFromChat}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>Khôi phục</span>
+            </button>
+          )}
+        </div>
+      )}
       {hasPendingCopilot ? (
         <>
           <Card title="✍️ Bản nháp Đề xuất cho Nhân viên">
@@ -284,10 +393,51 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
           {copilotResponse && (
             <Card title="🛡️ Phân tích Thông minh từ Copilot">
               <div className="space-y-2.5 text-xs">
-                <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Ý định phân loại:</span>
-                  <Badge variant="info">{copilotResponse.intent?.intent || 'out_of_scope'}</Badge>
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                    <Badge variant="info">{copilotResponse.intent?.intent || 'out_of_scope'}</Badge>
+                    {copilotResponse.interaction_id && (() => {
+                      const iid = copilotResponse.interaction_id;
+                      const currentFb = intentFeedbackById[iid] || null;
+                      const busyFb = savingIntentFbId === iid;
+                      return (
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={busyFb}
+                            onClick={() => handleIntentFeedback(iid, 'LIKE')}
+                            title="Like: Lưu mẫu này vào tập continual_learning_dataset.csv"
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[11px] font-semibold cursor-pointer transition-colors ${
+                              currentFb === 'LIKE'
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700'
+                            }`}
+                          >
+                            <ThumbsUp className="w-3 h-3" />
+                            {currentFb === 'LIKE' && <span>Đã lưu CSV</span>}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyFb}
+                            onClick={() => handleIntentFeedback(iid, 'DISLIKE')}
+                            title="Dislike: Không lưu vào dữ liệu học liên tục"
+                            className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[11px] font-semibold cursor-pointer transition-colors ${
+                              currentFb === 'DISLIKE'
+                                ? 'bg-rose-600 text-white border-rose-600'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50 hover:text-rose-700'
+                            }`}
+                          >
+                            <ThumbsDown className="w-3 h-3" />
+                          </button>
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
+                {intentFbError && (
+                  <p className="text-[11px] text-rose-600">{intentFbError}</p>
+                )}
 
                 <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Loại đầu vào:</span>
@@ -309,43 +459,74 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
                   </Badge>
                 </div>
 
-                <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 space-y-1.5 text-[11px]">
-                  <span className="font-bold text-slate-700 block mb-1 flex items-center justify-between">
+                <div
+                  className={`p-2.5 rounded-xl border space-y-1.5 text-[11px] ${
+                    hasAnyFallbackComponent
+                      ? 'bg-amber-50/70 border-amber-300'
+                      : 'bg-slate-50 border-slate-100'
+                  }`}
+                >
+                  <span className="font-bold text-slate-700 block mb-1 flex items-center justify-between gap-2">
                     <span>⚙️ Thành phần Hệ thống đang dùng:</span>
-                    <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
-                      Request gần nhất
-                    </span>
+                    {hasAnyFallbackComponent ? (
+                      <span className="text-[10px] text-amber-900 font-bold bg-amber-200/80 px-2 py-0.5 rounded-full border border-amber-300">
+                        ⚡ Đang chạy Fallback
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
+                        Request gần nhất
+                      </span>
+                    )}
                   </span>
-                  <div className="flex justify-between items-start text-slate-600">
-                    <span className="font-medium text-slate-500">• Phân loại Intent:</span>
-                    <span className="font-semibold text-slate-800 text-right max-w-[210px]">
-                      {componentsUsed.intent_classifier || 'Hybrid NLU (Quy tắc & Semantic Rules)'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-start text-slate-600">
-                    <span className="font-medium text-slate-500">• Tiền xử lý Ngữ cảnh:</span>
-                    <span className="font-semibold text-blue-600 text-right max-w-[210px]">
-                      {componentsUsed.query_rewriter || 'LLM Contextual Query Rewriter'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-start text-slate-600">
-                    <span className="font-medium text-slate-500">• Tra cứu RAG:</span>
-                    <span className="font-semibold text-slate-800 text-right max-w-[210px]">
-                      {componentsUsed.retrieval_engine || 'BM25 + Semantic Vector Retrieval'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-start text-slate-600">
-                    <span className="font-medium text-slate-500">• Sinh Bản nháp:</span>
-                    <span className="font-semibold text-emerald-700 text-right max-w-[210px]">
-                      {componentsUsed.draft_engine || 'LLM Draft Engine'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-start text-slate-600">
-                    <span className="font-medium text-slate-500">• Chốt chặn An toàn:</span>
-                    <span className="font-semibold text-slate-800 text-right max-w-[210px]">
-                      {componentsUsed.safety_envelope || 'NLI Faithfulness & Financial Hard Gate'}
-                    </span>
-                  </div>
+                  {copilotResponse?.circuit_breaker_tripped && (
+                    <div className="px-2 py-1 rounded bg-amber-100 border border-amber-300 text-amber-950 font-semibold flex items-center justify-between">
+                      <span>• Circuit Breaker Gateway:</span>
+                      <span>[OPEN • FALLBACK]</span>
+                    </div>
+                  )}
+                  {[
+                    {
+                      label: '• Phân loại Intent:',
+                      val: componentsUsed.intent_classifier || 'Hybrid NLU (Quy tắc & Semantic Rules)',
+                      normalCls: 'text-slate-800',
+                    },
+                    {
+                      label: '• Tiền xử lý Ngữ cảnh:',
+                      val: componentsUsed.query_rewriter || 'LLM Contextual Query Rewriter',
+                      normalCls: 'text-blue-600',
+                    },
+                    {
+                      label: '• Tra cứu RAG:',
+                      val: componentsUsed.retrieval_engine || 'BM25 + Semantic Vector Retrieval',
+                      normalCls: 'text-slate-800',
+                    },
+                    {
+                      label: '• Sinh Bản nháp:',
+                      val: componentsUsed.draft_engine || 'LLM Draft Engine',
+                      normalCls: 'text-emerald-700',
+                    },
+                    {
+                      label: '• Chốt chặn An toàn:',
+                      val: componentsUsed.safety_envelope || 'NLI Faithfulness & Financial Hard Gate',
+                      normalCls: 'text-slate-800',
+                    },
+                  ].map((row) => {
+                    const isFb = isFallbackComponentLabel(row.val);
+                    return (
+                      <div
+                        key={row.label}
+                        className={`flex justify-between items-start gap-2 ${
+                          isFb ? 'px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-950' : 'text-slate-600'
+                        }`}
+                      >
+                        <span className="font-medium text-slate-600 shrink-0">{row.label}</span>
+                        <span className={`font-semibold text-right max-w-[215px] ${isFb ? 'text-amber-900' : row.normalCls}`}>
+                          {isFb && <span className="mr-1 font-mono text-[10px] text-amber-700">[FALLBACK]</span>}
+                          {row.val}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div>

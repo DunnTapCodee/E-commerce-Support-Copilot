@@ -527,6 +527,34 @@ async def record_human_action(payload: HumanActionUpdate):
     return {"status": "recorded", "interaction_id": payload.interaction_id}
 
 
+@app.post("/api/v1/copilot/intent-feedback")
+async def record_intent_feedback_proxy(payload: Dict[str, Any]):
+    """Proxy staff Like/Dislike verdict on predicted intent to Telemetry Service."""
+    async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=1.5)) as http_client:
+        resp = await http_client.post(f"{TELEMETRY_SERVICE_URL}/audit/intent-feedback", json=payload)
+        if resp.status_code >= 400:
+            raise HTTPException(status_code=resp.status_code, detail=resp.text)
+        return resp.json()
+
+
+@app.get("/api/v1/copilot/continual-learning/live")
+async def get_continual_learning_live_proxy(limit: int = 50):
+    """Fetch newest rows of continual_learning_dataset.csv via Telemetry (or direct fallback)."""
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(4.0, connect=1.5)) as http_client:
+            resp = await http_client.get(
+                f"{TELEMETRY_SERVICE_URL}/audit/continual_learning/csv",
+                params={"limit": limit},
+            )
+            if resp.status_code == 200:
+                return resp.json()
+    except Exception:
+        pass
+    from contracts.continual_learning import read_recent_csv_rows
+
+    return read_recent_csv_rows(limit=limit)
+
+
 @app.get("/api/v1/copilot/stats")
 async def get_dashboard_stats():
     """Proxy audit statistics from telemetry service for the UI dashboard."""
@@ -911,22 +939,40 @@ async def list_releases_proxy():
 
 @app.post("/api/v1/copilot/ops/releases/snapshot")
 async def create_release_snapshot_proxy(payload: Optional[Dict[str, Any]] = None):
-    """Proxy release snapshot creation."""
-    async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=1.0)) as http_client:
+    """Proxy release snapshot creation and sync RAG index to match active config."""
+    async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=1.5)) as http_client:
         resp = await http_client.post(f"{TELEMETRY_SERVICE_URL}/ops/releases/snapshot", json=payload or {})
         if resp.status_code >= 400:
             raise HTTPException(status_code=resp.status_code, detail=resp.text)
-        return resp.json()
+        data = resp.json()
+        rag_synced = False
+        try:
+            sync_resp = await http_client.post(f"{RAG_SERVICE_URL}/api/v1/rag/sync-kb")
+            rag_synced = sync_resp.status_code == 200
+        except Exception:
+            rag_synced = False
+        if isinstance(data, dict):
+            data["rag_synced"] = rag_synced
+        return data
 
 
 @app.post("/api/v1/copilot/ops/releases/rollback")
 async def rollback_release_proxy(payload: Dict[str, Any]):
-    """Proxy versioned runtime config rollback."""
-    async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=1.0)) as http_client:
+    """Proxy versioned full-asset rollback and immediately reload RAG in-memory index."""
+    async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=1.5)) as http_client:
         resp = await http_client.post(f"{TELEMETRY_SERVICE_URL}/ops/releases/rollback", json=payload)
         if resp.status_code >= 400:
             raise HTTPException(status_code=resp.status_code, detail=resp.text)
-        return resp.json()
+        data = resp.json()
+        rag_synced = False
+        try:
+            sync_resp = await http_client.post(f"{RAG_SERVICE_URL}/api/v1/rag/sync-kb")
+            rag_synced = sync_resp.status_code == 200
+        except Exception:
+            rag_synced = False
+        if isinstance(data, dict):
+            data["rag_synced"] = rag_synced
+        return data
 
 
 @app.get("/api/v1/copilot/ops/releases/health-gate")

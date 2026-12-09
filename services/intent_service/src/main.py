@@ -41,7 +41,10 @@ def health_check():
 
 
 def intent_health_snapshot(predictor, error=None):
-    active_faults = [f for f in ('external_llm_down', 'intent_ml_unavailable') if is_fault_active(f)]
+    active_faults = [
+        f for f in ('intent_service_down', 'external_llm_down', 'intent_ml_unavailable')
+        if is_fault_active(f)
+    ]
     base_loaded = predictor is not None and predictor.is_loaded
     healthy = base_loaded and not active_faults
     fault_err = f"Runtime fault(s) active: {', '.join(active_faults)}" if active_faults else error
@@ -56,6 +59,8 @@ def intent_health_snapshot(predictor, error=None):
 
 @app.post('/predict', response_model=IntentPredictionResponse)
 def predict_intent(request: IntentPredictionRequest):
+    if is_fault_active('intent_service_down'):
+        raise HTTPException(503, 'Runtime fault active: intent_service_down')
     if not request.query.strip():
         raise HTTPException(400, 'Query string cannot be empty')
     if predictor_instance is None:

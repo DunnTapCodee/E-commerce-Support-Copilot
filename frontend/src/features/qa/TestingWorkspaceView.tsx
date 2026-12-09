@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Cpu,
   Database,
@@ -9,10 +9,12 @@ import {
   PanelLeftOpen,
   Server,
   ShieldCheck,
+  Zap,
 } from 'lucide-react';
 import { apiClient } from '../../lib/api-client';
 import { TestingItemStatus, TreeNodeCheckResult, TreeRunResponse } from '../../types';
 import { SERVICE_TREES } from './testing/service-trees-meta';
+import { LiveFaultFlowPanel } from './testing/LiveFaultFlowPanel';
 import { ServiceTreeAndFlowPanel } from './testing/ServiceTreeAndFlowPanel';
 import { SystemFlowPanel } from './testing/SystemFlowPanel';
 
@@ -48,6 +50,14 @@ export const TestingWorkspaceView: React.FC = () => {
   const [nodeResults, setNodeResults] = useState<Record<string, TreeNodeCheckResult>>({});
   const [runningTargetId, setRunningTargetId] = useState<string | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
+  const [activeFaultCount, setActiveFaultCount] = useState<number>(0);
+
+  useEffect(() => {
+    apiClient
+      .getRuntimeFaults()
+      .then((res) => setActiveFaultCount((res?.active_faults || []).length))
+      .catch(() => {});
+  }, []);
 
   const selectedService = useMemo(
     () => SERVICE_TREES.find((s) => s.id === selectedId) || null,
@@ -176,13 +186,43 @@ export const TestingWorkspaceView: React.FC = () => {
               />
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedId('ops:faults');
+              setRunError(null);
+            }}
+            title="Mô phỏng Sự cố Thật & Sơ đồ Fallback"
+            className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer ${
+              selectedId === 'ops:faults'
+                ? 'bg-blue-600 text-white font-semibold shadow-sm'
+                : 'text-slate-800 hover:bg-slate-100 font-semibold'
+            }`}
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className={`shrink-0 ${selectedId === 'ops:faults' ? 'text-white' : 'text-amber-600'}`}>
+                <Zap className="w-4 h-4" />
+              </span>
+              {!sidebarCollapsed && <span className="text-[13px] truncate">Mô phỏng Sự cố Thật</span>}
+            </div>
+            {!sidebarCollapsed && (
+              <span
+                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                  activeFaultCount > 0 ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'
+                }`}
+              />
+            )}
+          </button>
         </nav>
       </aside>
 
       {/* RIGHT CONTENT */}
       <main className="flex-1 min-w-0 bg-[#f0f2f5] p-4 sm:p-5 flex flex-col">
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.08)] flex-1">
-          {selectedService ? (
+          {selectedId === 'ops:faults' ? (
+            <LiveFaultFlowPanel onFaultCountChange={setActiveFaultCount} />
+          ) : selectedService ? (
             <ServiceTreeAndFlowPanel
               service={selectedService}
               nodeResults={nodeResults}

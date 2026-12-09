@@ -186,6 +186,7 @@ def build_audit_log_payload(
     model_name: Optional[str] = None,
     generation_mode: Optional[str] = None,
     components_used: Optional[Dict[str, str]] = None,
+    rewritten_query: Optional[str] = None,
 ) -> AuditLogCreate:
     """Create standardized AuditLogCreate payload for Telemetry Service."""
     return AuditLogCreate(
@@ -199,6 +200,7 @@ def build_audit_log_payload(
         latency_ms=latency_ms,
         model_name=model_name,
         generation_mode=generation_mode,
+        rewritten_query=rewritten_query,
         components_used=components_used or {},
     )
 
