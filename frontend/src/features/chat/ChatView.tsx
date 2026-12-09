@@ -34,7 +34,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [inputQuery, setInputQuery] = useState('');
   const [chatInputMode, setChatInputMode] = useState<'staff_reply' | 'simulate_customer'>('simulate_customer');
   const [autoTriggerCopilot, setAutoTriggerCopilot] = useState<boolean>(true);
-  const [showOrdersDrawer, setShowOrdersDrawer] = useState<boolean>(false);
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [tempTitle, setTempTitle] = useState('');
   const [viewingPolicy, setViewingPolicy] = useState<RetrievedDocument | null>(null);
@@ -129,13 +128,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
         displayedCustomers={sessionSync.displayedCustomers}
         selectedCustomerId={sessionSync.selectedCustomerId}
         currentCustomer={sessionSync.currentCustomer}
+        initialFocusedCustomerId={initialCustomerId}
         filterByStaff={sessionSync.filterByStaff}
         onToggleFilterByStaff={() => sessionSync.setFilterByStaff((v) => !v)}
         onSelectCustomer={sessionSync.handleSelectCustomer}
         customerActivity={sessionSync.customerActivity}
-        customerOrders={sessionSync.customerOrders}
-        showOrdersDrawer={showOrdersDrawer}
-        onToggleOrdersDrawer={() => setShowOrdersDrawer((v) => !v)}
         currentSessions={sessionSync.currentSessions}
         activeSessionId={sessionSync.activeSessionId}
         onSelectSession={sessionSync.setActiveSessionId}

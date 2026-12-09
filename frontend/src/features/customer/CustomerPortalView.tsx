@@ -22,7 +22,9 @@ import { formatSystemTime } from '../../lib/time';
 import {
   extractPolicyCodes,
   formatRepliedCustomerQuestionGroup,
+  hasUnansweredWaitingAck,
 } from '../../lib/chat-helpers';
+import { DEFAULT_WAITING_ACK } from '../chat/constants';
 
 interface CustomerPortalViewProps {
   onSwitchRole: () => void;
@@ -361,6 +363,9 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
       timestamp: formatSystemTime(),
     };
 
+    const existingMsgsBeforeSend = messagesBySession[currentSessId] || [];
+    const alreadyHasWaitingAck = hasUnansweredWaitingAck(existingMsgsBeforeSend);
+
     // Optimistic append
     setMessagesBySession((prev) => ({
       ...prev,
@@ -381,32 +386,32 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
 
       // 2. Trigger Copilot orchestration (which also saves copilot_draft & copilot_response_json to SQLite)
       const resp = await apiClient.sendQuery(query, currentSessId, selectedCustomerId);
-      const ackText =
-        resp.customer_acknowledgement?.trim() ||
-        'Dạ Tiki đã ghi nhận thông tin của anh/chị. Nhân viên CSKH đang kiểm tra hồ sơ và sẽ phản hồi ngay trong giây lát ạ!';
+      const ackText = DEFAULT_WAITING_ACK;
       const draftText =
         resp.draft_text?.trim() ||
         resp.suggested_reply?.trim() ||
         ackText;
 
       if (replyMode === 'staff_copilot') {
-        // Human-in-the-loop Copilot mode: Show immediate buffer ack to customer, keep draft in SQLite for Staff to approve on /staff!
-        const ackMsg: ChatMessage = {
-          id: `msg_${Date.now()}_ack`,
-          role: 'agent',
-          content: ackText,
-          timestamp: formatSystemTime(),
-          isAcknowledgement: true,
-        };
-        setMessagesBySession((prev) => ({
-          ...prev,
-          [currentSessId]: [...(prev[currentSessId] || []), ackMsg],
-        }));
+        // Human-in-the-loop Copilot mode: Show ONE unified waiting ack (never duplicate while awaiting staff reply).
+        if (!alreadyHasWaitingAck) {
+          const ackMsg: ChatMessage = {
+            id: `msg_${Date.now()}_ack`,
+            role: 'agent',
+            content: ackText,
+            timestamp: formatSystemTime(),
+            isAcknowledgement: true,
+          };
+          setMessagesBySession((prev) => ({
+            ...prev,
+            [currentSessId]: [...(prev[currentSessId] || []), ackMsg],
+          }));
+          await apiClient.saveMessage(currentSessId, 'acknowledgement', ackText, true, selectedCustomerId);
+        }
         setPendingDraftBySession((prev) => ({
           ...prev,
           [currentSessId]: draftText,
         }));
-        await apiClient.saveMessage(currentSessId, 'acknowledgement', ackText, true, selectedCustomerId);
       } else {
         // Auto-bot mode: Immediately send draft as final agent reply
         const botMsg: ChatMessage = {
@@ -667,7 +672,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
                 }`}
                 title="Gửi câu hỏi sang màn hình Nhân viên (/staff) để Copilot soạn nháp và Nhân viên bấm Duyệt"
               >
-                👨‍💼 Nhân viên + Copilot duyệt
+                Nhân viên + Copilot duyệt
               </button>
               <button
                 type="button"
@@ -679,7 +684,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
                 }`}
                 title="Bot AI tự động trả lời ngay lập tức không cần chờ Nhân viên duyệt"
               >
-                🤖 Bot trả lời tự động
+                Bot trả lời tự động
               </button>
             </div>
           </div>
@@ -771,7 +776,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
                               isAck ? 'text-amber-700 border-amber-200/60' : 'text-emerald-700 border-slate-100'
                             }`}
                           >
-                            {isAck ? '⚡ Hệ thống tiếp nhận (Đang chuyển Nhân viên CSKH)' : '👤 Phản hồi chính thức từ CSKH Tiki'}
+                            {isAck ? 'Hệ thống tiếp nhận (Đang chuyển Nhân viên CSKH)' : 'Phản hồi chính thức từ CSKH Tiki'}
                           </div>
                         )}
                         <div className="leading-relaxed whitespace-pre-wrap">
@@ -824,14 +829,14 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
           {pendingDraftBySession[activeSessionId] && !isSending && (
             <div className="px-4 py-2 bg-amber-50/90 border-t border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
               <span className="text-amber-800 font-medium">
-                ⏳ <b>Copilot đã soạn xong bản nháp!</b> Nhân viên có thể duyệt gửi bên màn hình <b>/staff</b>, hoặc bạn có thể nhận câu trả lời ngay:
+                <b>Copilot đã soạn xong bản nháp.</b> Nhân viên có thể duyệt gửi bên màn hình <b>/staff</b>, hoặc bạn có thể nhận câu trả lời ngay:
               </span>
               <button
                 type="button"
                 onClick={handleInstantAutoApprove}
                 className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] transition-colors cursor-pointer shadow-2xs"
               >
-                ⚡ Nhận phản hồi AI ngay
+                Nhận phản hồi AI ngay
               </button>
             </div>
           )}

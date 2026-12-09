@@ -1,25 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  User,
-  Phone,
-  Mail,
-  ShoppingBag,
-  MessageSquare,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  CornerUpLeft,
+  RefreshCw,
   Search,
   Send,
-  Package,
-  CreditCard,
-  Truck,
-  RefreshCw,
-  CheckCircle2,
-  Clock,
-  Bot,
-  CornerUpLeft,
 } from 'lucide-react';
 import { apiClient } from '../../lib/api-client';
-import { ChatMessage, CustomerProfileRecord } from '../../types';
+import { ChatMessage, CustomerOrderRecord, CustomerProfileRecord } from '../../types';
 import { formatSystemTime } from '../../lib/time';
-import { sortCustomersByNewestActivity } from '../../lib/chat-helpers';
+import { paginateItems, sortCustomersByNewestActivity } from '../../lib/chat-helpers';
+import { OrderDetailsCard } from '../../components/orders/OrderDetailsCard';
 
 interface StaffCustomerManagerViewProps {
   selectedStaffId: string;
@@ -29,6 +22,8 @@ interface StaffCustomerManagerViewProps {
 
 type DetailSubTab = 'orders' | 'chats';
 
+const PAGE_SIZE_OPTIONS = [5, 10, 20];
+
 export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> = ({
   selectedStaffId,
   selectedStaffName,
@@ -37,11 +32,13 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
   const [customers, setCustomers] = useState<CustomerProfileRecord[]>([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
   const [searchText, setSearchText] = useState('');
+  const [pageSize, setPageSize] = useState<number>(5);
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const [isLoadingCustomers, setIsLoadingCustomers] = useState(false);
 
   // Customer Detail State
   const [subTab, setSubTab] = useState<DetailSubTab>('orders');
-  const [orders, setOrders] = useState<Array<Record<string, any>>>([]);
+  const [orders, setOrders] = useState<CustomerOrderRecord[]>([]);
   const [sessions, setSessions] = useState<
     Array<{
       sessionId: string;
@@ -94,7 +91,7 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
         }
       }
       setCustomerActivity(map);
-    } catch (e) {
+    } catch {
       // ignore
     }
   };
@@ -113,6 +110,7 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
     } else {
       setSelectedCustomerId('');
     }
+    setCurrentPage(1);
     setIsLoadingCustomers(false);
   };
 
@@ -126,7 +124,7 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
     setIsLoadingDetail(true);
     const overview = await apiClient.getCustomerOverview(customerId);
     if (overview) {
-      setOrders(overview.orders || []);
+      setOrders((overview.orders as CustomerOrderRecord[]) || []);
       const chatList = overview.chat_sessions || [];
       setSessions(chatList);
       if (chatList.length > 0) {
@@ -138,7 +136,7 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
     } else {
       const ord = await apiClient.getCustomerOrders(customerId);
       const sess = await apiClient.listSessions(customerId);
-      setOrders(ord);
+      setOrders((ord as CustomerOrderRecord[]) || []);
       setSessions(sess);
       setActiveSessionId(sess[0]?.sessionId || '');
     }
@@ -198,7 +196,7 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
     setIsSendingReply(false);
   };
 
-  const filteredCustomers = React.useMemo(() => {
+  const filteredCustomers = useMemo(() => {
     const base = customers.filter((c) => {
       const q = searchText.toLowerCase();
       return (
@@ -211,102 +209,162 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
     return sortCustomersByNewestActivity(base, customerActivity);
   }, [customers, searchText, customerActivity]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchText, pageSize]);
+
+  const paginatedCustomers = useMemo(
+    () => paginateItems(filteredCustomers, currentPage, pageSize),
+    [filteredCustomers, currentPage, pageSize]
+  );
+
   const activeCustomer = customers.find((c) => c.customer_id === selectedCustomerId);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[calc(100vh-6.5rem)]">
-      {/* LEFT COLUMN: Assigned Customers List */}
-      <aside className="lg:col-span-4 xl:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
-        <div className="p-4 border-b border-slate-100 bg-gradient-to-r from-indigo-50/70 to-blue-50/40">
-          <div className="flex items-center justify-between mb-1">
-            <h2 className="text-sm font-bold text-slate-800">Khách hàng phụ trách</h2>
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">
-              {customers.length} KH
-            </span>
-          </div>
-          <p className="text-[11px] text-slate-500">
-            Nhân viên: <span className="font-semibold text-slate-700">{selectedStaffName}</span> ({selectedStaffId})
-          </p>
-
-          {/* Search box */}
-          <div className="mt-3 relative">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
-            <input
-              type="text"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Tìm tên, mã KH, SĐT..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-indigo-500"
-            />
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto overscroll-contain p-2 space-y-1.5">
-          {isLoadingCustomers ? (
-            <div className="p-6 text-center text-xs text-slate-400">Đang tải danh sách khách hàng...</div>
-          ) : filteredCustomers.length === 0 ? (
-            <div className="p-6 text-center text-xs text-slate-400">
-              Không có khách hàng nào thuộc nhân viên này.
+    <div
+      data-tour="customer-manager-panel"
+      className="grid grid-cols-1 lg:grid-cols-12 gap-4 h-[calc(100vh-5.25rem)] overflow-hidden"
+    >
+      {/* LEFT COLUMN: Assigned Customers List — Independent vertical scroll + Pagination right beneath last item (ZERO blank gap) */}
+      <aside className="lg:col-span-4 xl:col-span-3 h-full min-h-0 flex flex-col">
+        <div
+          data-tour="customer-manager-list"
+          className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col max-h-full overflow-hidden"
+        >
+          {/* Fixed Header */}
+          <div className="p-3.5 border-b border-slate-100 bg-slate-50/70 space-y-2.5 shrink-0">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-800">Khách hàng phụ trách</h2>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">
+                {filteredCustomers.length} KH
+              </span>
             </div>
-          ) : (
-            filteredCustomers.map((c, idx) => {
-              const isSelected = c.customer_id === selectedCustomerId;
-              const act = customerActivity[c.customer_id];
-              return (
-                <div
-                  key={c.customer_id}
-                  onClick={() => setSelectedCustomerId(c.customer_id)}
-                  className={`p-3 rounded-xl cursor-pointer transition-all border ${
-                    isSelected
-                      ? 'bg-indigo-50/80 border-indigo-300 shadow-sm'
-                      : act?.hasPendingDraft
-                        ? 'bg-amber-50/80 hover:bg-amber-100/70 border-amber-300'
-                        : 'bg-white hover:bg-slate-50 border-slate-100'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-1 gap-1">
-                    <div className="flex items-center gap-1 min-w-0">
-                      {idx === 0 && act?.updatedAt && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-extrabold shrink-0">
-                          MỚI NHẤT
+            <p className="text-[11px] text-slate-500">
+              Nhân viên: <span className="font-semibold text-slate-700">{selectedStaffName}</span> ({selectedStaffId})
+            </p>
+
+            {/* Search + Page Size Selector (5 / 10 / 20) */}
+            <div className="flex items-center gap-1.5">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="Tìm tên, mã KH, SĐT..."
+                  className="w-full pl-8 pr-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <select
+                aria-label="Số khách hàng mỗi trang"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer shrink-0"
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size} / trang
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Independently Scrollable Customer Rows (flex-initial shrinks tightly to content when short, scrolls cleanly when tall) */}
+          <div className="flex-initial min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1.5">
+            {isLoadingCustomers ? (
+              <div className="p-5 text-center text-xs text-slate-400">Đang tải danh sách khách hàng...</div>
+            ) : paginatedCustomers.items.length === 0 ? (
+              <div className="p-5 text-center text-xs text-slate-400">
+                Không có khách hàng nào thuộc nhân viên này.
+              </div>
+            ) : (
+              paginatedCustomers.items.map((c, idx) => {
+                const globalIdx = (paginatedCustomers.page - 1) * paginatedCustomers.pageSize + idx;
+                const isSelected = c.customer_id === selectedCustomerId;
+                const act = customerActivity[c.customer_id];
+                return (
+                  <div
+                    key={c.customer_id}
+                    onClick={() => setSelectedCustomerId(c.customer_id)}
+                    className={`p-3 rounded-xl cursor-pointer transition-all border ${
+                      isSelected
+                        ? 'bg-indigo-50/90 border-indigo-400 shadow-xs'
+                        : act?.hasPendingDraft
+                          ? 'bg-amber-50/80 hover:bg-amber-100/70 border-amber-300'
+                          : 'bg-white hover:bg-slate-50 border-slate-100'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1 gap-1">
+                      <div className="flex items-center gap-1 min-w-0">
+                        {globalIdx === 0 && act?.updatedAt && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 font-bold shrink-0">
+                            MỚI NHẤT
+                          </span>
+                        )}
+                        <span className="text-xs font-bold text-slate-900 truncate">{c.name}</span>
+                      </div>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
+                        {c.customer_id}
+                      </span>
+                    </div>
+                    {act?.lastTitle && (
+                      <p className="text-[11px] text-slate-600 truncate mb-1">{act.lastTitle}</p>
+                    )}
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>{c.phone || 'Chưa có SĐT'}</span>
+                      {act?.hasPendingDraft ? (
+                        <span className="inline-flex items-center text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
+                          Chờ trả lời
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                          Đang hoạt động
                         </span>
                       )}
-                      <span className="text-xs font-bold text-slate-900 truncate">{c.name}</span>
                     </div>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
-                      {c.customer_id}
-                    </span>
                   </div>
-                  {act?.lastTitle && (
-                    <p className="text-[11px] text-slate-600 truncate mb-1">
-                      💬 {act.lastTitle}
-                    </p>
-                  )}
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
-                    <span className="flex items-center gap-1">
-                      <Phone className="w-3 h-3 text-slate-400" />
-                      {c.phone || 'Chưa có SĐT'}
-                    </span>
-                    {act?.hasPendingDraft ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full animate-pulse">
-                        ⏳ Chờ trả lời
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                        <CheckCircle2 className="w-2.5 h-2.5" />
-                        Đang hoạt động
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          )}
+                );
+              })
+            )}
+          </div>
+
+          {/* Pagination Bar — Always directly flush underneath the last customer row */}
+          <div className="px-3 py-2.5 border-t border-slate-100 bg-slate-50/80 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+            <span>
+              {paginatedCustomers.totalItems > 0
+                ? `${paginatedCustomers.startIndex}-${paginatedCustomers.endIndex} / ${paginatedCustomers.totalItems}`
+                : '0 KH'}
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={paginatedCustomers.page <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="p-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                title="Trang trước"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="font-semibold text-slate-700 px-1.5">
+                Trang {paginatedCustomers.page} / {paginatedCustomers.totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={paginatedCustomers.page >= paginatedCustomers.totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(paginatedCustomers.totalPages, p + 1))}
+                className="p-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                title="Trang sau"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
         </div>
       </aside>
 
-      {/* RIGHT COLUMN: Customer Detail (Orders & Chat History) */}
-      <section className="lg:col-span-8 xl:col-span-9 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+      {/* RIGHT COLUMN: Customer Detail (Orders & Chat History) — Scrolls independently */}
+      <section className="lg:col-span-8 xl:col-span-9 h-full min-h-0 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
         {!activeCustomer ? (
           <div className="flex-1 flex items-center justify-center text-xs text-slate-400 p-8">
             Chọn một khách hàng ở cột bên trái để xem hồ sơ chi tiết.
@@ -314,28 +372,18 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
         ) : (
           <>
             {/* Customer Profile Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/60">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
-                  <User className="w-5 h-5" />
+            <div className="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/60 shrink-0">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-bold text-slate-900">{activeCustomer.name}</h3>
+                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                    {activeCustomer.customer_id}
+                  </span>
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold text-slate-900">{activeCustomer.name}</h3>
-                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
-                      {activeCustomer.customer_id}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-500">
-                    <span className="flex items-center gap-1">
-                      <Phone className="w-3.5 h-3.5 text-slate-400" />
-                      {activeCustomer.phone || 'N/A'}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-slate-400" />
-                      {activeCustomer.email || 'N/A'}
-                    </span>
-                  </div>
+                <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-500">
+                  <span>SĐT: {activeCustomer.phone || 'N/A'}</span>
+                  <span>•</span>
+                  <span>Email: {activeCustomer.email || 'N/A'}</span>
                 </div>
               </div>
 
@@ -345,11 +393,10 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
                   <button
                     type="button"
                     onClick={() => onOpenInCopilot(activeCustomer.customer_id, activeSessionId || undefined)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
                     title="Chuyển sang Bàn làm việc AI Copilot để hỗ trợ khách hàng này"
                   >
-                    <Bot className="w-3.5 h-3.5" />
-                    <span>Hỗ trợ với AI Copilot</span>
+                    Hỗ trợ với AI Copilot
                   </button>
                 )}
 
@@ -357,29 +404,27 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
                   <button
                     type="button"
                     onClick={() => setSubTab('orders')}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       subTab === 'orders' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>Đơn hàng & Giao dịch ({orders.length})</span>
+                    Đơn hàng &amp; Giao dịch ({orders.length})
                   </button>
                   <button
                     type="button"
                     onClick={() => setSubTab('chats')}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       subTab === 'chats' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>Lịch sử Phiên chat ({sessions.length})</span>
+                    Lịch sử Phiên chat ({sessions.length})
                   </button>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => fetchCustomerOverview(selectedCustomerId)}
-                  className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600"
+                  className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 cursor-pointer"
                   title="Làm mới dữ liệu khách hàng"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
@@ -387,9 +432,9 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
               </div>
             </div>
 
-            {/* Sub-tab 1: Orders & Transactions */}
+            {/* Sub-tab 1: Orders & Transactions with Full Structured Attributes */}
             {subTab === 'orders' && (
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
                 {isLoadingDetail ? (
                   <div className="p-8 text-center text-xs text-slate-400">Đang tải lịch sử đơn hàng...</div>
                 ) : orders.length === 0 ? (
@@ -397,61 +442,10 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
                     Khách hàng này chưa có đơn hàng nào được ghi nhận.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold">
-                        <tr>
-                          <th className="px-4 py-3">Mã đơn</th>
-                          <th className="px-4 py-3">Sản phẩm</th>
-                          <th className="px-4 py-3">Tổng tiền & Thanh toán</th>
-                          <th className="px-4 py-3">Vận chuyển</th>
-                          <th className="px-4 py-3">Trạng thái</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {orders.map((ord) => {
-                          const items = Array.isArray(ord.items) ? ord.items : [];
-                          const productNames =
-                            items.map((i: any) => `${i.name} (x${i.quantity || 1})`).join(', ') || 'Sản phẩm đơn hàng';
-                          return (
-                            <tr key={ord.order_id} className="hover:bg-slate-50/80">
-                              <td className="px-4 py-3.5 font-mono font-bold text-indigo-700 whitespace-nowrap">
-                                {ord.order_id}
-                              </td>
-                              <td className="px-4 py-3.5 text-slate-800 max-w-xs">
-                                <div className="flex items-start gap-1.5">
-                                  <Package className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                                  <span className="font-medium leading-snug">{productNames}</span>
-                                </div>
-                              </td>
-                              <td className="px-4 py-3.5 whitespace-nowrap">
-                                <div className="font-bold text-slate-900">
-                                  {Number(ord.total_amount || 0).toLocaleString('vi-VN')} ₫
-                                </div>
-                                <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                                  <CreditCard className="w-3 h-3" />
-                                  {ord.payment_method} ({ord.payment_status})
-                                </div>
-                              </td>
-                              <td className="px-4 py-3.5 text-slate-600">
-                                <div className="flex items-center gap-1 font-medium text-slate-700">
-                                  <Truck className="w-3.5 h-3.5 text-slate-400" />
-                                  {ord.carrier || 'TikiNOW'}
-                                </div>
-                                <div className="text-[10px] font-mono text-slate-400">
-                                  {ord.tracking_code || ''} • {ord.estimated_delivery || ''}
-                                </div>
-                              </td>
-                              <td className="px-4 py-3.5 whitespace-nowrap">
-                                <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                                  {ord.order_status}
-                                </span>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
+                    {orders.map((ord) => (
+                      <OrderDetailsCard key={ord.order_id} order={ord} />
+                    ))}
                   </div>
                 )}
               </div>
@@ -459,9 +453,9 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
 
             {/* Sub-tab 2: Chat Sessions History & Direct Staff Intervention */}
             {subTab === 'chats' && (
-              <div className="flex-1 grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+              <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 overflow-hidden">
                 {/* Session list */}
-                <div className="md:col-span-4 border-r border-slate-200 overflow-y-auto p-3 space-y-1.5 bg-slate-50/40">
+                <div className="md:col-span-4 border-r border-slate-200 overflow-y-auto overscroll-contain p-3 space-y-1.5 bg-slate-50/40">
                   <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     Các phiên chat ({sessions.length})
                   </div>
@@ -497,8 +491,8 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
                 </div>
 
                 {/* Transcript & Staff Intervention */}
-                <div className="md:col-span-8 flex flex-col overflow-hidden bg-white">
-                  <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-3 bg-slate-50/30">
+                <div className="md:col-span-8 flex flex-col min-h-0 overflow-hidden bg-white">
+                  <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-3 bg-slate-50/30">
                     {!activeSessionId ? (
                       <div className="h-full flex items-center justify-center text-xs text-slate-400">
                         Chọn một phiên chat để xem nội dung trao đổi.
@@ -538,7 +532,7 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
                                 }`}
                               >
                                 <div className="text-[10px] font-bold opacity-80 mb-0.5">
-                                  {isCust ? `👤 Khách hàng (${activeCustomer.name})` : '👨‍💼 Nhân viên CSKH / Bot'}
+                                  {isCust ? `Khách hàng (${activeCustomer.name})` : 'Nhân viên CSKH / Bot'}
                                 </div>
                                 {m.content}
                                 <div className="text-[9px] opacity-70 mt-1 text-right">{m.timestamp}</div>
@@ -554,7 +548,7 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
                   {activeSessionId && (
                     <form
                       onSubmit={handleSendStaffIntervention}
-                      className="p-3 border-t border-slate-200 bg-white flex items-center gap-2"
+                      className="p-3 border-t border-slate-200 bg-white flex items-center gap-2 shrink-0"
                     >
                       <input
                         type="text"
@@ -566,7 +560,7 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
                       <button
                         type="submit"
                         disabled={!staffReplyText.trim() || isSendingReply}
-                        className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+                        className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>Gửi can thiệp</span>

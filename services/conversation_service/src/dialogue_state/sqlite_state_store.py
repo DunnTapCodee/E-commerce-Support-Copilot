@@ -248,7 +248,40 @@ class PersistentStateStore:
     ) -> int:
         """Append a single chat message turn directly to database."""
         now_str = get_system_now_str()
+        is_ack_turn = bool(is_acknowledgement or role == "acknowledgement")
         with get_db_connection(self.db_path) as conn:
+            # Invariant: never insert duplicate waiting acknowledgements while the customer
+            # is still waiting for a real (non-acknowledgement) agent reply.
+            if is_ack_turn:
+                last_agent_row = conn.execute(
+                    """
+                    SELECT COALESCE(MAX(id), 0)
+                    FROM conversation_turns
+                    WHERE session_id = ? AND role = 'agent' AND is_acknowledgement = 0;
+                    """,
+                    (session_id,),
+                ).fetchone()
+                last_agent_id = last_agent_row[0] if last_agent_row else 0
+                existing_ack = conn.execute(
+                    """
+                    SELECT turn_id
+                    FROM conversation_turns
+                    WHERE session_id = ?
+                      AND id > ?
+                      AND (role = 'acknowledgement' OR is_acknowledgement = 1)
+                    ORDER BY id DESC
+                    LIMIT 1;
+                    """,
+                    (session_id, last_agent_id),
+                ).fetchone()
+                if existing_ack:
+                    conn.execute(
+                        "UPDATE conversation_sessions SET updated_at = ? WHERE session_id = ?;",
+                        (now_str, session_id),
+                    )
+                    conn.commit()
+                    return int(existing_ack[0])
+
             # Get max turn_id
             cursor = conn.execute(
                 "SELECT COALESCE(MAX(turn_id), 0) FROM conversation_turns WHERE session_id = ?;",

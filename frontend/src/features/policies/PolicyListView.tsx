@@ -1,6 +1,30 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, RefreshCw, Edit2, Trash2, Search, FileText, CheckCircle2, XCircle, Eye, Copy, Check } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Edit2,
+  Eye,
+  FileText,
+  Layers,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
 import { apiClient } from '../../lib/api-client';
+import {
+  getPolicyCategoryLabel,
+  groupPoliciesByCategory,
+  paginateItems,
+  POLICY_CATEGORY_LABELS,
+  PolicySortKey,
+  sortPolicies,
+} from '../../lib/chat-helpers';
 import { RetrievedDocument } from '../../types';
 import { Badge } from '../../components/ui/Badge';
 import { Card } from '../../components/ui/Card';
@@ -11,11 +35,25 @@ interface PolicyListViewProps {
   currentStaffId?: string;
 }
 
+const PAGE_SIZE_OPTIONS = [
+  { value: 5, label: '5 / trang' },
+  { value: 10, label: '10 / trang' },
+  { value: 20, label: '20 / trang' },
+  { value: 0, label: 'Tất cả' },
+];
+
 export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }) => {
   const [policies, setPolicies] = useState<RetrievedDocument[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [sortBy, setSortBy] = useState<PolicySortKey>('category');
+  const [isGroupedByCategory, setIsGroupedByCategory] = useState<boolean>(false);
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [expandedDocIds, setExpandedDocIds] = useState<Record<string, boolean>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [isQuickCreateOpen, setIsQuickCreateOpen] = useState(false);
 
@@ -63,8 +101,7 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
     setEditType(p.policy_type || 'permanent');
   };
 
-  // Dynamic preview for editing modal
-  const editComputedStatus = React.useMemo(() => {
+  const editComputedStatus = useMemo(() => {
     const today = new Date().toISOString().split('T')[0];
     if (editType === 'superseded') {
       return { isActive: false, reason: 'Chính sách đã bị thay thế (superseded).' };
@@ -157,44 +194,207 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
     }
   };
 
-  const filtered = policies.filter((p) => {
-    const matchSearch =
-      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.doc_id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.content.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchCategory = selectedCategory === 'ALL' || (p.category || 'Khác') === selectedCategory;
-    return matchSearch && matchCategory;
-  });
+  const filteredAndSorted = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = policies.filter((p) => {
+      const matchSearch =
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        p.doc_id.toLowerCase().includes(q) ||
+        p.content.toLowerCase().includes(q) ||
+        (p.tags || []).some((t) => t.toLowerCase().includes(q));
+      const matchCategory = selectedCategory === 'ALL' || (p.category || 'support') === selectedCategory;
+      return matchSearch && matchCategory;
+    });
+    return sortPolicies(filtered, sortBy);
+  }, [policies, searchQuery, selectedCategory, sortBy]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedCategory, sortBy, pageSize, isGroupedByCategory]);
+
+  const paginated = useMemo(
+    () => paginateItems(filteredAndSorted, currentPage, pageSize),
+    [filteredAndSorted, currentPage, pageSize]
+  );
+
+  const groupedPolicies = useMemo(
+    () => groupPoliciesByCategory(filteredAndSorted, sortBy),
+    [filteredAndSorted, sortBy]
+  );
+
+  const visibleDocIds = useMemo(
+    () => (isGroupedByCategory ? filteredAndSorted : paginated.items).map((p) => p.doc_id),
+    [isGroupedByCategory, filteredAndSorted, paginated.items]
+  );
+
+  const areAllExpanded =
+    visibleDocIds.length > 0 && visibleDocIds.every((id) => Boolean(expandedDocIds[id]));
+
+  const handleToggleExpandAll = () => {
+    if (areAllExpanded) {
+      setExpandedDocIds({});
+    } else {
+      const next: Record<string, boolean> = {};
+      visibleDocIds.forEach((id) => {
+        next[id] = true;
+      });
+      setExpandedDocIds(next);
+    }
+  };
+
+  const toggleDocExpanded = (docId: string) => {
+    setExpandedDocIds((prev) => ({ ...prev, [docId]: !prev[docId] }));
+  };
+
+  const toggleGroupCollapsed = (category: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [category]: !prev[category] }));
+  };
+
+  const renderPolicyAccordionRow = (p: RetrievedDocument) => {
+    const isExpanded = Boolean(expandedDocIds[p.doc_id]);
+    return (
+      <div
+        key={p.doc_id}
+        className="bg-white border-b border-slate-100 last:border-b-0 transition-colors hover:bg-slate-50/60"
+      >
+        {/* Compact 1-line summary header */}
+        <div className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+          <button
+            type="button"
+            onClick={() => toggleDocExpanded(p.doc_id)}
+            className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+            title="Nhấp để mở rộng hoặc thu gọn nội dung chính sách"
+          >
+            {isExpanded ? (
+              <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
+            ) : (
+              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            )}
+            <span className="font-mono text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/80 shrink-0">
+              {p.doc_id}
+            </span>
+            <span className="font-semibold text-slate-800 truncate">{p.title}</span>
+          </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {!isGroupedByCategory && (
+              <span className="hidden md:inline-block text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                {getPolicyCategoryLabel(p.category)}
+              </span>
+            )}
+            <span className="hidden lg:inline-block text-[10px] font-mono text-slate-400 capitalize">
+              {p.policy_type}
+            </span>
+            {p.policy_type === 'superseded' ? (
+              <Badge variant="neutral">Superseded</Badge>
+            ) : p.is_active ? (
+              <Badge variant="success">Active</Badge>
+            ) : (
+              <Badge variant="danger">Inactive</Badge>
+            )}
+            <div className="flex items-center gap-0.5 pl-1 border-l border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setViewingPolicy(p);
+                  setCopied(false);
+                }}
+                className="p-1.5 hover:bg-blue-50 rounded-lg text-slate-500 hover:text-blue-600 transition-colors cursor-pointer"
+                title="Xem toàn văn bản chính sách"
+              >
+                <Eye className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOpenEdit(p)}
+                className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-blue-600 transition-colors cursor-pointer"
+                title="Chỉnh sửa chính sách"
+              >
+                <Edit2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDelete(p.doc_id)}
+                className="p-1.5 hover:bg-rose-50 rounded-lg text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
+                title="Xóa chính sách"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Expanded inline detail body */}
+        {isExpanded && (
+          <div className="px-10 pb-3.5 pt-2 bg-slate-50/70 border-t border-slate-100 space-y-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-slate-500">
+              <span>
+                <b className="text-slate-700">Danh mục:</b> {getPolicyCategoryLabel(p.category)}
+              </span>
+              <span>
+                <b className="text-slate-700">Loại văn bản:</b> {p.policy_type}
+              </span>
+              <span className="font-mono">
+                <b className="text-slate-700 font-sans">Hiệu lực:</b> {p.effective_date || 'N/A'} →{' '}
+                {p.expiration_date || 'Vô hạn'}
+              </span>
+            </div>
+
+            {p.tags && p.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {p.tags.map((tag, idx) => (
+                  <span
+                    key={idx}
+                    className="text-[10px] px-1.5 py-0.5 rounded bg-white text-slate-600 border border-slate-200"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="p-3 rounded-xl bg-white border border-slate-200/80 text-slate-700 leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto">
+              {p.content}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Action Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-slate-800">Quản lý Tri thức & Chính sách (Bot Knowledge)</h2>
+          <h2 className="text-xl font-bold text-slate-800">Quản lý Tri thức &amp; Chính sách (Bot Knowledge)</h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Thêm, sửa, xóa chính sách và tự động đồng bộ ngay vào bộ nhớ RAG của Chatbot.
+            Hiển thị gọn dạng thu gọn — nhấp vào từng chính sách để xem nhanh nội dung, gom theo nhóm danh mục hoặc cập nhật đồng bộ RAG.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={handleSyncActive}
-            className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Đối soát mốc ngày</span>
           </button>
           <button
+            type="button"
             onClick={() => setIsQuickCreateOpen(true)}
-            className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm"
+            className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Thêm nhanh Chính sách</span>
           </button>
           <button
+            type="button"
             onClick={() => setIsFilterModalOpen(true)}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm"
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Trích xuất từ File / AI</span>
@@ -202,11 +402,11 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
         </div>
       </div>
 
-      {/* Filter / Search Bar */}
-      <Card>
-        <div className="flex flex-col sm:flex-row gap-3">
+      {/* Filter / Sort / Group / Collapse Toolbar */}
+      <Card dataTour="policy-toolbar">
+        <div className="flex flex-col lg:flex-row gap-3">
           <div className="flex-1 relative">
-            <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
@@ -215,122 +415,170 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
           </div>
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-700"
-          >
-            <option value="ALL">Tất cả danh mục</option>
-            <option value="return_refund">return_refund</option>
-            <option value="shipping">shipping</option>
-            <option value="warranty">warranty</option>
-            <option value="payment">payment</option>
-            <option value="promotions">promotions</option>
-            <option value="account">account</option>
-            <option value="support">support</option>
-          </select>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Lọc theo danh mục"
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 cursor-pointer"
+            >
+              <option value="ALL">Tất cả danh mục ({policies.length})</option>
+              {Object.entries(POLICY_CATEGORY_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Sắp xếp chính sách"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as PolicySortKey)}
+              className="px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 font-medium cursor-pointer"
+            >
+              <option value="category">Sắp xếp: Theo nhóm danh mục</option>
+              <option value="active_first">Sắp xếp: Hiệu lực (Active trước)</option>
+              <option value="doc_id_asc">Sắp xếp: Mã chính sách (A-Z)</option>
+              <option value="title_asc">Sắp xếp: Tiêu đề (A-Z)</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setIsGroupedByCategory((v) => !v)}
+              className={`px-3 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                isGroupedByCategory
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              }`}
+              title="Gom chính sách thành các nhóm danh mục có thể thu gọn"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Gom theo nhóm</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleExpandAll}
+              disabled={visibleDocIds.length === 0}
+              className="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40"
+            >
+              {areAllExpanded ? 'Thu gọn tất cả' : 'Mở rộng tất cả'}
+            </button>
+
+            {!isGroupedByCategory && (
+              <select
+                aria-label="Số chính sách mỗi trang"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="px-2.5 py-2 rounded-xl border border-slate-200 text-xs bg-white text-slate-700 font-semibold cursor-pointer"
+              >
+                {PAGE_SIZE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
         </div>
       </Card>
 
-      {/* Policies Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-100 text-slate-500 uppercase tracking-wider font-semibold">
-              <tr>
-                <th className="px-5 py-3.5">Mã tài liệu</th>
-                <th className="px-5 py-3.5">Tiêu đề & Danh mục</th>
-                <th className="px-5 py-3.5">Loại văn bản</th>
-                <th className="px-5 py-3.5">Ngày hiệu lực / Hết hạn</th>
-                <th className="px-5 py-3.5">Trạng thái tự động</th>
-                <th className="px-5 py-3.5 text-center">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-5 py-8 text-center text-slate-400">
-                    {isLoading ? 'Đang tải dữ liệu chính sách...' : 'Không tìm thấy chính sách phù hợp.'}
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((p) => (
-                  <tr key={p.doc_id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="px-5 py-3.5 font-mono font-semibold text-slate-900">{p.doc_id}</td>
-                    <td className="px-5 py-3.5 max-w-xs">
-                      <div className="font-semibold text-slate-800 line-clamp-1">{p.title}</div>
-                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        <span className="text-[10px] text-slate-400 uppercase tracking-wide font-medium">{p.category || 'support'}</span>
-                        {p.tags && p.tags.length > 0 && (
-                          <div className="flex items-center gap-1 flex-wrap">
-                            {p.tags.slice(0, 3).map((tag, tIdx) => (
-                              <span key={tIdx} className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                                #{tag}
-                              </span>
-                            ))}
-                            {p.tags.length > 3 && (
-                              <span className="text-[10px] text-slate-400">+{p.tags.length - 3}</span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <span className="capitalize">{p.policy_type}</span>
-                    </td>
-                    <td className="px-5 py-3.5 space-y-0.5 font-mono text-[11px]">
-                      <div>Từ: {p.effective_date || 'N/A'}</div>
-                      <div className="text-slate-400">Đến: {p.expiration_date || 'Vô hạn'}</div>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      {p.policy_type === 'superseded' ? (
-                        <Badge variant="neutral">Superseded</Badge>
-                      ) : p.is_active ? (
-                        <Badge variant="success">Active</Badge>
-                      ) : (
-                        <Badge variant="danger">Inactive</Badge>
-                      )}
-                    </td>
-                    <td className="px-5 py-3.5 text-center space-x-2">
-                      <button
-                        onClick={() => {
-                          setViewingPolicy(p);
-                          setCopied(false);
-                        }}
-                        className="p-1.5 hover:bg-blue-50 rounded-lg text-slate-600 hover:text-blue-600 transition-colors cursor-pointer"
-                        title="Xem toàn văn bản chính sách"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleOpenEdit(p)}
-                        className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 hover:text-blue-600 transition-colors cursor-pointer"
-                        title="Chỉnh sửa ngày / loại"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(p.doc_id)}
-                        className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-600 hover:text-rose-600 transition-colors cursor-pointer"
-                        title="Xóa chính sách"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      {/* Policy List Content: Grouped by Category OR Flat Compact Accordion */}
+      {isLoading ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">
+          Đang tải dữ liệu chính sách...
         </div>
-      </div>
+      ) : filteredAndSorted.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">
+          Không tìm thấy chính sách phù hợp.
+        </div>
+      ) : isGroupedByCategory ? (
+        <div className="space-y-3">
+          {groupedPolicies.map((group) => {
+            const isGroupCollapsed = Boolean(collapsedGroups[group.category]);
+            const activeCount = group.items.filter((i) => i.is_active).length;
+            return (
+              <div
+                key={group.category}
+                className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleGroupCollapsed(group.category)}
+                  className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100/80 border-b border-slate-100 flex items-center justify-between text-xs cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    {isGroupCollapsed ? (
+                      <ChevronRight className="w-4 h-4 text-slate-500" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-slate-500" />
+                    )}
+                    <span className="font-bold text-slate-800">{group.label}</span>
+                    <span className="font-mono text-[10px] text-slate-400">({group.category})</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                      {group.items.length} chính sách
+                    </span>
+                    <span className="text-[11px] text-emerald-700 font-medium">
+                      {activeCount} Active
+                    </span>
+                  </div>
+                </button>
+                {!isGroupCollapsed && <div>{group.items.map(renderPolicyAccordionRow)}</div>}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <span>Danh sách chính sách thu gọn ({filteredAndSorted.length})</span>
+            <span>Nhấp vào dòng để mở nội dung</span>
+          </div>
+          <div>{paginated.items.map(renderPolicyAccordionRow)}</div>
+
+          {/* Pagination Footer */}
+          <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>
+              Hiển thị <b>{paginated.startIndex}–{paginated.endIndex}</b> / {paginated.totalItems} chính sách
+            </span>
+            {paginated.totalPages > 1 && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={paginated.page <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 text-slate-700 font-semibold flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Trước</span>
+                </button>
+                <span className="px-2 font-semibold text-slate-700">
+                  Trang {paginated.page} / {paginated.totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={paginated.page >= paginated.totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(paginated.totalPages, p + 1))}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 text-slate-700 font-semibold flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <span>Sau</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Edit Policy Modal */}
       {editingPolicy && (
         <Modal
           isOpen={true}
           onClose={() => setEditingPolicy(null)}
-          title={`✏️ Chỉnh sửa Chính sách [${editingPolicy.doc_id}]`}
+          title={`Chỉnh sửa Chính sách [${editingPolicy.doc_id}]`}
         >
           <div className="space-y-3.5 text-xs">
             <div>
@@ -387,11 +635,13 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
               </div>
             </div>
 
-            {/* Dynamic Status Preview */}
-            <div className={`p-3 rounded-xl border flex items-center gap-2 ${editComputedStatus.isActive
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-rose-50 border-rose-200 text-rose-800'
-              }`}>
+            <div
+              className={`p-3 rounded-xl border flex items-center gap-2 ${
+                editComputedStatus.isActive
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-rose-50 border-rose-200 text-rose-800'
+              }`}
+            >
               {editComputedStatus.isActive ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
               ) : (
@@ -404,16 +654,18 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
 
             <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
               <button
+                type="button"
                 onClick={() => setEditingPolicy(null)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer"
               >
                 Hủy
               </button>
               <button
+                type="button"
                 onClick={handleSaveEdit}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-sm"
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-sm cursor-pointer"
               >
-                Lưu thay đổi & Cập nhật
+                Lưu thay đổi &amp; Cập nhật
               </button>
             </div>
           </div>
@@ -425,7 +677,7 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
         <Modal
           isOpen={true}
           onClose={() => setViewingPolicy(null)}
-          title={`📄 Chi tiết Chính sách [${viewingPolicy.doc_id}]`}
+          title={`Chi tiết Chính sách [${viewingPolicy.doc_id}]`}
         >
           <div className="space-y-4 text-xs">
             <div>
@@ -433,8 +685,8 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
                 <span className="font-mono text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                   {viewingPolicy.doc_id}
                 </span>
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider bg-slate-100 px-2 py-0.5 rounded">
-                  {viewingPolicy.category || 'support'}
+                <span className="text-[10px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded font-semibold">
+                  {getPolicyCategoryLabel(viewingPolicy.category)}
                 </span>
                 {viewingPolicy.policy_type === 'superseded' ? (
                   <Badge variant="neutral">Superseded</Badge>
@@ -449,11 +701,11 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
 
             <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/80 font-mono text-[11px]">
               <div>
-                <span className="text-slate-400 block mb-0.5">Hiệu lực từ:</span>
+                <span className="text-slate-400 block mb-0.5 font-sans">Hiệu lực từ:</span>
                 <span className="font-semibold text-slate-700">{viewingPolicy.effective_date || 'N/A (Áp dụng ngay)'}</span>
               </div>
               <div>
-                <span className="text-slate-400 block mb-0.5">Ngày hết hạn:</span>
+                <span className="text-slate-400 block mb-0.5 font-sans">Ngày hết hạn:</span>
                 <span className="font-semibold text-slate-700">{viewingPolicy.expiration_date || 'Vô hạn (Thường trực)'}</span>
               </div>
             </div>
@@ -463,7 +715,10 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
                 <span className="text-slate-500 font-semibold block mb-1">Thẻ từ khóa (Tags):</span>
                 <div className="flex flex-wrap gap-1.5">
                   {viewingPolicy.tags.map((tag, idx) => (
-                    <span key={idx} className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-medium">
+                    <span
+                      key={idx}
+                      className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-medium"
+                    >
                       #{tag}
                     </span>
                   ))}
@@ -510,7 +765,7 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
         <Modal
           isOpen={true}
           onClose={() => setIsQuickCreateOpen(false)}
-          title="➕ Thêm nhanh Chính sách mới (Đồng bộ RAG)"
+          title="Thêm nhanh Chính sách mới (Đồng bộ RAG)"
         >
           <form onSubmit={handleQuickCreate} className="space-y-3.5 text-xs">
             <div className="grid grid-cols-2 gap-3">
@@ -532,12 +787,11 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
                   onChange={(e) => setNewCategory(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white"
                 >
-                  <option value="return_refund">return_refund (Đổi trả / Hoàn tiền)</option>
-                  <option value="shipping">shipping (Vận chuyển)</option>
-                  <option value="warranty">warranty (Bảo hành)</option>
-                  <option value="payment">payment (Thanh toán)</option>
-                  <option value="promotions">promotions (Khuyến mãi)</option>
-                  <option value="support">support (Hỗ trợ chung)</option>
+                  {Object.entries(POLICY_CATEGORY_LABELS).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label} ({key})
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -581,15 +835,15 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
               <button
                 type="button"
                 onClick={() => setIsQuickCreateOpen(false)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer"
               >
                 Hủy
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-sm"
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-sm cursor-pointer"
               >
-                Lưu & Đồng bộ RAG
+                Lưu &amp; Đồng bộ RAG
               </button>
             </div>
           </form>
@@ -605,4 +859,3 @@ export const PolicyListView: React.FC<PolicyListViewProps> = ({ currentStaffId }
     </div>
   );
 };
-

@@ -1,10 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { Activity, ShieldCheck, Zap, RefreshCw, AlertTriangle, CheckCircle, Clock, Eye, Send } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Eye, RefreshCw, Send, X } from 'lucide-react';
 import { apiClient } from '../../lib/api-client';
+import { paginateItems } from '../../lib/chat-helpers';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { formatSystemTimeWithSeconds } from '../../lib/time';
 import { DelayNotificationRecord, IncidentClusterSummary } from '../../types';
+
+type RecordStatusFilter = 'ALL' | 'APPROVED' | 'EDITED_OTHER' | 'PENDING' | 'GUARDRAIL_BLOCKED';
+
+const PAGE_SIZE_OPTIONS = [5, 10, 20];
 
 export const TelemetryDashboardView: React.FC = () => {
   const [stats, setStats] = useState<any>(null);
@@ -15,6 +20,17 @@ export const TelemetryDashboardView: React.FC = () => {
   const [delayNotifications, setDelayNotifications] = useState<DelayNotificationRecord[]>([]);
   const [opsMessage, setOpsMessage] = useState<string | null>(null);
   const [isRunningOps, setIsRunningOps] = useState(false);
+
+  // Pagination & Filter state for Recent Audit Logs (default 5 rows)
+  const [recordFilter, setRecordFilter] = useState<RecordStatusFilter>('ALL');
+  const [recordsPageSize, setRecordsPageSize] = useState<number>(5);
+  const [recordsPage, setRecordsPage] = useState<number>(1);
+
+  // Pagination state for Operations tables (default 5 rows)
+  const [delayPageSize, setDelayPageSize] = useState<number>(5);
+  const [delayPage, setDelayPage] = useState<number>(1);
+  const [clusterPageSize, setClusterPageSize] = useState<number>(5);
+  const [clusterPage, setClusterPage] = useState<number>(1);
 
   const fetchStats = async () => {
     setIsLoading(true);
@@ -41,10 +57,10 @@ export const TelemetryDashboardView: React.FC = () => {
       const res = await apiClient.scanProactiveDelay(undefined, 3);
       setDelayNotifications(res.notifications || []);
       setOpsMessage(
-        `✅ Đã quét ngày ${res.reference_date}: phát hiện ${res.total_overdue_matching} đơn Shipping trễ > 3 ngày (tạo mới ${res.newly_created_count} thông báo voucher 30k).`
+        `Đã quét ngày ${res.reference_date}: phát hiện ${res.total_overdue_matching} đơn Shipping trễ > 3 ngày (tạo mới ${res.newly_created_count} thông báo voucher 30k).`
       );
     } catch (err: any) {
-      setOpsMessage(`⚠️ Lỗi quét đơn trễ: ${err?.message || 'Thất bại'}`);
+      setOpsMessage(`Lỗi quét đơn trễ: ${err?.message || 'Thất bại'}`);
     } finally {
       setIsRunningOps(false);
     }
@@ -57,9 +73,9 @@ export const TelemetryDashboardView: React.FC = () => {
       const res = await apiClient.dispatchDelayNotifications(undefined, 'CS Staff');
       const listRes = await apiClient.listDelayNotifications();
       setDelayNotifications(listRes.notifications || []);
-      setOpsMessage(`📨 Đã duyệt gửi hàng loạt ${res.dispatched_count} thông báo xin lỗi + voucher 30k.`);
+      setOpsMessage(`Đã duyệt gửi hàng loạt ${res.dispatched_count} thông báo xin lỗi + voucher 30k.`);
     } catch (err: any) {
-      setOpsMessage(`⚠️ Lỗi gửi hàng loạt: ${err?.message || 'Thất bại'}`);
+      setOpsMessage(`Lỗi gửi hàng loạt: ${err?.message || 'Thất bại'}`);
     } finally {
       setIsRunningOps(false);
     }
@@ -75,9 +91,11 @@ export const TelemetryDashboardView: React.FC = () => {
         message_text: cluster.suggested_broadcast,
         performed_by: 'CS Staff',
       });
-      setOpsMessage(`📢 Đã phát hành mẫu thông báo hàng loạt cho cụm '${cluster.issue_topic}' (${cluster.count} phản ánh).`);
+      setOpsMessage(
+        `Đã phát hành mẫu thông báo hàng loạt cho cụm '${cluster.issue_topic}' (${cluster.count} phản ánh).`
+      );
     } catch (err: any) {
-      setOpsMessage(`⚠️ Lỗi phát thông báo cụm: ${err?.message || 'Thất bại'}`);
+      setOpsMessage(`Lỗi phát thông báo cụm: ${err?.message || 'Thất bại'}`);
     } finally {
       setIsRunningOps(false);
     }
@@ -91,12 +109,89 @@ export const TelemetryDashboardView: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
+  const filteredRecords = useMemo(() => {
+    const raw: any[] = Array.isArray(stats?.recent_records) ? stats.recent_records : [];
+    return raw.filter((r) => {
+      if (recordFilter === 'ALL') return true;
+      if (recordFilter === 'APPROVED') return r.human_action === 'APPROVE';
+      if (recordFilter === 'PENDING') return !r.human_action;
+      if (recordFilter === 'GUARDRAIL_BLOCKED') return r.guardrail_action && r.guardrail_action !== 'PROCEED_TO_LLM';
+      if (recordFilter === 'EDITED_OTHER') {
+        return Boolean(r.human_action && r.human_action !== 'APPROVE');
+      }
+      return true;
+    });
+  }, [stats?.recent_records, recordFilter]);
+
+  const paginatedRecords = useMemo(
+    () => paginateItems(filteredRecords, recordsPage, recordsPageSize),
+    [filteredRecords, recordsPage, recordsPageSize]
+  );
+
+  const paginatedDelays = useMemo(
+    () => paginateItems(delayNotifications, delayPage, delayPageSize),
+    [delayNotifications, delayPage, delayPageSize]
+  );
+
+  const paginatedClusters = useMemo(
+    () => paginateItems(clusters, clusterPage, clusterPageSize),
+    [clusters, clusterPage, clusterPageSize]
+  );
+
+  const renderPaginationFooter = (
+    slice: { startIndex: number; endIndex: number; totalItems: number; page: number; totalPages: number },
+    onPageChange: (nextPage: number) => void,
+    unitLabel: string
+  ) => (
+    <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+      <span>
+        {slice.totalItems > 0
+          ? `Hiển thị ${slice.startIndex}–${slice.endIndex} / ${slice.totalItems} ${unitLabel}`
+          : `0 ${unitLabel}`}
+      </span>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={slice.page <= 1}
+          onClick={() => onPageChange(Math.max(1, slice.page - 1))}
+          className="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 text-slate-700 font-semibold flex items-center gap-0.5 cursor-pointer disabled:cursor-not-allowed"
+        >
+          <ChevronLeft className="w-3 h-3" />
+          <span>Trước</span>
+        </button>
+        <span className="font-semibold text-slate-700 px-1.5">
+          Trang {slice.page} / {slice.totalPages}
+        </span>
+        <button
+          type="button"
+          disabled={slice.page >= slice.totalPages}
+          onClick={() => onPageChange(Math.min(slice.totalPages, slice.page + 1))}
+          className="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 text-slate-700 font-semibold flex items-center gap-0.5 cursor-pointer disabled:cursor-not-allowed"
+        >
+          <span>Sau</span>
+          <ChevronRight className="w-3 h-3" />
+        </button>
+      </div>
+    </div>
+  );
+
+  const filterButtons: Array<{ id: RecordStatusFilter; label: string }> = [
+    { id: 'ALL', label: 'Tất cả' },
+    { id: 'APPROVED', label: 'Đã duyệt' },
+    { id: 'EDITED_OTHER', label: 'Đã sửa / Khác' },
+    { id: 'PENDING', label: 'Chờ duyệt' },
+    { id: 'GUARDRAIL_BLOCKED', label: 'Chặn Guardrail' },
+  ];
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div
+        data-tour="telemetry-header-section"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/80 p-3 border border-slate-200/80"
+      >
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-bold text-slate-800">Thống kê Hiệu năng & An toàn Hệ thống (Telemetry)</h2>
+            <h2 className="text-xl font-bold text-slate-800">Thống kê Hiệu năng &amp; An toàn Hệ thống (Telemetry)</h2>
             <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
               Auto-sync (3s)
@@ -115,7 +210,7 @@ export const TelemetryDashboardView: React.FC = () => {
                 activeSubTab === 'overview' ? 'bg-white text-blue-700 shadow-2xs' : 'text-slate-600'
               }`}
             >
-              📊 Hiệu năng & Guardrails
+              Hiệu năng &amp; Guardrails
             </button>
             <button
               type="button"
@@ -124,10 +219,11 @@ export const TelemetryDashboardView: React.FC = () => {
                 activeSubTab === 'operations' ? 'bg-white text-rose-700 shadow-2xs' : 'text-slate-600'
               }`}
             >
-              🚨 Sự vụ & Quét Trễ Đơn ({delayNotifications.filter((n) => n.status === 'PENDING_SEND').length})
+              Sự vụ &amp; Quét Trễ Đơn ({delayNotifications.filter((n) => n.status === 'PENDING_SEND').length})
             </button>
           </div>
           <button
+            type="button"
             onClick={fetchStats}
             disabled={isLoading}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
@@ -147,19 +243,34 @@ export const TelemetryDashboardView: React.FC = () => {
           )}
 
           {/* Proactive Overdue Shipping Delay Agent (> 3 days, 30k voucher) */}
-          <Card title="🚚 Tác tử Quét Đơn Giao Trễ > 3 Ngày (Tặng Voucher Tri Ân 30.000đ)">
+          <Card title="Tác tử Quét Đơn Giao Trễ > 3 Ngày (Tặng Voucher Tri Ân 30.000đ)">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <p className="text-xs text-slate-600">
-                Quét tự động các đơn <code className="bg-slate-100 px-1 rounded">Shipping</code> quá hạn cam kết giao &gt; 3 ngày (idempotent chống cấp trùng voucher).
+                Quét tự động các đơn <code className="bg-slate-100 px-1 rounded">Shipping</code> quá hạn cam kết giao &gt; 3 ngày (chống cấp trùng voucher).
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Số đơn trễ mỗi trang"
+                  value={delayPageSize}
+                  onChange={(e) => {
+                    setDelayPageSize(Number(e.target.value));
+                    setDelayPage(1);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>
+                      {size} / trang
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   disabled={isRunningOps}
                   onClick={handleScanOverdueOrders}
                   className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
-                  🔍 Quét đơn trễ ngay
+                  Quét đơn trễ ngay
                 </button>
                 <button
                   type="button"
@@ -186,7 +297,7 @@ export const TelemetryDashboardView: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {delayNotifications.map((n) => (
+                  {paginatedDelays.items.map((n) => (
                     <tr key={n.order_id} className="hover:bg-slate-50">
                       <td className="py-2 px-2 font-mono font-bold text-slate-800">{n.order_id}</td>
                       <td className="py-2 px-2">{n.customer_name || n.customer_id}</td>
@@ -198,7 +309,7 @@ export const TelemetryDashboardView: React.FC = () => {
                       </td>
                     </tr>
                   ))}
-                  {delayNotifications.length === 0 && (
+                  {paginatedDelays.items.length === 0 && (
                     <tr>
                       <td colSpan={6} className="py-6 text-center text-slate-400">
                         Chưa có bản ghi đơn trễ nào. Bấm "Quét đơn trễ ngay" để kích hoạt tác tử kiểm tra DB đơn hàng.
@@ -208,12 +319,33 @@ export const TelemetryDashboardView: React.FC = () => {
                 </tbody>
               </table>
             </div>
+
+            {delayNotifications.length > 0 && renderPaginationFooter(paginatedDelays, setDelayPage, 'đơn trễ')}
           </Card>
 
           {/* Incident Clustering Dashboard */}
-          <Card title="🚨 Gom Cụm Sự Vụ Diện Rộng (24h gần nhất)">
+          <Card title="Gom Cụm Sự Vụ Diện Rộng (24h gần nhất)">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs text-slate-500">Tổng {clusters.length} cụm sự vụ được ghi nhận.</span>
+              <select
+                aria-label="Số cụm sự vụ mỗi trang"
+                value={clusterPageSize}
+                onChange={(e) => {
+                  setClusterPageSize(Number(e.target.value));
+                  setClusterPage(1);
+                }}
+                className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size} / trang
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              {clusters.map((c) => (
+              {paginatedClusters.items.map((c) => (
                 <div
                   key={c.cluster_id}
                   className={`p-3 rounded-xl border space-y-2 ${
@@ -240,16 +372,18 @@ export const TelemetryDashboardView: React.FC = () => {
                     onClick={() => handleBroadcastCluster(c)}
                     className="w-full py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[11px] cursor-pointer"
                   >
-                    📢 Phát thông báo xử lý hàng loạt
+                    Phát thông báo xử lý hàng loạt
                   </button>
                 </div>
               ))}
-              {clusters.length === 0 && (
+              {paginatedClusters.items.length === 0 && (
                 <p className="text-slate-400 italic col-span-2 py-4 text-center">
                   Chưa ghi nhận cụm sự vụ bất thường nào trong cửa sổ 24 giờ gần nhất.
                 </p>
               )}
             </div>
+
+            {clusters.length > 0 && renderPaginationFooter(paginatedClusters, setClusterPage, 'cụm sự vụ')}
           </Card>
         </div>
       )}
@@ -280,10 +414,10 @@ export const TelemetryDashboardView: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <Card title="🎯 Phân bổ Ý định Phân loại">
-              <div className="space-y-2 text-xs">
+            <Card title="Phân bổ Ý định Phân loại">
+              <div className="space-y-1.5 text-xs max-h-56 overflow-y-auto pr-1">
                 {Object.entries(stats.intent_distribution || {}).map(([intent, count]) => (
-                  <div key={intent} className="flex justify-between items-center p-2 rounded-lg bg-slate-50">
+                  <div key={intent} className="flex justify-between items-center px-2.5 py-1.5 rounded-lg bg-slate-50">
                     <span className="font-semibold text-slate-700">{intent}</span>
                     <span className="font-mono text-slate-500">{String(count)} lượt</span>
                   </div>
@@ -294,10 +428,10 @@ export const TelemetryDashboardView: React.FC = () => {
               </div>
             </Card>
 
-            <Card title="🛡️ Tác vụ Chốt chặn Guardrails">
-              <div className="space-y-2 text-xs">
+            <Card title="Tác vụ Chốt chặn Guardrails">
+              <div className="space-y-1.5 text-xs max-h-56 overflow-y-auto pr-1">
                 {Object.entries(stats.guardrail_breakdown || stats.guardrail_actions || {}).map(([action, count]) => (
-                  <div key={action} className="flex justify-between items-center p-2 rounded-lg bg-slate-50">
+                  <div key={action} className="flex justify-between items-center px-2.5 py-1.5 rounded-lg bg-slate-50">
                     <span className="font-semibold text-slate-700">{action}</span>
                     <span className="font-mono text-slate-500">{String(count)} lần</span>
                   </div>
@@ -306,8 +440,49 @@ export const TelemetryDashboardView: React.FC = () => {
             </Card>
           </div>
 
-          {/* Recent Records Table */}
-          <Card title="📋 Lịch sử Truy vấn & Giám sát Chốt chặn Thời gian thực">
+          {/* Recent Records Table with 5 / 10 / 20 Pagination & Status Filter */}
+          <Card title="Lịch sử Truy vấn & Giám sát Chốt chặn Thời gian thực">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-100">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {filterButtons.map((btn) => (
+                  <button
+                    key={btn.id}
+                    type="button"
+                    onClick={() => {
+                      setRecordFilter(btn.id);
+                      setRecordsPage(1);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                      recordFilter === btn.id
+                        ? 'bg-blue-600 text-white shadow-2xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {btn.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-slate-500">Hiển thị:</span>
+                <select
+                  aria-label="Số bản ghi telemetry mỗi trang"
+                  value={recordsPageSize}
+                  onChange={(e) => {
+                    setRecordsPageSize(Number(e.target.value));
+                    setRecordsPage(1);
+                  }}
+                  className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>
+                      {size} bản ghi / trang
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
@@ -322,8 +497,7 @@ export const TelemetryDashboardView: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-600">
-                  {(stats.recent_records || []).slice(0, 20).map((r: any, idx: number) => {
-                    const isEscalate = r.guardrail_action === 'ESCALATE_HUMAN';
+                  {paginatedRecords.items.map((r: any, idx: number) => {
                     const isProceed = r.guardrail_action === 'PROCEED_TO_LLM';
                     const isFinancial = r.guardrail_action === 'DIRECT_REFUND_FORM';
                     return (
@@ -358,6 +532,7 @@ export const TelemetryDashboardView: React.FC = () => {
                         </td>
                         <td className="py-2.5 px-3 text-right">
                           <button
+                            type="button"
                             onClick={() => setSelectedRecord(r)}
                             className="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-blue-600 transition-colors cursor-pointer"
                             title="Xem chi tiết bản nháp"
@@ -368,16 +543,18 @@ export const TelemetryDashboardView: React.FC = () => {
                       </tr>
                     );
                   })}
-                  {(!stats.recent_records || stats.recent_records.length === 0) && (
+                  {paginatedRecords.items.length === 0 && (
                     <tr>
                       <td colSpan={7} className="py-6 text-center text-slate-400">
-                        Chưa có lịch sử tương tác nào được ghi nhận.
+                        Chưa có bản ghi tương tác phù hợp bộ lọc hiện tại.
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
             </div>
+
+            {renderPaginationFooter(paginatedRecords, setRecordsPage, 'bản ghi')}
           </Card>
         </>
       ) : (
@@ -391,15 +568,14 @@ export const TelemetryDashboardView: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 border border-slate-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-blue-600" />
-                <span>Chi tiết Tương tác Telemetry</span>
-              </h3>
+              <h3 className="text-sm font-bold text-slate-800">Chi tiết Tương tác Telemetry</h3>
               <button
+                type="button"
                 onClick={() => setSelectedRecord(null)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1 cursor-pointer"
+                className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center cursor-pointer"
+                title="Đóng"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
             <div className="space-y-3 text-xs">
@@ -446,6 +622,7 @@ export const TelemetryDashboardView: React.FC = () => {
             </div>
             <div className="pt-2 flex justify-end">
               <button
+                type="button"
                 onClick={() => setSelectedRecord(null)}
                 className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer"
               >

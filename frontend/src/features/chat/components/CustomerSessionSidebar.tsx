@@ -1,21 +1,20 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Check,
-  ChevronDown,
-  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Edit2,
-  MessageSquare,
-  Package,
-  Phone,
   Plus,
+  Search,
   Trash2,
   X,
 } from 'lucide-react';
+import { paginateItems } from '../../../lib/chat-helpers';
 import {
   ConversationSession,
   CustomerActivitySummary,
-  CustomerOrderRecord,
   CustomerProfile,
 } from '../../../types';
 
@@ -26,13 +25,11 @@ interface CustomerSessionSidebarProps {
   displayedCustomers: CustomerProfile[];
   selectedCustomerId: string;
   currentCustomer: CustomerProfile;
+  initialFocusedCustomerId?: string;
   filterByStaff: boolean;
   onToggleFilterByStaff: () => void;
   onSelectCustomer: (customerId: string) => void;
   customerActivity: Record<string, CustomerActivitySummary>;
-  customerOrders: CustomerOrderRecord[];
-  showOrdersDrawer: boolean;
-  onToggleOrdersDrawer: () => void;
   currentSessions: ConversationSession[];
   activeSessionId: string;
   onSelectSession: (sessionId: string) => void;
@@ -46,6 +43,8 @@ interface CustomerSessionSidebarProps {
   onCancelRename: () => void;
 }
 
+const PAGE_SIZE_OPTIONS = [5, 10, 20];
+
 export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
   width,
   selectedStaffId,
@@ -53,13 +52,11 @@ export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
   displayedCustomers,
   selectedCustomerId,
   currentCustomer,
+  initialFocusedCustomerId,
   filterByStaff,
   onToggleFilterByStaff,
   onSelectCustomer,
   customerActivity,
-  customerOrders,
-  showOrdersDrawer,
-  onToggleOrdersDrawer,
   currentSessions,
   activeSessionId,
   onSelectSession,
@@ -72,182 +69,290 @@ export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
   onSaveRename,
   onCancelRename,
 }) => {
-  const latestCustomerOrder = customerOrders[0];
+  const [isCustomerFocused, setIsCustomerFocused] = useState<boolean>(Boolean(initialFocusedCustomerId));
+  const [searchText, setSearchText] = useState('');
+  const [pageSize, setPageSize] = useState<number>(5);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  // Auto-focus when opened directly from StaffCustomerManagerView
+  useEffect(() => {
+    if (initialFocusedCustomerId) {
+      setIsCustomerFocused(true);
+    }
+  }, [initialFocusedCustomerId]);
+
+  const filteredCustomers = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    if (!q) return displayedCustomers;
+    return displayedCustomers.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.id.toLowerCase().includes(q) ||
+        (c.phone || '').toLowerCase().includes(q) ||
+        (c.email || '').toLowerCase().includes(q)
+    );
+  }, [displayedCustomers, searchText]);
+
+  // Reset to page 1 when search, staff filter, or page size changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchText, filterByStaff, pageSize]);
+
+  const paginated = useMemo(
+    () => paginateItems(filteredCustomers, currentPage, pageSize),
+    [filteredCustomers, currentPage, pageSize]
+  );
+
+  const handleTargetCustomer = (customerId: string) => {
+    onSelectCustomer(customerId);
+    setIsCustomerFocused(true);
+  };
+
+  const handleExitFocus = () => {
+    setIsCustomerFocused(false);
+  };
+
+  const currentActivity = customerActivity[currentCustomer.id];
+  const isCurrentAssigned = Boolean(selectedStaffId && currentCustomer.assignedStaffId === selectedStaffId);
 
   return (
     <div
+      data-tour="chat-sidebar"
       style={{ width: `${width}px` }}
       className="flex-shrink-0 flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
     >
-      {/* Customer Selector & Priority Queue (Newest Questions First) */}
-      <div className="p-3.5 border-b border-slate-100 bg-slate-50/70">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-            Khách Hàng (Mới nhất lên đầu)
-          </span>
-          {selectedStaffId && (
-            <button
-              type="button"
-              onClick={onToggleFilterByStaff}
-              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
-                filterByStaff
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-blue-50 text-blue-600 border-blue-100 hover:bg-blue-100'
-              }`}
-              title="Bấm để chuyển đổi giữa danh sách khách phụ trách riêng hoặc toàn bộ khách hàng"
-            >
-              {filterByStaff ? `Phụ trách (${displayedCustomers.length})` : `Tất cả (${allCustomers.length})`}
-            </button>
-          )}
-        </div>
-        <select
-          value={selectedCustomerId}
-          onChange={(e) => onSelectCustomer(e.target.value)}
-          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer shadow-2xs"
-        >
-          {displayedCustomers.map((c) => {
-            const isAssigned = selectedStaffId && c.assignedStaffId === selectedStaffId;
-            const act = customerActivity[c.id];
-            return (
-              <option key={c.id} value={c.id}>
-                {act?.hasPendingDraft ? '🔴 [Chờ trả lời] ' : ''}
-                {isAssigned ? '★ ' : ''}
-                {c.name} ({c.id})
-              </option>
-            );
-          })}
-        </select>
-
-        {/* Sorted Customer List (Newest questions at top for 1-click switching) */}
-        <div className="mt-2 max-h-36 overflow-y-auto overscroll-contain space-y-1 pr-0.5">
-          {displayedCustomers.map((c, idx) => {
-            const isSelected = c.id === selectedCustomerId;
-            const act = customerActivity[c.id];
-            const isAssigned = selectedStaffId && c.assignedStaffId === selectedStaffId;
-            return (
+      {/* Top Customer Area: Either Targeted/Focused Card OR Paginated Customer List */}
+      <div className="p-3 border-b border-slate-100 bg-slate-50/70 shrink-0">
+        {isCustomerFocused ? (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
               <button
-                key={c.id}
                 type="button"
-                onClick={() => onSelectCustomer(c.id)}
-                className={`w-full text-left px-2.5 py-1.5 rounded-xl border text-[11px] transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
-                  isSelected
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                    : act?.hasPendingDraft
-                      ? 'bg-amber-50/90 hover:bg-amber-100/80 text-slate-800 border-amber-300'
-                      : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200/80'
-                }`}
+                onClick={handleExitFocus}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold transition-colors cursor-pointer"
+                title="Thoát chế độ tập trung để quay về danh sách khách hàng"
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1 font-bold truncate">
-                    {idx === 0 && act?.updatedAt && (
-                      <span
-                        className={`text-[9px] px-1 py-0.2 rounded font-extrabold ${
-                          isSelected ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'
-                        }`}
-                      >
-                        MỚI NHẤT
-                      </span>
-                    )}
-                    {isAssigned && <span title="Khách do bạn phụ trách">★</span>}
-                    <span className="truncate">{c.name}</span>
-                  </div>
-                  {act?.lastTitle && (
-                    <p
-                      className={`text-[10px] truncate mt-0.5 ${
-                        isSelected ? 'text-blue-100' : 'text-slate-500'
-                      }`}
-                    >
-                      💬 {act.lastTitle}
-                    </p>
-                  )}
-                </div>
-                {act?.hasPendingDraft && (
-                  <span
-                    className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
-                      isSelected
-                        ? 'bg-amber-300 text-slate-900'
-                        : 'bg-amber-500 text-white animate-pulse'
-                    }`}
-                  >
-                    Chờ duyệt
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Thoát / Danh sách KH</span>
+              </button>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                Đang chọn
+              </span>
+            </div>
+
+            <div
+              onDoubleClick={handleExitFocus}
+              className="p-3 rounded-xl bg-blue-600 text-white shadow-xs space-y-1.5 cursor-pointer select-none"
+              title="Đúp click để thoát về danh sách khách hàng"
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-xs font-bold truncate">{currentCustomer.name}</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/15 text-white shrink-0">
+                  {currentCustomer.id}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px] text-blue-100">
+                <span className="truncate">{currentCustomer.phone || 'Chưa cập nhật SĐT'}</span>
+                {isCurrentAssigned && (
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-400/20 text-emerald-100 border border-emerald-300/30 shrink-0">
+                    Phụ trách
                   </span>
                 )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Quick info card + Orders toggle */}
-        <div className="mt-2.5 p-2.5 bg-white rounded-xl border border-slate-200/80 text-[11px] space-y-1.5">
-          <div className="flex items-center justify-between text-slate-600">
-            <span className="flex items-center gap-1">
-              <Phone className="w-3 h-3 text-slate-400" />
-              <span>{currentCustomer.phone || 'Chưa cập nhật'}</span>
-            </span>
-            {selectedStaffId && currentCustomer.assignedStaffId === selectedStaffId && (
-              <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                Phụ trách
-              </span>
-            )}
-          </div>
-
-          {(latestCustomerOrder || currentCustomer.orderId) && (
-            <div className="flex items-center justify-between text-slate-600 pt-1 border-t border-blue-100/60">
-              <span className="flex items-center gap-1">
-                <Package className="w-3 h-3 text-blue-500" />
-                <b>#{latestCustomerOrder?.order_id || currentCustomer.orderId}</b>
-              </span>
-              <span className="text-[10px] font-medium text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded truncate max-w-[130px]">
-                {latestCustomerOrder?.order_status || currentCustomer.orderStatus}
-              </span>
+              </div>
+              {currentCustomer.email && (
+                <p className="text-[10px] text-blue-100/90 truncate">{currentCustomer.email}</p>
+              )}
+              {currentActivity?.hasPendingDraft && (
+                <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-300 text-slate-900">
+                  Có bản nháp chờ duyệt
+                </span>
+              )}
+              <p className="text-[10px] text-blue-200/90 pt-1 border-t border-white/15">
+                Đúp click thẻ này hoặc bấm "Thoát" để quay lại danh sách
+              </p>
             </div>
-          )}
-
-          <button
-            type="button"
-            onClick={onToggleOrdersDrawer}
-            className="w-full mt-1 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
-          >
-            <span>📦 Đơn hàng &amp; Giao dịch ({customerOrders.length})</span>
-            {showOrdersDrawer ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-
-          {showOrdersDrawer && (
-            <div className="pt-1.5 space-y-1.5 max-h-40 overflow-y-auto">
-              {customerOrders.length === 0 ? (
-                <p className="text-[10px] text-slate-400 italic">Khách hàng chưa có đơn hàng nào.</p>
-              ) : (
-                customerOrders.map((ord) => (
-                  <div key={ord.order_id} className="p-2 rounded-lg bg-slate-50 border border-slate-200/70 text-[10px] space-y-0.5">
-                    <div className="flex items-center justify-between font-bold text-slate-800">
-                      <span>#{ord.order_id}</span>
-                      <span className="text-blue-600">{ord.total_amount?.toLocaleString('vi-VN')}đ</span>
-                    </div>
-                    <p className="text-slate-600 truncate">
-                      {ord.product_name || ord.items?.map((i) => i.name).join(', ')}
-                    </p>
-                    <span className="inline-block text-[9px] font-semibold px-1.5 py-0.2 rounded bg-white border border-slate-200 text-slate-600">
-                      {ord.order_status}
-                    </span>
-                  </div>
-                ))
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {/* Header & Staff Filter */}
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="text-[11px] font-bold text-slate-600 uppercase tracking-wider truncate">
+                Khách hàng ({filteredCustomers.length})
+              </span>
+              {selectedStaffId && (
+                <button
+                  type="button"
+                  onClick={onToggleFilterByStaff}
+                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-colors cursor-pointer shrink-0 ${
+                    filterByStaff
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                  }`}
+                  title="Chuyển giữa khách hàng phụ trách riêng hoặc toàn bộ khách hàng"
+                >
+                  {filterByStaff ? `Phụ trách (${displayedCustomers.length})` : `Tất cả (${allCustomers.length})`}
+                </button>
               )}
             </div>
-          )}
-        </div>
+
+            {/* Search + Page Size Row */}
+            <div className="flex items-center gap-1.5">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="Tìm tên, mã KH, SĐT..."
+                  className="w-full pl-8 pr-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <select
+                aria-label="Số khách hàng mỗi trang"
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="px-2 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-blue-500 cursor-pointer shrink-0"
+                title="Chọn số lượng khách hàng hiển thị mỗi trang"
+              >
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <option key={size} value={size}>
+                    {size} / trang
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Paginated Sorted Customer List (Newest questions at top) */}
+            <div className="max-h-56 overflow-y-auto overscroll-contain space-y-1 pr-0.5">
+              {paginated.items.length === 0 ? (
+                <p className="py-4 text-center text-[11px] text-slate-400">
+                  Không tìm thấy khách hàng phù hợp.
+                </p>
+              ) : (
+                paginated.items.map((c, idx) => {
+                  const globalIdx = (paginated.page - 1) * paginated.pageSize + idx;
+                  const isSelected = c.id === selectedCustomerId;
+                  const act = customerActivity[c.id];
+                  const isAssigned = Boolean(selectedStaffId && c.assignedStaffId === selectedStaffId);
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => handleTargetCustomer(c.id)}
+                      onDoubleClick={() => handleTargetCustomer(c.id)}
+                      className={`w-full text-left px-2.5 py-2 rounded-xl border text-[11px] transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
+                        isSelected
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                          : act?.hasPendingDraft
+                            ? 'bg-amber-50/90 hover:bg-amber-100/80 text-slate-800 border-amber-300'
+                            : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200/80'
+                      }`}
+                      title="Bấm để tập trung vào khách hàng này"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1 font-bold truncate">
+                          {globalIdx === 0 && act?.updatedAt && (
+                            <span
+                              className={`text-[9px] px-1.5 py-0.5 rounded font-bold shrink-0 ${
+                                isSelected ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-700'
+                              }`}
+                            >
+                              MỚI NHẤT
+                            </span>
+                          )}
+                          <span className="truncate">{c.name}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span
+                            className={`text-[10px] font-mono ${
+                              isSelected ? 'text-blue-100' : 'text-slate-400'
+                            }`}
+                          >
+                            {c.id}
+                          </span>
+                          {isAssigned && (
+                            <span
+                              className={`text-[9px] font-semibold px-1 rounded ${
+                                isSelected
+                                  ? 'bg-white/15 text-white'
+                                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              }`}
+                            >
+                              Phụ trách
+                            </span>
+                          )}
+                        </div>
+                        {act?.lastTitle && (
+                          <p
+                            className={`text-[10px] truncate mt-0.5 ${
+                              isSelected ? 'text-blue-100' : 'text-slate-500'
+                            }`}
+                          >
+                            {act.lastTitle}
+                          </p>
+                        )}
+                      </div>
+                      {act?.hasPendingDraft && (
+                        <span
+                          className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
+                            isSelected
+                              ? 'bg-amber-300 text-slate-900'
+                              : 'bg-amber-500 text-white'
+                          }`}
+                        >
+                          Chờ duyệt
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Pagination Footer */}
+            <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/70 text-[10px] text-slate-500">
+              <span>
+                {paginated.totalItems > 0
+                  ? `${paginated.startIndex}-${paginated.endIndex} / ${paginated.totalItems} KH`
+                  : '0 KH'}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={paginated.page <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="p-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  title="Trang trước"
+                >
+                  <ChevronLeft className="w-3 h-3" />
+                </button>
+                <span className="font-semibold text-slate-700 px-1">
+                  {paginated.page}/{paginated.totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={paginated.page >= paginated.totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(paginated.totalPages, p + 1))}
+                  className="p-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                  title="Trang sau"
+                >
+                  <ChevronRight className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Sessions Section Header with + New Session */}
-      <div className="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between">
-        <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-          <MessageSquare className="w-3.5 h-3.5 text-slate-500" />
-          <span>Lịch sử phiên chat</span>
-          <span className="text-[11px] text-slate-400 font-normal">({currentSessions.length})</span>
+      <div className="px-3.5 py-2.5 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <span className="text-xs font-bold text-slate-700 truncate">
+          Lịch sử phiên chat <span className="text-[11px] text-slate-400 font-normal">({currentSessions.length})</span>
         </span>
         <button
           type="button"
           onClick={onCreateNewSession}
-          className="flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+          className="flex items-center gap-1 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer shrink-0"
           title="Tạo cuộc hội thoại mới cho khách hàng này"
         >
           <Plus className="w-3.5 h-3.5" />
@@ -256,7 +361,7 @@ export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
       </div>
 
       {/* Session List (Sorted newest first) */}
-      <div className="flex-1 overflow-y-auto overscroll-contain p-2 space-y-1.5">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1.5">
         {currentSessions.map((s) => {
           const isActive = s.sessionId === activeSessionId;
           const lastMsg = s.messages[s.messages.length - 1];
@@ -312,7 +417,7 @@ export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
                       {s.title}
                     </span>
                     {hasDraftWaiting && (
-                      <span className="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold border border-amber-300">
+                      <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold border border-amber-300 shrink-0">
                         Chờ duyệt
                       </span>
                     )}
@@ -342,7 +447,7 @@ export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
                   <Clock className="w-2.5 h-2.5" />
                   <span>{s.createdAt}</span>
                 </span>
-                <span className="bg-slate-100 text-slate-500 px-1.5 py-0.2 rounded text-[10px]">
+                <span className="bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded text-[10px]">
                   {s.messageCount ?? s.messages.length} tin
                 </span>
               </div>

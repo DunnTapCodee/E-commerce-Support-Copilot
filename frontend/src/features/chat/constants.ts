@@ -1,7 +1,7 @@
 import { CustomerProfile } from '../../types';
 
 export const DEFAULT_WAITING_ACK =
-  'Dạ em đã ghi nhận thông tin của anh/chị và đang kiểm tra hỗ trợ ngay đây ạ! Quý khách đợi em trong giây lát nhé...';
+  'Dạ Tiki đã ghi nhận yêu cầu của anh/chị. Hệ thống đang kiểm tra thông tin và sẽ phản hồi trong giây lát ạ.';
 
 export const MOCK_CUSTOMERS: CustomerProfile[] = [
   {
