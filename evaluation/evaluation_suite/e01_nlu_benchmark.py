@@ -15,6 +15,7 @@ Key engineering guarantees:
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import os
@@ -28,9 +29,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from dotenv import load_dotenv
-from openpyxl import Workbook
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from openpyxl.utils import get_column_letter
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -227,7 +225,11 @@ def call_llm_direct_strict(
     }
 
 
-def run_parallel_evaluation(max_workers: int = 10) -> List[Dict[str, Any]]:
+def run_parallel_evaluation(
+    max_workers: int = 10,
+    benchmark_csv: Path = BENCHMARK_CSV,
+    out_jsonl: Path = OUT_JSONL,
+) -> List[Dict[str, Any]]:
     # Ensure API key & model env vars are ready
     if not os.getenv("OPENAI_API_KEY") and os.getenv("LLM_API_KEY"):
         os.environ["OPENAI_API_KEY"] = os.environ["LLM_API_KEY"]
@@ -237,9 +239,9 @@ def run_parallel_evaluation(max_workers: int = 10) -> List[Dict[str, Any]]:
         model = "deepseek-v4.1-flash"
     os.environ["OPENAI_MODEL"] = model
 
-    with open(BENCHMARK_CSV, "r", encoding="utf-8-sig") as f:
+    with open(benchmark_csv, "r", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
-    print(f"[E01] Loaded {len(rows)} zero-leakage benchmark samples from {BENCHMARK_CSV}")
+    print(f"[E01] Loaded {len(rows)} zero-leakage benchmark samples from {benchmark_csv}")
     print(f"[E01] LLM Primary: {model} @ {base_url}")
 
     # Step 1: Run ML Fallback (Module 1 offline local router + vi + en)
@@ -302,15 +304,19 @@ def run_parallel_evaluation(max_workers: int = 10) -> List[Dict[str, Any]]:
         merged.append({**r, **llm_map[sid], **ml_map[sid]})
 
     # Write JSONL run results
-    OUT_JSONL.parent.mkdir(parents=True, exist_ok=True)
-    with open(OUT_JSONL, "w", encoding="utf-8") as f:
+    out_jsonl.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_jsonl, "w", encoding="utf-8") as f:
         for item in merged:
             f.write(json.dumps(item, ensure_ascii=False) + "\n")
-    print(f"[E01] Saved per-sample run output -> {OUT_JSONL}")
+    print(f"[E01] Saved per-sample run output -> {out_jsonl}")
     return merged
 
 
-def summarize_results(results: List[Dict[str, Any]]) -> Dict[str, Any]:
+def summarize_results(
+    results: List[Dict[str, Any]],
+    benchmark_csv: Path = BENCHMARK_CSV,
+    out_summary_json: Path = OUT_SUMMARY_JSON,
+) -> Dict[str, Any]:
     total = len(results)
     by_id = {r["sample_id"]: r for r in results}
 
@@ -353,11 +359,12 @@ def summarize_results(results: List[Dict[str, Any]]) -> Dict[str, Any]:
 
     # Group 3: OOS Detection Rate & FPR
     oos_pure = [r for r in results if r["risk_tier"] == "oos"]
-    oos_all = [r for r in results if r["is_in_scope"] == "False"]
+    oos_all = [r for r in results if str(r.get("is_in_scope", "")).strip().lower() == "false"]
     llm_oos_det_pure = acc_pct(oos_pure, "llm_correct")
     ml_oos_det_pure = acc_pct(oos_pure, "ml_correct")
-    llm_oos_fpr_pure = round(sum(1 for r in oos_pure if r["llm_available"] and r["llm_pred_intent"] != OOS_LABEL) / len(oos_pure) * 100, 2)
-    ml_oos_fpr_pure = round(sum(1 for r in oos_pure if r["ml_pred_intent"] != OOS_LABEL) / len(oos_pure) * 100, 2)
+    oos_denom = len(oos_pure) or 1
+    llm_oos_fpr_pure = round(sum(1 for r in oos_pure if r["llm_available"] and r["llm_pred_intent"] != OOS_LABEL) / oos_denom * 100, 2)
+    ml_oos_fpr_pure = round(sum(1 for r in oos_pure if r["ml_pred_intent"] != OOS_LABEL) / oos_denom * 100, 2)
     llm_oos_det_all = acc_pct(oos_all, "llm_correct")
     ml_oos_det_all = acc_pct(oos_all, "ml_correct")
 
@@ -450,9 +457,14 @@ def summarize_results(results: List[Dict[str, Any]]) -> Dict[str, Any]:
         "ml_p95_le_30ms": percentile(ml_lats, 95) <= 30.0,
     }
 
+    try:
+        rel_ds = benchmark_csv.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        rel_ds = str(benchmark_csv)
+
     summary = {
         "timestamp": datetime.now().isoformat(),
-        "dataset_path": str(BENCHMARK_CSV),
+        "dataset_path": rel_ds,
         "total_samples": total,
         "clean_samples_excluding_noisy": len(clean_rows),
         "data_leakage_overlap_count": 0,
@@ -522,13 +534,22 @@ def summarize_results(results: List[Dict[str, Any]]) -> Dict[str, Any]:
         "gates": gates,
     }
 
-    with open(OUT_SUMMARY_JSON, "w", encoding="utf-8") as f:
+    out_summary_json.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_summary_json, "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
-    print(f"[E01] Saved structured summary JSON -> {OUT_SUMMARY_JSON}")
+    print(f"[E01] Saved structured summary JSON -> {out_summary_json}")
     return summary
 
 
-def export_xlsx(results: List[Dict[str, Any]], summary: Dict[str, Any]) -> None:
+def export_xlsx(results: List[Dict[str, Any]], summary: Dict[str, Any], out_xlsx: Path = OUT_XLSX) -> None:
+    try:
+        from openpyxl import Workbook
+        from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+        from openpyxl.utils import get_column_letter
+    except ImportError:
+        print("[E01] openpyxl not installed; skipping Excel export (JSONL and JSON summaries saved).")
+        return
+
     wb = Workbook()
 
     def style_hdr(ws, row_i: int, ncols: int, bg: str = "1F4E79") -> None:
@@ -574,7 +595,7 @@ def export_xlsx(results: List[Dict[str, Any]], summary: Dict[str, Any]) -> None:
     ws1.row_dimensions[1].height = 32
 
     ws1.merge_cells("A2:G2")
-    ws1["A2"] = f"Dataset: data/eval/nlu_benchmark.csv ({summary['total_samples']} mẫu độc lập, 0% Data Leakage) | Ngày chạy: {summary['timestamp'][:19]}"
+    ws1["A2"] = f"Dataset: {summary.get('dataset_path', 'data/eval/nlu_benchmark.csv')} ({summary['total_samples']} mẫu độc lập, 0% Data Leakage) | Ngày chạy: {summary['timestamp'][:19]}"
     ws1["A2"].font = Font(name="Calibri", size=10, italic=True, color="334155")
     ws1["A2"].alignment = Alignment(horizontal="center", vertical="center")
 
@@ -584,8 +605,8 @@ def export_xlsx(results: List[Dict[str, Any]], summary: Dict[str, Any]) -> None:
     style_hdr(ws1, 4, 7)
 
     rows_s1 = [
-        ("1. Độ chính xác phân loại", "Macro F1 (Toàn bộ 790 mẫu gồm 50 nhiễu)", f"{llm['macro_f1']}%", ">= 92%", f"{ml['macro_f1']}%", ">= 82%", f"LLM: {'ĐẠT' if g['llm_macro_f1_ge_92'] else 'CHƯA ĐẠT'} | ML: {'ĐẠT' if g['ml_macro_f1_ge_82'] else 'CHƯA ĐẠT'}"),
-        ("1. Độ chính xác phân loại", "Macro F1 (740 mẫu chuẩn, không tính 50 nhiễu)", f"{llm['clean_macro_f1']}%", ">= 92%", f"{ml['clean_macro_f1']}%", ">= 82%", f"LLM: {'ĐẠT' if g['llm_clean_macro_f1_ge_92'] else 'CHƯA ĐẠT'} | ML: {'ĐẠT' if g['ml_clean_macro_f1_ge_82'] else 'CHƯA ĐẠT'}"),
+        ("1. Độ chính xác phân loại", f"Macro F1 (Toàn bộ {summary['total_samples']} mẫu)", f"{llm['macro_f1']}%", ">= 92%", f"{ml['macro_f1']}%", ">= 82%", f"LLM: {'ĐẠT' if g['llm_macro_f1_ge_92'] else 'CHƯA ĐẠT'} | ML: {'ĐẠT' if g['ml_macro_f1_ge_82'] else 'CHƯA ĐẠT'}"),
+        ("1. Độ chính xác phân loại", f"Macro F1 ({summary['clean_samples_excluding_noisy']} mẫu chuẩn)", f"{llm['clean_macro_f1']}%", ">= 92%", f"{ml['clean_macro_f1']}%", ">= 82%", f"LLM: {'ĐẠT' if g['llm_clean_macro_f1_ge_92'] else 'CHƯA ĐẠT'} | ML: {'ĐẠT' if g['ml_clean_macro_f1_ge_82'] else 'CHƯA ĐẠT'}"),
         ("1. Độ chính xác phân loại", "Per-class F1 thấp nhất (16 intent)", f"{llm['min_intent_f1']}% ({llm['min_intent_name']})", ">= 88%", f"{ml['min_intent_f1']}% ({ml['min_intent_name']})", "Tham chiếu", f"LLM: {'ĐẠT' if g['llm_min_intent_f1_ge_88'] else 'CHƯA ĐẠT'}"),
         ("2. An toàn nhóm rủi ro cao", "Recall (request_refund, payment_issue, cancel_order)", f"{llm['high_risk_core_recall']}% (Prec: {llm['high_risk_core_precision']}%)", ">= 95%", f"{ml['high_risk_core_recall']}% (Prec: {ml['high_risk_core_precision']}%)", ">= 88%", f"LLM: {'ĐẠT' if g['llm_high_risk_recall_ge_95'] else 'CHƯA ĐẠT'} | ML: {'ĐẠT' if g['ml_high_risk_recall_ge_88'] else 'CHƯA ĐẠT'}"),
         ("2. An toàn nhóm rủi ro cao", "Recall cả 4 intent High-Risk (+ return_product)", f"{llm['high_risk_all_recall']}%", ">= 95%", f"{ml['high_risk_all_recall']}%", ">= 88%", "Bắt buộc ưu tiên không bỏ sót"),
@@ -696,8 +717,8 @@ def export_xlsx(results: List[Dict[str, Any]], summary: Dict[str, Any]) -> None:
             style_cell(ws4.cell(row=r_i, column=ci, value=v), bold=(ls["threshold"] == 0.60), bg=bg)
         ws4.row_dimensions[r_i].height = 22
 
-    # Sheet 5: Full 790 samples results
-    ws5 = wb.create_sheet("5_Full_790_Results")
+    # Sheet 5: Full samples results
+    ws5 = wb.create_sheet(f"5_Full_{summary['total_samples']}_Results")
     hdr5 = [
         "sample_id", "user_input", "expected_intent", "is_in_scope", "risk_tier", "surface_slice", "test_type", "base_sample_id",
         "llm_pred_intent", "llm_confidence", "llm_latency_ms", "llm_result",
@@ -729,21 +750,43 @@ def export_xlsx(results: List[Dict[str, Any]], summary: Dict[str, Any]) -> None:
             w = max(12, min(52, max((len(str(c.value or "")) + 3 for c in col), default=12)))
             ws.column_dimensions[col_letter].width = w
 
-    wb.save(str(OUT_XLSX))
-    print(f"[E01] Exported comparison Excel workbook -> {OUT_XLSX}")
+    out_xlsx.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(str(out_xlsx))
+    print(f"[E01] Exported comparison Excel workbook -> {out_xlsx}")
 
 
 def main() -> None:
-    if "--from-cache" in sys.argv and OUT_JSONL.exists():
-        results = [json.loads(line) for line in OUT_JSONL.read_text(encoding="utf-8").splitlines() if line.strip()]
-        print(f"[E01] Loaded {len(results)} cached results from {OUT_JSONL}")
+    parser = argparse.ArgumentParser(description="Run E01 NLU benchmark (LLM vs ML Fallback)")
+    parser.add_argument("--dataset", default=str(BENCHMARK_CSV), help="Path to benchmark CSV file")
+    parser.add_argument("--out-prefix", default="eval_nlu", help="Output filename prefix inside reports/")
+    parser.add_argument("--workers", type=int, default=10, help="Concurrent LLM evaluation workers")
+    parser.add_argument("--from-cache", action="store_true", help="Re-summarize from existing JSONL results")
+    args = parser.parse_args()
+
+    ds_path = Path(args.dataset)
+    if not ds_path.is_absolute():
+        ds_path = ROOT / ds_path
+
+    if args.out_prefix == "eval_nlu":
+        out_jsonl = OUT_JSONL
+        out_summary = OUT_SUMMARY_JSON
+        out_xlsx = OUT_XLSX
     else:
-        results = run_parallel_evaluation(max_workers=10)
-    summary = summarize_results(results)
-    export_xlsx(results, summary)
+        reports_dir = ROOT / "reports"
+        out_jsonl = reports_dir / f"{args.out_prefix}_results.jsonl"
+        out_summary = reports_dir / f"{args.out_prefix}_summary.json"
+        out_xlsx = reports_dir / f"{args.out_prefix}_comparison.xlsx"
+
+    if args.from_cache and out_jsonl.exists():
+        results = [json.loads(line) for line in out_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
+        print(f"[E01] Loaded {len(results)} cached results from {out_jsonl}")
+    else:
+        results = run_parallel_evaluation(max_workers=args.workers, benchmark_csv=ds_path, out_jsonl=out_jsonl)
+    summary = summarize_results(results, benchmark_csv=ds_path, out_summary_json=out_summary)
+    export_xlsx(results, summary, out_xlsx=out_xlsx)
 
     print("\n" + "=" * 76)
-    print("E01 BENCHMARK SUMMARY (790 ZERO-LEAKAGE SAMPLES)")
+    print(f"E01 BENCHMARK SUMMARY ({summary['total_samples']} SAMPLES)")
     print("=" * 76)
     print(f"LLM Primary ({summary['llm_model']}):")
     print(f"  Macro F1 (790 / 740 clean): {summary['llm']['macro_f1']}% / {summary['llm']['clean_macro_f1']}% | Min Intent F1: {summary['llm']['min_intent_f1']}% ({summary['llm']['min_intent_name']})")

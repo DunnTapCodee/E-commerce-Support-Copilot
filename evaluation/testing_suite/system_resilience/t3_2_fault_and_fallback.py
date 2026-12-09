@@ -360,7 +360,7 @@ def _run_t3_2_async(root: Path) -> List[TestingCheckRow]:
                     and calls_after_3 == 3
                     and calls_on_open == 0
                     and fast_fail_json.get("circuit_breaker_tripped") is True
-                    and fast_fail_json.get("components_used", {}).get("draft_engine") == "Gateway Fallback Pipeline"
+                    and str(fast_fail_json.get("components_used", {}).get("draft_engine") or "").startswith("Gateway Fallback Pipeline")
                     and len(fast_fail_json.get("citations") or []) > 0
                 )
                 if not trip_ok:

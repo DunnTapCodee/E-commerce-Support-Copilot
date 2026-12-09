@@ -409,6 +409,42 @@ export const apiClient = {
     return res.json();
   },
 
+  async getTier1Evaluation(dataset: string = 'human_100'): Promise<any> {
+    const res = await fetch(`${API_BASE}/evaluation/tier1?dataset=${encodeURIComponent(dataset)}`);
+    if (!res.ok) {
+      throw new Error(`Tier-1 Evaluation Error (${res.status}): ${await res.text()}`);
+    }
+    return res.json();
+  },
+
+  async runTier1Evaluation(dataset: string = 'human_100'): Promise<any> {
+    const res = await fetch(`${API_BASE}/evaluation/tier1/run?dataset=${encodeURIComponent(dataset)}`, {
+      method: 'POST',
+    });
+    if (!res.ok) {
+      throw new Error(`Run Tier-1 Evaluation Error (${res.status}): ${await res.text()}`);
+    }
+    return res.json();
+  },
+
+  async getE2eEvaluation(): Promise<any> {
+    const res = await fetch(`${API_BASE}/evaluation/e2e`);
+    if (!res.ok) {
+      throw new Error(`E2E Evaluation Error (${res.status}): ${await res.text()}`);
+    }
+    return res.json();
+  },
+
+  async runE2eEvaluation(): Promise<any> {
+    const res = await fetch(`${API_BASE}/evaluation/e2e/run`, {
+      method: 'POST',
+    });
+    if (!res.ok) {
+      throw new Error(`Run E2E Evaluation Error (${res.status}): ${await res.text()}`);
+    }
+    return res.json();
+  },
+
   async runTestingItem(itemId: string): Promise<any> {
     const res = await fetch(`${API_BASE}/testing/run`, {
       method: 'POST',
@@ -429,6 +465,30 @@ export const apiClient = {
     });
     if (!res.ok) {
       throw new Error(`Run Testing Group Error (${res.status}): ${await res.text()}`);
+    }
+    return res.json();
+  },
+
+  async runAllOfflineTesting(): Promise<any> {
+    const res = await fetch(`${API_BASE}/testing/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ run_all: true }),
+    });
+    if (!res.ok) {
+      throw new Error(`Run All Testing Error (${res.status}): ${await res.text()}`);
+    }
+    return res.json();
+  },
+
+  async runTestingNode(nodeId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/testing/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ node_id: nodeId }),
+    });
+    if (!res.ok) {
+      throw new Error(`Run Testing Node Error (${res.status}): ${await res.text()}`);
     }
     return res.json();
   },

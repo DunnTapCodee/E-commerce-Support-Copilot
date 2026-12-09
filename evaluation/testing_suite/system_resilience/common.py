@@ -339,6 +339,9 @@ class MultiServiceASGIHarness:
         self._stack.enter_context(patch.object(doc_policy_filter, "policy_manager", self.policy_mgr))
         self._stack.enter_context(patch.object(doc_router, "policy_manager", self.policy_mgr))
 
+        self._stack.enter_context(patch.object(rag_main, "POLICIES_PATH", policies_path))
+        self._stack.enter_context(patch.object(rag_main, "INDEX_PATH", self.tmp_dir / "policy_index.pkl"))
+        self._stack.enter_context(patch.object(rag_main, "RETRIEVAL_METHOD", "bm25"))
         self._stack.enter_context(patch.object(rag_main, "indexer_instance", self.rag_indexer))
         self._stack.enter_context(patch.object(rag_main, "retriever_instance", self.rag_retriever))
         self._stack.enter_context(patch.object(intent_main, "predictor_instance", self.intent_predictor))

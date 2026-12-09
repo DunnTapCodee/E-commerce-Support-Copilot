@@ -316,7 +316,7 @@ Nhiệm vụ: Soạn sẵn một BẢN THẢO CÂU TRẢ LỜI HOÀN CHỈNH, L�
         if provider in ("openai_compatible", "openai", "auto") and get_available_api_keys():
             async for token in cls._stream_openai_compatible(prompt):
                 yielded_any = True
-                yield token
+                yield GeneratedDraft(token, "openai_compatible")
 
         if not yielded_any:
             # Fallback to static drafted text

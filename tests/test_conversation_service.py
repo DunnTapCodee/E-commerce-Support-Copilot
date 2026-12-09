@@ -712,7 +712,7 @@ class TestAcknowledgementAndDraftEngines(unittest.TestCase):
                 patch.object(conv_main.CopilotDraftEngine, "generate_draft", new=AsyncMock(return_value="Dạ tổng tiền mình đã thanh toán là 999,999,000đ và hoàn 888,000đ ngay ạ.")),
                 patch.object(conv_main.MemoryWorker, "update_memory_task", side_effect=_fake_memory),
                 patch.object(conv_main.telemetry_client, "record_audit_log", new=AsyncMock()),
-                patch.dict(os.environ, {"OPENAI_MODEL": "deepseek-parity-model", "DISABLE_CONTINUAL_LEARNING_CSV_EXPORT": "true"}, clear=False),
+                patch.dict(os.environ, {"OPENAI_MODEL": "deepseek-parity-model", "DISABLE_EXTERNAL_LLM": "true", "DISABLE_CONTINUAL_LEARNING_CSV_EXPORT": "true"}, clear=False),
             ):
                 with TestClient(conv_main.app) as client:
                     r_chat = client.post(

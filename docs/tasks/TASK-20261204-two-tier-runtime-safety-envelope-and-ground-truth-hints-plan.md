@@ -61,7 +61,7 @@
 - **Specifications:** `SPEC-WF-001` ([Copilot End-to-End Workflow](../specs/copilot-workflow.md))
 - **Architecture & Testing:**
   - [Architecture Overview](../architecture/overview.md)
-  - [Testing 04 — Guardrails & Security](../testing/04-guardrails-security-privacy-and-versioning.md)
+  - [Service & Flow Testing Specification](../testing/00-service-and-flow-testing-overview.md)
   - [Repository Guide](../agent/REPO_GUIDE.md)
 
 ---

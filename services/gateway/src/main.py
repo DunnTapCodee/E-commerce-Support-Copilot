@@ -385,7 +385,7 @@ async def process_copilot_query(
         ),
         "query_rewriter": "Direct Customer Query",
         "retrieval_engine": f"Direct Policy Retrieval ({len(citations)} tài liệu)" if citations else "Không kích hoạt",
-        "draft_engine": f"Gateway Fallback ({generation_mode})",
+        "draft_engine": f"Gateway Fallback Pipeline ({generation_mode})",
         "safety_envelope": f"Guardrail: {guardrail_decision.action_type}",
     }
     audit_payload = AuditLogCreate(
@@ -692,6 +692,67 @@ def run_evaluation_suite():
         }
 
 
+@app.get("/api/v1/copilot/evaluation/tier1")
+def get_tier1_evaluation(dataset: str = "human_100"):
+    """Return real persisted + live CPU metrics for BM-NLU, BM-RAG, and E-01..E-07."""
+    try:
+        from evaluation.evaluation_suite.tier1_runner import get_tier1_evaluation_payload
+        return get_tier1_evaluation_payload(force_refresh=False, nlu_dataset=dataset)
+    except Exception as exc:
+        print(f"[Gateway] get_tier1_evaluation error: {exc}")
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.post("/api/v1/copilot/evaluation/tier1/run")
+def run_tier1_evaluation(dataset: str = "human_100"):
+    """Re-run live RAG E-05/E-06, ML calibration E-04, and stage latency E-07 probes."""
+    try:
+        from evaluation.evaluation_suite.tier1_runner import get_tier1_evaluation_payload
+        return get_tier1_evaluation_payload(force_refresh=True, nlu_dataset=dataset)
+    except Exception as exc:
+        print(f"[Gateway] run_tier1_evaluation error: {exc}")
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.get("/api/v1/copilot/evaluation/e2e")
+def get_e2e_evaluation():
+    """Return persisted 100-scenario End-to-End Pipeline & 3-Layer Oracle evaluation results."""
+    try:
+        from evaluation.evaluation_suite.e02_e2e_benchmark import (
+            OUT_E2E_SUMMARY,
+            get_e2e_evaluation_payload,
+        )
+        if not OUT_E2E_SUMMARY.exists():
+            raise HTTPException(
+                status_code=404,
+                detail="Chưa có dữ liệu eval_e2e_summary.json. Vui lòng chạy E2E benchmark trước.",
+            )
+        return get_e2e_evaluation_payload(force_refresh=False)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        print(f"[Gateway] get_e2e_evaluation error: {exc}")
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.post("/api/v1/copilot/evaluation/e2e/run")
+async def run_e2e_evaluation():
+    """Execute live 100-scenario End-to-End pipeline benchmark against this Gateway."""
+    try:
+        from evaluation.evaluation_suite.e02_e2e_benchmark import (
+            run_live_e2e_benchmark,
+            summarize_e2e_results,
+        )
+        port = os.getenv("PORT", "8000")
+        target_url = os.getenv("E2E_GATEWAY_URL", f"http://127.0.0.1:{port}")
+        results = await run_live_e2e_benchmark(gateway_url=target_url, concurrency=5)
+        summary = summarize_e2e_results(results, gateway_url=target_url)
+        return {**summary, "scenarios": results}
+    except Exception as exc:
+        print(f"[Gateway] run_e2e_evaluation error: {exc}")
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
 @app.post("/api/v1/copilot/evaluation/probe")
 def probe_evaluation_query(payload: Dict[str, Any]):
     """Run deterministic guardrails, IDOR, multi-order, and intent probes on a single query."""
@@ -710,14 +771,25 @@ def probe_evaluation_query(payload: Dict[str, Any]):
 
 @app.post("/api/v1/copilot/testing/run")
 def run_testing_suite(payload: Dict[str, Any]):
-    """Execute a single Testing checklist item or a Testing group deterministically offline."""
+    """Execute a Testing tree node, checklist item, group, or full offline suite deterministically."""
+    node_id = str(payload.get("node_id") or "").strip()
     item_id = str(payload.get("item_id") or "").strip()
     group_id = str(payload.get("group_id") or "").strip()
-    if not item_id and not group_id:
-        raise HTTPException(status_code=400, detail="Cần truyền 'item_id' hoặc 'group_id'.")
+    run_all = bool(payload.get("run_all"))
+    if not node_id and not item_id and not group_id and not run_all:
+        raise HTTPException(status_code=400, detail="Cần truyền 'node_id', 'item_id', 'group_id' hoặc 'run_all=true'.")
     try:
-        from evaluation.testing_suite.runner import run_testing_group, run_testing_item
+        from evaluation.testing_suite.runner import (
+            run_all_offline_testing,
+            run_testing_group,
+            run_testing_item,
+            run_tree_target,
+        )
 
+        if node_id:
+            return run_tree_target(node_id).model_dump()
+        if run_all:
+            return run_all_offline_testing().model_dump()
         if item_id:
             return run_testing_item(item_id).model_dump()
         return run_testing_group(group_id).model_dump()

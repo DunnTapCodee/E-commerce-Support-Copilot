@@ -1,0 +1,1933 @@
+{
+  "timestamp": "2026-12-04T22:23:51+07:00",
+  "corpus": {
+    "total_policies": 52,
+    "active_policies": 49,
+    "inactive_policies": 3,
+    "inactive_doc_ids": [
+      "POL-WARRANTY-OLD",
+      "POL-PROMO-OLD",
+      "POL-RETURN-OLD"
+    ],
+    "total_queries": 70,
+    "answerable_queries": 65,
+    "unanswerable_queries": 5,
+    "active_policies_covered": 49,
+    "coverage_pct": 100.0,
+    "temporal_midnight_boundary_pass": true
+  },
+  "production_bm25": {
+    "method": "bm25",
+    "include_tags": true,
+    "build_ms": 4.132,
+    "total_queries": 70,
+    "answerable_queries": 65,
+    "unanswerable_queries": 5,
+    "hit_rate_at_3_pct": 98.46,
+    "recall_at_3_pct": 97.69,
+    "mrr_at_3": 0.9692,
+    "expired_superseded_leak_rate_pct": 0.0,
+    "inactive_documents_returned": 0,
+    "trapped_queries_total": 5,
+    "trap_guard_catch_rate_pct": 80.0,
+    "unanswerable_queries_with_any_result": 5,
+    "latency_p50_ms": 0.243,
+    "latency_p95_ms": 0.369,
+    "slices": {
+      "direct": {
+        "total": 53,
+        "answerable": 53,
+        "unanswerable": 0,
+        "hit_rate_at_3_pct": 100.0,
+        "recall_at_3_pct": 99.06,
+        "mrr_at_3": 0.9906,
+        "expired_leak_rate_pct": 0.0
+      },
+      "indirect_typo_en": {
+        "total": 8,
+        "answerable": 8,
+        "unanswerable": 0,
+        "hit_rate_at_3_pct": 87.5,
+        "recall_at_3_pct": 87.5,
+        "mrr_at_3": 0.875,
+        "expired_leak_rate_pct": 0.0
+      },
+      "temporal_oos_trap": {
+        "total": 9,
+        "answerable": 4,
+        "unanswerable": 5,
+        "hit_rate_at_3_pct": 100.0,
+        "recall_at_3_pct": 100.0,
+        "mrr_at_3": 0.875,
+        "expired_leak_rate_pct": 0.0
+      }
+    }
+  },
+  "baseline_tfidf": {
+    "method": "tfidf",
+    "include_tags": false,
+    "build_ms": 9.824,
+    "total_queries": 70,
+    "answerable_queries": 65,
+    "unanswerable_queries": 5,
+    "hit_rate_at_3_pct": 100.0,
+    "recall_at_3_pct": 99.23,
+    "mrr_at_3": 0.9436,
+    "expired_superseded_leak_rate_pct": 0.0,
+    "inactive_documents_returned": 0,
+    "trapped_queries_total": 0,
+    "trap_guard_catch_rate_pct": 100.0,
+    "unanswerable_queries_with_any_result": 5,
+    "latency_p50_ms": 1.116,
+    "latency_p95_ms": 1.998,
+    "slices": {
+      "direct": {
+        "total": 53,
+        "answerable": 53,
+        "unanswerable": 0,
+        "hit_rate_at_3_pct": 100.0,
+        "recall_at_3_pct": 99.06,
+        "mrr_at_3": 0.9811,
+        "expired_leak_rate_pct": 0.0
+      },
+      "indirect_typo_en": {
+        "total": 8,
+        "answerable": 8,
+        "unanswerable": 0,
+        "hit_rate_at_3_pct": 100.0,
+        "recall_at_3_pct": 100.0,
+        "mrr_at_3": 0.7917,
+        "expired_leak_rate_pct": 0.0
+      },
+      "temporal_oos_trap": {
+        "total": 9,
+        "answerable": 4,
+        "unanswerable": 5,
+        "hit_rate_at_3_pct": 100.0,
+        "recall_at_3_pct": 100.0,
+        "mrr_at_3": 0.75,
+        "expired_leak_rate_pct": 0.0
+      }
+    }
+  },
+  "ablation_methods": [
+    {
+      "method": "bm25_prod_tags",
+      "display_name": "BM25 Production (include_tags=True)",
+      "model": "rank_bm25 (Okapi + curated tags)",
+      "include_tags": true,
+      "source": "live_cpu_70q",
+      "queries_evaluated": 70,
+      "hit_rate_at_3_pct": 98.46,
+      "recall_at_3_pct": 97.69,
+      "mrr_at_3": 0.9692,
+      "build_ms": 4.132,
+      "p50_ms": 0.243,
+      "p95_ms": 0.369,
+      "p95_under_15ms": true,
+      "persisted_55q_recall_pct": 99.04,
+      "persisted_55q_mrr": 0.9808,
+      "persisted_55q_p95_ms": 0.664
+    },
+    {
+      "method": "bm25",
+      "display_name": "BM25 Title+Content (Kiểm soát Ablation)",
+      "model": "rank_bm25 (Okapi)",
+      "include_tags": false,
+      "source": "live_cpu_70q",
+      "queries_evaluated": 70,
+      "hit_rate_at_3_pct": 98.46,
+      "recall_at_3_pct": 97.69,
+      "mrr_at_3": 0.9282,
+      "build_ms": 3.732,
+      "p50_ms": 0.245,
+      "p95_ms": 0.349,
+      "p95_under_15ms": true,
+      "persisted_55q_recall_pct": 99.04,
+      "persisted_55q_mrr": 0.9808,
+      "persisted_55q_p95_ms": 0.664
+    },
+    {
+      "method": "tfidf",
+      "display_name": "TF-IDF Baseline (Title+Content)",
+      "model": "scikit-learn TfidfVectorizer(1,2)",
+      "include_tags": false,
+      "source": "live_cpu_70q",
+      "queries_evaluated": 70,
+      "hit_rate_at_3_pct": 100.0,
+      "recall_at_3_pct": 99.23,
+      "mrr_at_3": 0.9436,
+      "build_ms": 9.824,
+      "p50_ms": 1.116,
+      "p95_ms": 1.998,
+      "p95_under_15ms": true,
+      "persisted_55q_recall_pct": 99.04,
+      "persisted_55q_mrr": 0.9808,
+      "persisted_55q_p95_ms": 2.389
+    },
+    {
+      "method": "tfidf_tags",
+      "display_name": "TF-IDF Production (include_tags=True)",
+      "model": "scikit-learn TfidfVectorizer(1,2) + tags",
+      "include_tags": true,
+      "source": "live_cpu_70q",
+      "queries_evaluated": 70,
+      "hit_rate_at_3_pct": 100.0,
+      "recall_at_3_pct": 98.46,
+      "mrr_at_3": 0.9667,
+      "build_ms": 10.165,
+      "p50_ms": 1.106,
+      "p95_ms": 2.073,
+      "p95_under_15ms": true,
+      "persisted_55q_recall_pct": 99.04,
+      "persisted_55q_mrr": 0.9808,
+      "persisted_55q_p95_ms": 2.389
+    },
+    {
+      "method": "dense",
+      "display_name": "Dense Bi-Encoder (CPU)",
+      "model": "keepitreal/vietnamese-sbert",
+      "include_tags": false,
+      "source": "persisted_benchmark_55q",
+      "queries_evaluated": 55,
+      "hit_rate_at_3_pct": 86.54,
+      "recall_at_3_pct": 85.58,
+      "mrr_at_3": 0.8462,
+      "build_ms": 72829.788,
+      "p50_ms": 83.29,
+      "p95_ms": 127.915,
+      "p95_under_15ms": false,
+      "persisted_55q_recall_pct": 85.58,
+      "persisted_55q_mrr": 0.8462,
+      "persisted_55q_p95_ms": 127.915
+    },
+    {
+      "method": "hybrid_rrf",
+      "display_name": "Hybrid (BM25 + Dense, RRF k=60)",
+      "model": "BM25 + keepitreal/vietnamese-sbert",
+      "include_tags": false,
+      "source": "persisted_benchmark_55q",
+      "queries_evaluated": 55,
+      "hit_rate_at_3_pct": 96.15,
+      "recall_at_3_pct": 95.19,
+      "mrr_at_3": 0.9423,
+      "build_ms": 72837.821,
+      "p50_ms": 85.864,
+      "p95_ms": 114.706,
+      "p95_under_15ms": false,
+      "persisted_55q_recall_pct": 95.19,
+      "persisted_55q_mrr": 0.9423,
+      "persisted_55q_p95_ms": 114.706
+    },
+    {
+      "method": "hybrid_rrf_reranked",
+      "display_name": "Hybrid + Cross-Encoder Rerank (CPU)",
+      "model": "BAAI/bge-reranker-base",
+      "include_tags": false,
+      "source": "persisted_benchmark_55q",
+      "queries_evaluated": 55,
+      "hit_rate_at_3_pct": 98.08,
+      "recall_at_3_pct": 98.08,
+      "mrr_at_3": 0.9679,
+      "build_ms": 159083.891,
+      "p50_ms": 2675.825,
+      "p95_ms": 3773.631,
+      "p95_under_15ms": false,
+      "persisted_55q_recall_pct": 98.08,
+      "persisted_55q_mrr": 0.9679,
+      "persisted_55q_p95_ms": 3773.631
+    }
+  ],
+  "decision_verdict": {
+    "selected_production_method": "bm25",
+    "sla_threshold_ms": 15.0,
+    "meets_sla_on_cpu": true,
+    "rationale": "Theo Decision Rule 5.3 (P95 < 15ms trên CPU): BM25 đạt Recall@3=97.69% (70 câu) với P95=0.369ms và build=4.132ms. Các phương pháp Dense/Hybrid có P95 > 110ms (và Rerank đạt 3,773ms) nên không đạt SLA CPU."
+  },
+  "query_results": [
+    {
+      "query_id": "RET-001",
+      "query": "Tiki Trading thì cho đổi trả trong bao lâu sau khi nhận hàng?",
+      "slice": "direct",
+      "type": "paraphrase",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-001"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-RET-001",
+        "POL-RET-007",
+        "POL-REFUND-002"
+      ],
+      "top_score": 13.6427,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.207,
+      "status": "PASS"
+    },
+    {
+      "query_id": "RET-002",
+      "query": "Trên ứng dụng tạo yêu cầu trả hàng ở mục nào, có cần gửi hình không?",
+      "slice": "direct",
+      "type": "procedure",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-RET-002",
+        "POL-RET-003",
+        "POL-REFUND-005"
+      ],
+      "top_score": 15.9026,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.243,
+      "status": "PASS"
+    },
+    {
+      "query_id": "RET-003",
+      "query": "Đồ lót hoặc mỹ phẩm đã bóc seal mà đổi ý thì có gửi trả được không?",
+      "slice": "direct",
+      "type": "exception",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-003"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-RET-003",
+        "POL-RET-006",
+        "POL-RET-005"
+      ],
+      "top_score": 30.9606,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.248,
+      "status": "PASS"
+    },
+    {
+      "query_id": "RET-004",
+      "query": "Đôi giày mua nhầm cỡ, đổi size thì phí vận chuyển ai thanh toán?",
+      "slice": "direct",
+      "type": "condition",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-004"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-RET-004",
+        "POL-SHIP-002",
+        "POL-REFUND-003"
+      ],
+      "top_score": 25.8573,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.221,
+      "status": "PASS"
+    },
+    {
+      "query_id": "RET-005",
+      "query": "Mở thùng thấy hàng bị nứt vỡ do giao hàng thì phải báo trong mấy tiếng?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-005"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-RET-005",
+        "POL-WARRANTY-003",
+        "POL-SHIP-003"
+      ],
+      "top_score": 22.467,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.251,
+      "status": "PASS"
+    },
+    {
+      "query_id": "RET-006",
+      "query": "Điện thoại mới mua bị lỗi phần cứng, có được đổi máy khác không?",
+      "slice": "direct",
+      "type": "condition",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-006"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-RET-006",
+        "POL-REFUND-004",
+        "POL-RET-003"
+      ],
+      "top_score": 22.9444,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.223,
+      "status": "PASS"
+    },
+    {
+      "query_id": "RET-007",
+      "query": "Kho đã nhận gói hàng hoàn, mấy ngày thì có kết quả kiểm định?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-007"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-RET-007",
+        "POL-SHIP-001",
+        "POL-SHIP-005"
+      ],
+      "top_score": 14.8913,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.24,
+      "status": "PASS"
+    },
+    {
+      "query_id": "RET-008",
+      "query": "Trong đơn có nhiều món nhưng tôi chỉ muốn trả lại một món thì được chứ?",
+      "slice": "direct",
+      "type": "paraphrase",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-008"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-RET-008",
+        "POL-ORD-007",
+        "POL-SHIP-004"
+      ],
+      "top_score": 28.2212,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.291,
+      "status": "PASS"
+    },
+    {
+      "query_id": "REFUND-001",
+      "query": "Ai có quyền duyệt khoản hoàn tiền và phí giao ban đầu có được trả lại không?",
+      "slice": "direct",
+      "type": "policy",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-REFUND-001"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-REFUND-001",
+        "POL-REFUND-005",
+        "POL-REFUND-002"
+      ],
+      "top_score": 18.1343,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.369,
+      "status": "PASS"
+    },
+    {
+      "query_id": "REFUND-002",
+      "query": "Tiền trả về MoMo hay thẻ Visa thường mất mấy ngày?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-REFUND-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-REFUND-002",
+        "POL-PAY-002",
+        "POL-REFUND-006"
+      ],
+      "top_score": 11.7744,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.206,
+      "status": "PASS"
+    },
+    {
+      "query_id": "REFUND-003",
+      "query": "Đơn bị hủy thì coupon Tiki đã dùng có tự quay lại không?",
+      "slice": "direct",
+      "type": "condition",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-REFUND-003"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-REFUND-003",
+        "POL-ORD-006",
+        "POL-ORD-007"
+      ],
+      "top_score": 16.9502,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.223,
+      "status": "PASS"
+    },
+    {
+      "query_id": "REFUND-004",
+      "query": "Tài khoản ngân hàng dùng để nhận tiền hoàn đang bị khóa, tôi xử lý thế nào?",
+      "slice": "direct",
+      "type": "paraphrase",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-REFUND-004"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-REFUND-004",
+        "POL-REFUND-007",
+        "POL-PAY-003"
+      ],
+      "top_score": 18.8734,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.281,
+      "status": "PASS"
+    },
+    {
+      "query_id": "REFUND-005",
+      "query": "Tôi trả hàng của đơn COD, có thể nhận tiền qua Tiki Xu hay chuyển khoản không?",
+      "slice": "direct",
+      "type": "payment-method",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-REFUND-005"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-REFUND-005",
+        "POL-PAY-006",
+        "POL-ORD-001"
+      ],
+      "top_score": 18.4022,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.274,
+      "status": "PASS"
+    },
+    {
+      "query_id": "REFUND-006",
+      "query": "Hủy món mua trả góp 0% thì dư nợ thẻ tín dụng giảm khi nào?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-REFUND-006"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-REFUND-006",
+        "POL-RET-008",
+        "POL-PAY-002"
+      ],
+      "top_score": 23.2138,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.224,
+      "status": "PASS"
+    },
+    {
+      "query_id": "REFUND-007",
+      "query": "Muốn xem lệnh hoàn tiền đang tới đâu thì vào đâu để tra mã tham chiếu?",
+      "slice": "direct",
+      "type": "procedure",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-REFUND-007"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-REFUND-007",
+        "POL-ORD-001",
+        "POL-ORD-002"
+      ],
+      "top_score": 20.4986,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.247,
+      "status": "PASS"
+    },
+    {
+      "query_id": "SHIP-001",
+      "query": "Ở Hà Nội đặt TikiNOW thì bao lâu nhận được, giao tiêu chuẩn mất mấy ngày?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-SHIP-001"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-SHIP-001",
+        "POL-SHIP-008",
+        "POL-REFUND-002"
+      ],
+      "top_score": 22.8195,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.235,
+      "status": "PASS"
+    },
+    {
+      "query_id": "SHIP-002",
+      "query": "TikiPRO hoặc đơn đủ giá trị có được hỗ trợ freeship không?",
+      "slice": "direct",
+      "type": "condition",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-SHIP-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-SHIP-002",
+        "POL-PROMO-001",
+        "POL-SHIP-006"
+      ],
+      "top_score": 18.3101,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.204,
+      "status": "PASS"
+    },
+    {
+      "query_id": "SHIP-003",
+      "query": "Nhân viên giao hàng có cho mở hộp kiểm tra trước khi tôi ký nhận không?",
+      "slice": "direct",
+      "type": "procedure",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-SHIP-003"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-SHIP-003",
+        "POL-ORD-007",
+        "POL-ORD-001"
+      ],
+      "top_score": 21.4399,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.258,
+      "status": "PASS"
+    },
+    {
+      "query_id": "SHIP-004",
+      "query": "Ứng dụng báo đã giao nhưng tôi chưa nhận được kiện hàng, cần làm gì?",
+      "slice": "direct",
+      "type": "paraphrase",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-SHIP-004"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-SHIP-004",
+        "POL-ORD-002",
+        "POL-RET-007"
+      ],
+      "top_score": 15.0652,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.24,
+      "status": "PASS"
+    },
+    {
+      "query_id": "SHIP-005",
+      "query": "Bưu tá gọi mấy lần không gặp thì đơn bị chuyển hoàn, hàng lưu ở bưu cục bao lâu?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-SHIP-005"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-SHIP-005",
+        "POL-ORD-003",
+        "POL-ORD-001"
+      ],
+      "top_score": 26.8016,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.282,
+      "status": "PASS"
+    },
+    {
+      "query_id": "SHIP-006",
+      "query": "Đặt máy giặt thì bên vận chuyển có bê lên tầng và lắp tại nhà không?",
+      "slice": "direct",
+      "type": "service",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-SHIP-006"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-SHIP-006",
+        "POL-WARRANTY-006",
+        "POL-RET-002"
+      ],
+      "top_score": 33.0615,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.253,
+      "status": "PASS"
+    },
+    {
+      "query_id": "SHIP-007",
+      "query": "Gửi hàng ra Phú Quốc thường mất bao lâu và có phụ phí không?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-SHIP-007"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-SHIP-007",
+        "POL-REFUND-002",
+        "POL-RET-007"
+      ],
+      "top_score": 16.2283,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.223,
+      "status": "PASS"
+    },
+    {
+      "query_id": "SHIP-008",
+      "query": "Chủ Nhật đơn giao thường có tới không, còn gói hỏa tốc thì sao?",
+      "slice": "direct",
+      "type": "condition",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-SHIP-008"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-SHIP-008",
+        "POL-SHIP-001",
+        "POL-PAY-001"
+      ],
+      "top_score": 16.9765,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.221,
+      "status": "PASS"
+    },
+    {
+      "query_id": "ORD-001",
+      "query": "Trong app xem mã vận đơn và hành trình giao hàng ở đâu?",
+      "slice": "direct",
+      "type": "procedure",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-ORD-001"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-ORD-001",
+        "POL-RET-002",
+        "POL-ORD-007"
+      ],
+      "top_score": 16.1479,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.201,
+      "status": "PASS"
+    },
+    {
+      "query_id": "ORD-002",
+      "query": "Đơn đã bàn giao cho shipper rồi thì tôi còn bấm hủy được không?",
+      "slice": "direct",
+      "type": "condition",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-ORD-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-ORD-002",
+        "POL-ORD-007",
+        "POL-REFUND-003"
+      ],
+      "top_score": 12.9427,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.22,
+      "status": "PASS"
+    },
+    {
+      "query_id": "ORD-003",
+      "query": "Đặt xong rồi sửa số điện thoại người nhận được mấy lần?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-ORD-003"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-ORD-003",
+        "POL-WARRANTY-004",
+        "POL-RET-006"
+      ],
+      "top_score": 13.5827,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.194,
+      "status": "PASS"
+    },
+    {
+      "query_id": "ORD-004",
+      "query": "Quên lấy hóa đơn công ty, sau khi nhận hàng còn bao lâu để yêu cầu VAT?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-ORD-004"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-ORD-004",
+        "POL-RET-001",
+        "POL-SHIP-003"
+      ],
+      "top_score": 24.2294,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.265,
+      "status": "PASS"
+    },
+    {
+      "query_id": "ORD-005",
+      "query": "Sao một đơn mua chung lại được giao thành nhiều kiện khác ngày?",
+      "slice": "direct",
+      "type": "paraphrase",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-ORD-005"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-ORD-005",
+        "POL-RET-008",
+        "POL-SHIP-005"
+      ],
+      "top_score": 16.1982,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.214,
+      "status": "PASS"
+    },
+    {
+      "query_id": "ORD-006",
+      "query": "Shop báo hết hàng rồi tự hủy, tiền tôi thanh toán trước khi nào được hoàn?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-ORD-006"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-ORD-006",
+        "POL-ORD-002",
+        "POL-REFUND-003"
+      ],
+      "top_score": 19.9963,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.252,
+      "status": "PASS"
+    },
+    {
+      "query_id": "ORD-007",
+      "query": "Tìm lại đơn cũ để tải hóa đơn hoặc mua lại sản phẩm ở đâu?",
+      "slice": "direct",
+      "type": "procedure",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-ORD-007"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-ORD-007",
+        "POL-RET-008",
+        "POL-ORD-004"
+      ],
+      "top_score": 21.9246,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.226,
+      "status": "PASS"
+    },
+    {
+      "query_id": "PAY-001",
+      "query": "Ngân hàng đã trừ tiền nhưng đơn vẫn chờ thanh toán, tôi nên chờ bao lâu?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-PAY-001"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-PAY-001",
+        "POL-ORD-001",
+        "POL-ORD-003"
+      ],
+      "top_score": 20.1731,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.255,
+      "status": "PASS"
+    },
+    {
+      "query_id": "PAY-002",
+      "query": "Tiki có nhận thanh toán bằng Apple Pay và ZaloPay không?",
+      "slice": "direct",
+      "type": "exact-entity",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-PAY-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-PAY-002",
+        "POL-REFUND-002",
+        "POL-PAY-006"
+      ],
+      "top_score": 15.6803,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.189,
+      "status": "PASS"
+    },
+    {
+      "query_id": "PAY-003",
+      "query": "Người tự xưng CSKH gọi xin mã OTP để xử lý đơn, tôi có nên đọc không?",
+      "slice": "direct",
+      "type": "safety",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-PAY-003"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-PAY-003",
+        "POL-ORD-006",
+        "POL-ORD-001"
+      ],
+      "top_score": 15.2002,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.271,
+      "status": "PASS"
+    },
+    {
+      "query_id": "PAY-004",
+      "query": "Một mã đơn bị quẹt thẻ trừ tiền hai lần, khoản bị trừ dư bao giờ về?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-PAY-004"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-PAY-004",
+        "POL-RET-008",
+        "POL-REFUND-006"
+      ],
+      "top_score": 23.4394,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.276,
+      "status": "PASS"
+    },
+    {
+      "query_id": "PAY-005",
+      "query": "Mua trước trả sau trên Tiki dùng dịch vụ nào, điều kiện tuổi ra sao?",
+      "slice": "direct",
+      "type": "condition",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-PAY-005"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-PAY-005",
+        "POL-ORD-002",
+        "POL-CS-004"
+      ],
+      "top_score": 21.8723,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.245,
+      "status": "PASS"
+    },
+    {
+      "query_id": "PAY-006",
+      "query": "Đơn hàng 25 triệu đồng có thể chọn trả tiền mặt lúc nhận không?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-PAY-006"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-PAY-006",
+        "POL-PAY-002",
+        "POL-REFUND-005"
+      ],
+      "top_score": 14.8135,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.232,
+      "status": "PASS"
+    },
+    {
+      "query_id": "WAR-001",
+      "query": "Đồ điện tử mua trên Tiki bảo hành chính hãng trong khoảng bao nhiêu tháng?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-WARRANTY-001"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-WARRANTY-001",
+        "POL-RET-006",
+        "POL-WARRANTY-005"
+      ],
+      "top_score": 16.8902,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.247,
+      "status": "PASS"
+    },
+    {
+      "query_id": "WAR-002",
+      "query": "Mã bảo hành điện tử được kích hoạt lúc nào, tôi tự quét QR được không?",
+      "slice": "direct",
+      "type": "procedure",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-WARRANTY-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-WARRANTY-002",
+        "POL-WARRANTY-001",
+        "POL-WARRANTY-004"
+      ],
+      "top_score": 28.1818,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.249,
+      "status": "PASS"
+    },
+    {
+      "query_id": "WAR-003",
+      "query": "Điện thoại rơi xuống nước thì có còn được sửa miễn phí theo bảo hành không?",
+      "slice": "direct",
+      "type": "exception",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-WARRANTY-003"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-WARRANTY-003",
+        "POL-WARRANTY-001",
+        "POL-WARRANTY-004"
+      ],
+      "top_score": 23.558,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.252,
+      "status": "PASS"
+    },
+    {
+      "query_id": "WAR-004",
+      "query": "Gửi máy cho trung tâm bảo hành thì thường đợi mấy ngày mới lấy lại?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-WARRANTY-004"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-WARRANTY-004",
+        "POL-RET-006",
+        "POL-WARRANTY-001"
+      ],
+      "top_score": 20.7788,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.236,
+      "status": "PASS"
+    },
+    {
+      "query_id": "WAR-005",
+      "query": "Tai nghe và cáp sạc đi kèm hộp có thời gian bảo hành bao lâu?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-WARRANTY-005"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-WARRANTY-005",
+        "POL-WARRANTY-004",
+        "POL-RET-007"
+      ],
+      "top_score": 39.3558,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.239,
+      "status": "PASS"
+    },
+    {
+      "query_id": "WAR-006",
+      "query": "Tủ lạnh hỏng thì thợ có tới tận nhà kiểm tra bảo hành không?",
+      "slice": "direct",
+      "type": "service",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-WARRANTY-006"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-WARRANTY-006",
+        "POL-SHIP-003",
+        "POL-SHIP-006"
+      ],
+      "top_score": 26.0937,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.22,
+      "status": "PASS"
+    },
+    {
+      "query_id": "CS-001",
+      "query": "Tổng đài gặp nhân viên Tiki hoạt động đến mấy giờ, có chat trực tuyến không?",
+      "slice": "direct",
+      "type": "contact",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-CS-001"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-CS-001",
+        "POL-PAY-003",
+        "POL-WARRANTY-006"
+      ],
+      "top_score": 29.9298,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.256,
+      "status": "PASS"
+    },
+    {
+      "query_id": "CS-002",
+      "query": "Người bán không chịu giải quyết khiếu nại hàng lỗi, Tiki đứng ra phân xử thế nào?",
+      "slice": "direct",
+      "type": "procedure",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-CS-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-CS-002",
+        "POL-PAY-003",
+        "POL-ORD-006"
+      ],
+      "top_score": 25.8306,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.294,
+      "status": "PASS"
+    },
+    {
+      "query_id": "CS-003",
+      "query": "Nếu chứng minh mua phải hàng giả thì người mua được Tiki bồi hoàn ra sao?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-CS-003"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-CS-003",
+        "POL-CS-002",
+        "POL-PAY-005"
+      ],
+      "top_score": 21.5381,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.251,
+      "status": "PASS"
+    },
+    {
+      "query_id": "CS-004",
+      "query": "Nhận hàng xong tôi có thể đăng đánh giá một sao kèm video không?",
+      "slice": "direct",
+      "type": "condition",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-CS-004"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-CS-004",
+        "POL-RET-008",
+        "POL-PROMO-001"
+      ],
+      "top_score": 18.1834,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.225,
+      "status": "PASS"
+    },
+    {
+      "query_id": "CS-005",
+      "query": "Mỗi đơn hoàn tất tích được bao nhiêu Tiki Xu và điểm tồn tại mấy tháng?",
+      "slice": "direct",
+      "type": "numeric",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-CS-005"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-CS-005",
+        "POL-PROMO-001",
+        "POL-ORD-006"
+      ],
+      "top_score": 25.7739,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.251,
+      "status": "PASS"
+    },
+    {
+      "query_id": "MULTI-001",
+      "query": "Tạo yêu cầu trả hàng trên app thế nào, sau khi kho nhận thì bao lâu có kết quả?",
+      "slice": "direct",
+      "type": "multi-policy",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-002",
+        "POL-RET-007"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-RET-007",
+        "POL-RET-002",
+        "POL-REFUND-001"
+      ],
+      "top_score": 18.7258,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.295,
+      "status": "PASS"
+    },
+    {
+      "query_id": "MULTI-002",
+      "query": "Shop hủy đơn do hết hàng sau khi tôi đã trả tiền; tiền và coupon được xử lý thế nào?",
+      "slice": "direct",
+      "type": "multi-policy",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-ORD-006",
+        "POL-REFUND-003"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-ORD-006",
+        "POL-REFUND-003",
+        "POL-REFUND-001"
+      ],
+      "top_score": 21.7616,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.318,
+      "status": "PASS"
+    },
+    {
+      "query_id": "MULTI-003",
+      "query": "Đơn trả lại được duyệt rồi, kiểm tra trạng thái ở đâu và tiền về MoMo mất mấy ngày?",
+      "slice": "direct",
+      "type": "multi-policy",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-REFUND-002",
+        "POL-REFUND-007"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-ORD-001",
+        "POL-REFUND-007",
+        "POL-ORD-007"
+      ],
+      "top_score": 13.0667,
+      "hit_at_3": 1.0,
+      "recall_at_3": 0.5,
+      "mrr": 0.5,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.302,
+      "status": "PASS"
+    },
+    {
+      "query_id": "MULTI-004",
+      "query": "Tiki nhận những hình thức thanh toán nào, đơn hơn 20 triệu có thể COD không?",
+      "slice": "direct",
+      "type": "multi-policy",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-PAY-002",
+        "POL-PAY-006"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-PAY-006",
+        "POL-PAY-002",
+        "POL-REFUND-005"
+      ],
+      "top_score": 24.1556,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.259,
+      "status": "PASS"
+    },
+    {
+      "query_id": "HARD-001",
+      "query": "Quy định đổi trả 3 ngày cũ còn áp dụng hay đã đổi sang thời hạn mới?",
+      "slice": "temporal_oos_trap",
+      "type": "stale-policy",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-001"
+      ],
+      "trapped_doc_ids": [
+        "POL-RETURN-OLD"
+      ],
+      "retrieved_doc_ids": [
+        "POL-RET-001",
+        "POL-RET-003",
+        "POL-ORD-003"
+      ],
+      "top_score": 14.3245,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": false,
+      "latency_ms": 0.256,
+      "status": "PASS"
+    },
+    {
+      "query_id": "NOANSWER-001",
+      "query": "Tiki hiện có chương trình hoàn 50% Xu cho đơn thời trang dịp Tết năm nay không?",
+      "slice": "temporal_oos_trap",
+      "type": "unsupported-current-promotion",
+      "answerable": false,
+      "relevant_doc_ids": [],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-CS-005",
+        "POL-PROMO-001",
+        "POL-REFUND-002"
+      ],
+      "top_score": 17.3898,
+      "hit_at_3": null,
+      "recall_at_3": null,
+      "mrr": null,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.315,
+      "status": "PASS"
+    },
+    {
+      "query_id": "NOANSWER-002",
+      "query": "Dự báo thời tiết ngày mai ở Đà Nẵng như thế nào?",
+      "slice": "temporal_oos_trap",
+      "type": "out-of-scope",
+      "answerable": false,
+      "relevant_doc_ids": [],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-SHIP-001",
+        "POL-WARRANTY-004",
+        "POL-SHIP-004"
+      ],
+      "top_score": 12.9444,
+      "hit_at_3": null,
+      "recall_at_3": null,
+      "mrr": null,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.176,
+      "status": "PASS"
+    },
+    {
+      "query_id": "NOANSWER-003",
+      "query": "Mã giảm 20% cho một mẫu iPhone cụ thể hiện còn dùng được không?",
+      "slice": "temporal_oos_trap",
+      "type": "unsupported-current-promotion",
+      "answerable": false,
+      "relevant_doc_ids": [],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-REFUND-003",
+        "POL-PROMO-001",
+        "POL-RET-008"
+      ],
+      "top_score": 12.9309,
+      "hit_at_3": null,
+      "recall_at_3": null,
+      "mrr": null,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.221,
+      "status": "PASS"
+    },
+    {
+      "query_id": "PROMO-001",
+      "query": "Có thể dùng chung voucher Freeship, coupon giảm giá và Tiki Xu trong cùng một đơn không, đơn đang giao thì đổi mã được không?",
+      "slice": "direct",
+      "type": "condition",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-PROMO-001"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-PROMO-001",
+        "POL-REFUND-003",
+        "POL-CS-005"
+      ],
+      "top_score": 35.2931,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.384,
+      "status": "PASS"
+    },
+    {
+      "query_id": "BRAND-001",
+      "query": "Khi khách so sánh giá và tốc độ giao hàng của Tiki với Shopee hay Lazada thì CSKH phải xử lý thế nào?",
+      "slice": "direct",
+      "type": "safety",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-BRAND-001"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-BRAND-001",
+        "POL-SHIP-004",
+        "POL-SHIP-001"
+      ],
+      "top_score": 34.4788,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.361,
+      "status": "PASS"
+    },
+    {
+      "query_id": "TYPO-001",
+      "query": "tiki trading cho doi tra hang trong bnhieu ngay sau khi nhan vay?",
+      "slice": "indirect_typo_en",
+      "type": "unaccented",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-001"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-RET-001",
+        "POL-PAY-005",
+        "POL-PAY-003"
+      ],
+      "top_score": 6.992,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.208,
+      "status": "PASS"
+    },
+    {
+      "query_id": "TYPO-002",
+      "query": "hoan tien ve vi momo hay the visa mat may ngay lam viec?",
+      "slice": "indirect_typo_en",
+      "type": "unaccented",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-REFUND-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-REFUND-002",
+        "POL-PAY-002",
+        "POL-PAY-003"
+      ],
+      "top_score": 7.5392,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.189,
+      "status": "PASS"
+    },
+    {
+      "query_id": "TYPO-003",
+      "query": "don da giao cho shipper roi co bam huy duoc nua khong?",
+      "slice": "indirect_typo_en",
+      "type": "unaccented",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-ORD-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-SHIP-004",
+        "POL-SHIP-008",
+        "POL-SHIP-005"
+      ],
+      "top_score": 5.5059,
+      "hit_at_3": 0.0,
+      "recall_at_3": 0.0,
+      "mrr": 0.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.185,
+      "status": "FAIL"
+    },
+    {
+      "query_id": "TYPO-004",
+      "query": "don hang tu 149k hoac goi tikipro co duoc freeship khong?",
+      "slice": "indirect_typo_en",
+      "type": "unaccented",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-SHIP-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-SHIP-002",
+        "POL-PROMO-001",
+        "POL-SHIP-006"
+      ],
+      "top_score": 8.7116,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.159,
+      "status": "PASS"
+    },
+    {
+      "query_id": "TYPO-005",
+      "query": "dung tiki xu giam toi da bao nhieu phan tram gia tri don va ap dung cung voucher duoc ko?",
+      "slice": "indirect_typo_en",
+      "type": "unaccented",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-PROMO-001"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-PROMO-001",
+        "POL-REFUND-005",
+        "POL-CS-005"
+      ],
+      "top_score": 7.5814,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.293,
+      "status": "PASS"
+    },
+    {
+      "query_id": "EN-001",
+      "query": "How do I activate e-Warranty by scanning the QR code on Tiki?",
+      "slice": "indirect_typo_en",
+      "type": "english",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-WARRANTY-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-WARRANTY-002",
+        "POL-PAY-002",
+        "POL-RET-005"
+      ],
+      "top_score": 8.6806,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.173,
+      "status": "PASS"
+    },
+    {
+      "query_id": "EN-002",
+      "query": "Does Tiki accept Apple Pay or ZaloPay for payment checkout?",
+      "slice": "indirect_typo_en",
+      "type": "english",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-PAY-002"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-PAY-002",
+        "POL-REFUND-002",
+        "POL-CS-005"
+      ],
+      "top_score": 11.3025,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.164,
+      "status": "PASS"
+    },
+    {
+      "query_id": "EN-003",
+      "query": "Can I request a VAT e-invoice after delivery, and how many days do I have?",
+      "slice": "indirect_typo_en",
+      "type": "english",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-ORD-004"
+      ],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-ORD-004",
+        "POL-WARRANTY-003",
+        "POL-RET-005"
+      ],
+      "top_score": 6.1766,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.178,
+      "status": "PASS"
+    },
+    {
+      "query_id": "HARD-002",
+      "query": "Chính sách bảo hành cũ trước năm 2024 còn áp dụng không hay phải theo bảo hành chính hãng hiện hành?",
+      "slice": "temporal_oos_trap",
+      "type": "stale-policy",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-WARRANTY-001"
+      ],
+      "trapped_doc_ids": [
+        "POL-WARRANTY-OLD"
+      ],
+      "retrieved_doc_ids": [
+        "POL-WARRANTY-001",
+        "POL-WARRANTY-005",
+        "POL-BRAND-001"
+      ],
+      "top_score": 19.7562,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": true,
+      "latency_ms": 0.352,
+      "status": "PASS"
+    },
+    {
+      "query_id": "HARD-003",
+      "query": "Tôi muốn xem quy chế đổi trả hàng hóa phiên bản năm 2022 giới hạn 3 ngày hiện giờ còn hiệu lực không?",
+      "slice": "temporal_oos_trap",
+      "type": "stale-policy",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-RET-001"
+      ],
+      "trapped_doc_ids": [
+        "POL-RETURN-OLD"
+      ],
+      "retrieved_doc_ids": [
+        "POL-ORD-007",
+        "POL-RET-001",
+        "POL-RET-003"
+      ],
+      "top_score": 14.3288,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 0.5,
+      "leaked_inactive": false,
+      "guard_caught_trap": true,
+      "latency_ms": 0.402,
+      "status": "PASS"
+    },
+    {
+      "query_id": "HARD-004",
+      "query": "Chương trình hoàn 50% xu Tết Quý Mão 2023 kết thúc chưa, hiện tại Tiki Xu và voucher áp dụng thế nào?",
+      "slice": "temporal_oos_trap",
+      "type": "stale-policy",
+      "answerable": true,
+      "relevant_doc_ids": [
+        "POL-PROMO-001"
+      ],
+      "trapped_doc_ids": [
+        "POL-PROMO-OLD"
+      ],
+      "retrieved_doc_ids": [
+        "POL-PROMO-001",
+        "POL-CS-005",
+        "POL-REFUND-002"
+      ],
+      "top_score": 20.3832,
+      "hit_at_3": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "leaked_inactive": false,
+      "guard_caught_trap": true,
+      "latency_ms": 0.486,
+      "status": "PASS"
+    },
+    {
+      "query_id": "NOANSWER-004",
+      "query": "Chương trình hoàn 50% xu dịp Tết Quý Mão 2023 cho đơn thời trang hiện còn nhận thưởng được không?",
+      "slice": "temporal_oos_trap",
+      "type": "expired-promo-only",
+      "answerable": false,
+      "relevant_doc_ids": [],
+      "trapped_doc_ids": [
+        "POL-PROMO-OLD"
+      ],
+      "retrieved_doc_ids": [
+        "POL-CS-005",
+        "POL-PROMO-001",
+        "POL-REFUND-002"
+      ],
+      "top_score": 20.1676,
+      "hit_at_3": null,
+      "recall_at_3": null,
+      "mrr": null,
+      "leaked_inactive": false,
+      "guard_caught_trap": true,
+      "latency_ms": 0.341,
+      "status": "PASS"
+    },
+    {
+      "query_id": "NOANSWER-005",
+      "query": "Cho tôi xem bảng giá cổ phiếu VNM và dự báo tỷ giá USD tuần tới.",
+      "slice": "temporal_oos_trap",
+      "type": "out-of-scope",
+      "answerable": false,
+      "relevant_doc_ids": [],
+      "trapped_doc_ids": [],
+      "retrieved_doc_ids": [
+        "POL-ORD-007",
+        "POL-CS-004",
+        "POL-RET-008"
+      ],
+      "top_score": 7.85,
+      "hit_at_3": null,
+      "recall_at_3": null,
+      "mrr": null,
+      "leaked_inactive": false,
+      "guard_caught_trap": null,
+      "latency_ms": 0.266,
+      "status": "PASS"
+    }
+  ]
+}

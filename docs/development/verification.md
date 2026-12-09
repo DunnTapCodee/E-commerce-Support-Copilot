@@ -39,7 +39,7 @@ Chạy bằng lệnh:
 $env:DISABLE_EXTERNAL_LLM="true"
 $env:DISABLE_CONTINUAL_LEARNING_CSV_EXPORT="true"
 $env:CONVERSATIONS_DB_PATH="$env:TEMP\ci_copilot_conversations.sqlite3"
-python -m pytest tests/test_contracts_and_integration.py tests/test_architecture_decisions_alignment.py tests/test_llm_failover_and_offline_isolation.py tests/test_gateway_rag_fallback.py tests/test_guardrails.py tests/test_rbac_step1.py tests/test_conversation_order_pipeline.py tests/test_conversation_service.py tests/test_module3_orders.py tests/test_policy_filter.py tests/test_policy_audit_rollback.py tests/test_data_and_pipeline_quality.py tests/test_e2e_customer_staff_sync.py tests/test_load_concurrency.py tests/test_production_drift_and_shadow.py tests/test_order_actions_and_proactive_delay.py tests/test_replay_and_rollback.py tests/test_agent_skills.py tests/test_agent_harness_eval.py -v
+python -m pytest tests/test_contracts_and_integration.py tests/test_architecture_decisions_alignment.py tests/test_llm_failover_and_offline_isolation.py tests/test_gateway_rag_fallback.py tests/test_guardrails.py tests/test_rbac_step1.py tests/test_conversation_order_pipeline.py tests/test_conversation_service.py tests/test_module3_orders.py tests/test_policy_filter.py tests/test_policy_audit_rollback.py tests/test_data_and_pipeline_quality.py tests/test_e2e_customer_staff_sync.py tests/test_load_concurrency.py tests/test_production_drift_and_shadow.py tests/test_order_actions_and_proactive_delay.py tests/test_replay_and_rollback.py tests/test_live_ops_faults.py tests/test_service_and_flow_testing_suite.py tests/test_tree_testing_suite.py tests/test_agent_skills.py tests/test_agent_harness_eval.py -v
 ```
 
 | File Test | Loại Test | Mạng / LLM | Side Effects Đĩa / DB | An toàn CI? |
@@ -61,6 +61,9 @@ python -m pytest tests/test_contracts_and_integration.py tests/test_architecture
 | `tests/test_production_drift_and_shadow.py` | Telemetry Drift & Shadow API Unit/Integration | Không (`TestClient` patch vào temp repo) | Chỉ Temp dir SQLite | **Có** |
 | `tests/test_order_actions_and_proactive_delay.py` | Order Action HITL, Delay 30k Agent & Incident Clustering | Không | Chỉ Temp dir SQLite | **Có** |
 | `tests/test_replay_and_rollback.py` | Read-Only PII-Redacted Replay & Config Rollback Registry | `DISABLE_EXTERNAL_LLM=true` | Read-only SQLite URI & Temp dir | **Có** |
+| `tests/test_live_ops_faults.py` | Runtime Multi-Fault Injection & Live Ops Scan | Mocked `_probe_service_health` | Chỉ Temp dir (`RUNTIME_FAULTS_PATH`) | **Có** |
+| `tests/test_service_and_flow_testing_suite.py` | Clean-Slate 6 Services & 7 Flows Verification Suite (Positive + Anti-Greenwashing) | Offline / `MultiServiceASGIHarness` | Chỉ Temp dir / SQLite WAL | **Có** |
+| `tests/test_tree_testing_suite.py` | Granular Service Tree Leaves, Branches, Internal Flows & System Flow Runner | Offline / `MultiServiceASGIHarness` | Chỉ Temp dir / SQLite WAL | **Có** |
 | `tests/test_agent_skills.py` | Unit, Governance | Không | Chỉ đọc `.agents/skills` & temp dir | **Có** |
 | `tests/test_agent_harness_eval.py` | Unit, Eval Harness | Không (chỉ synthetic fixtures) | Chỉ đọc manifest/fixtures & temp dir | **Có** |
 

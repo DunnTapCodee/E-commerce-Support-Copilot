@@ -21,7 +21,7 @@
 - `docs/assumptions.md` — Sổ đăng ký Giả định chuẩn (`ASM-001`..`ASM-007`).
 - `docs/decisions/` — Architecture Decision Records (`ADR-001` UI, `ADR-002` Intent LLM/ML fallback, `ADR-003` Giờ Việt Nam, `ADR-004` Xác thực TLS).
 - `docs/development/verification.md` — **Ma trận Kiểm chứng chuẩn, phân loại side-effect của test, lệnh offline/CI an toàn và blockers đánh giá AI/ML.**
-- `docs/testing/` — **Lý thuyết Testing & Master Checklist (29 hạng mục kiểm chứng theo Ch. 14–18, 24, 27–28).**
+- `docs/testing/` — **Đặc tả Kiểm thử Kiến trúc Service & Luồng Liên lạc (`00-service-and-flow-testing-overview.md` + `README.md`, 15 hạng mục theo 6 Services, 7 Tuyến liên lạc & Live Ops, đối chiếu CMU MLIP Ch. 14–19, 24, 27–28).**
 - `docs/evaluation/` — **Lý thuyết Evaluation, Thang đo 3 Tầng & Master Checklist (20 hạng mục đo lường theo Ch. 5, 9, 14–15, 18–19, 29 + schema benchmark).**
 - `docs/agent/CONTEXT_AND_MEMORY.md` & `docs/agent/templates/` (`EXECUTION_PLAN.md`, `SESSION_HANDOFF.md`) — Giao thức Reusable Core và templates cho nạp ngữ cảnh tăng dần, bộ nhớ task và khôi phục đa phiên.
 - `.agents/skills/`, `scripts/validate_skills.py`, `docs/agent/SKILLS_AND_AUTOMATION.md` — Repository-scoped Agent Skills (`repo-onboarding`, `task-resume`, `change-impact-analysis`), validator bằng stdlib, activation evals và đánh giá hooks/subagents.

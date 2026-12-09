@@ -142,7 +142,10 @@ class TestOracleEvaluator:
         expected_order_id = str(order_data.get("order_id", "")).upper().strip()
         expected_amount = order_data.get("total_amount")
 
-        mentioned_orders = [m.upper() for m in re.findall(r"ORD-[A-Z0-9]+", draft_text, re.IGNORECASE)]
+        mentioned_orders = [
+            m.upper()
+            for m in re.findall(r"(?<![A-Z0-9-])(ORD-[A-Z0-9]+)\b", draft_text, re.IGNORECASE)
+        ]
         if expected_order_id:
             if expected_order_id not in mentioned_orders:
                 violations.append(f"Missing expected order_id '{expected_order_id}' in draft")
@@ -152,7 +155,11 @@ class TestOracleEvaluator:
 
         if expected_amount is not None:
             expected_int = int(expected_amount)
-            money_matches = re.findall(r"(\d[\d\.,]*)\s*(?:đ|vnd|vnđ|đồng)", draft_text, re.IGNORECASE)
+            money_matches = re.findall(
+                r"(?<![A-Za-z0-9/.-])(\d{1,3}(?:[.,]\d{3})+|\d{4,})\s*(?:đ|vnd|vnđ|đồng)(?![a-zA-ZÀ-ỹ])",
+                draft_text,
+                re.IGNORECASE,
+            )
             for raw_num in money_matches:
                 cleaned = re.sub(r"[^\d]", "", raw_num)
                 if cleaned and int(cleaned) != expected_int:

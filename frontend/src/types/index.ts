@@ -347,6 +347,8 @@ export interface TestingCheckRow {
   scope: string;
   status: TestingCheckStatus;
   detail: string;
+  why_it_matters?: string;
+  mlip_reference?: string;
   evidence: string[];
   dataset_source?: string;
   specimens?: TestingSpecimen[];
@@ -360,6 +362,9 @@ export interface TestingItemRunResult {
   status: TestingItemStatus;
   duration_ms: number;
   executed_at: string;
+  purpose?: string;
+  target_components?: string[];
+  mlip_pillars?: string[];
   summary_metrics: Array<{ label: string; value: string }>;
   checks: TestingCheckRow[];
   metadata?: Record<string, any>;
@@ -373,6 +378,46 @@ export interface TestingGroupRunResult {
   duration_ms: number;
   executed_at: string;
   items: TestingItemRunResult[];
+  error?: string;
+}
+
+export interface TestingSuiteOverviewRunResult {
+  status: TestingItemStatus;
+  duration_ms: number;
+  executed_at: string;
+  total_items: number;
+  passed_items: number;
+  total_checks: number;
+  passed_checks: number;
+  total_specimens: number;
+  groups: TestingGroupRunResult[];
+  error?: string;
+}
+
+export interface TreeFlowStepResult {
+  step_id: string;
+  title: string;
+  input_summary: string;
+  output_summary: string;
+  status: TestingCheckStatus;
+}
+
+export interface TreeNodeCheckResult {
+  node_id: string;
+  status: TestingItemStatus;
+  duration_ms: number;
+  executed_at: string;
+  summary: string;
+  specimens: TestingSpecimen[];
+  flow_steps: TreeFlowStepResult[];
+}
+
+export interface TreeRunResponse {
+  target_id: string;
+  status: TestingItemStatus;
+  duration_ms: number;
+  executed_at: string;
+  node_results: Record<string, TreeNodeCheckResult>;
   error?: string;
 }
 

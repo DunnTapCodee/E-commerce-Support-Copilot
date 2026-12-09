@@ -13,6 +13,7 @@ COPY benchmark/ /app/benchmark/
 COPY scripts/ /app/scripts/
 COPY artifacts/ /app/artifacts/
 COPY ML-model/ /app/ML-model/
+COPY frontend/src/types/index.ts /app/frontend/src/types/index.ts
 
 ENV PYTHONPATH=/app
 ENV PORT=8000

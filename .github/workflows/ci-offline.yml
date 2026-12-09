@@ -83,6 +83,9 @@ jobs:
             tests/test_replay_and_rollback.py \
             tests/test_multi_order_disambiguation.py \
             tests/test_evaluation_dashboard_runner.py \
+            tests/test_live_ops_faults.py \
+            tests/test_service_and_flow_testing_suite.py \
+            tests/test_tree_testing_suite.py \
             tests/test_agent_skills.py \
             tests/test_agent_harness_eval.py \
             -v

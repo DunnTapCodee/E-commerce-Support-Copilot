@@ -196,6 +196,7 @@ services:
       - ./artifacts:/app/artifacts:ro
       - ./ML-model:/app/ML-model:ro
       - ./benchmark:/app/benchmark:ro
+      - ./reports:/app/reports
     environment:
       - PORT=8000
       - INTENT_CONFIDENCE_THRESHOLD=${INTENT_CONFIDENCE_THRESHOLD:-0.60}

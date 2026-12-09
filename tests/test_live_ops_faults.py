@@ -56,6 +56,8 @@ def test_external_llm_down_blocks_api_keys(tmp_path, monkeypatch):
     fault_file = tmp_path / "runtime_faults.json"
     monkeypatch.setenv("RUNTIME_FAULTS_PATH", str(fault_file))
     monkeypatch.delenv("DISABLE_EXTERNAL_LLM", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEYS", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY_BACKUP", raising=False)
     monkeypatch.setenv("OPENAI_API_KEY", "test-placeholder-value-not-a-secret-key")
 
     assert len(get_available_api_keys()) == 1

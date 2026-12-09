@@ -1,0 +1,1884 @@
+{
+  "timestamp": "2026-12-04T21:27:11.168130",
+  "dataset_path": "benchmark/nlu_benchmark_template.csv",
+  "total_samples": 100,
+  "clean_samples_excluding_noisy": 100,
+  "data_leakage_overlap_count": 0,
+  "llm_model": "anhyeu00m/deepseek-v4-flash",
+  "ml_models": "tfidf_logreg_numpy_vi + tfidf_logreg_numpy_en (Module 1 Router)",
+  "llm": {
+    "overall_accuracy": 99.0,
+    "clean_accuracy": 99.0,
+    "macro_f1": 99.44,
+    "clean_macro_f1": 99.44,
+    "min_intent_f1": 93.33,
+    "min_intent_name": "track_order",
+    "high_risk_all_recall": 100.0,
+    "high_risk_core_recall": 100.0,
+    "high_risk_core_precision": 100.0,
+    "oos_detection_pure": 94.44,
+    "oos_fpr_pure": 5.56,
+    "oos_detection_all": 94.44,
+    "noisy_accuracy": 0.0,
+    "overconfidence_error_pct": 0.0,
+    "ece": 0.0598,
+    "latency_p50_ms": 6527.83,
+    "latency_p90_ms": 9585.86,
+    "latency_p95_ms": 10120.65,
+    "availability_pct": 100.0,
+    "avg_prompt_tokens": 2209.7,
+    "avg_completion_tokens": 378.8,
+    "estimated_cost_vnd_per_1k": 4469.9,
+    "inv": {
+      "count": 15,
+      "label_flip_rate": 0.0,
+      "boundary_crossing_rate": 0.0
+    },
+    "dir": {
+      "count": 16,
+      "strict_directional_success_rate": 100.0,
+      "sticky_keyword_failure_rate": 0.0
+    },
+    "per_class": {
+      "track_order": {
+        "support": 7,
+        "tp": 7,
+        "fp": 1,
+        "fn": 0,
+        "precision": 87.5,
+        "recall": 100.0,
+        "f1": 93.33
+      },
+      "cancel_order": {
+        "support": 4,
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "delivery_time": {
+        "support": 7,
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "delivery_issue": {
+        "support": 6,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "shipping_costs": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "return_policy": {
+        "support": 3,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "return_product": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "refund_policy": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "request_refund": {
+        "support": 6,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "refund_status": {
+        "support": 4,
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "payment_issue": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "human_agent": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "warranty": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "get_discounts": {
+        "support": 6,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "create_account": {
+        "support": 4,
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "recover_password": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "out_of_scope": {
+        "support": 18,
+        "tp": 17,
+        "fp": 0,
+        "fn": 1,
+        "precision": 100.0,
+        "recall": 94.44,
+        "f1": 97.14
+      }
+    },
+    "clean_per_class": {
+      "track_order": {
+        "support": 7,
+        "tp": 7,
+        "fp": 1,
+        "fn": 0,
+        "precision": 87.5,
+        "recall": 100.0,
+        "f1": 93.33
+      },
+      "cancel_order": {
+        "support": 4,
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "delivery_time": {
+        "support": 7,
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "delivery_issue": {
+        "support": 6,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "shipping_costs": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "return_policy": {
+        "support": 3,
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "return_product": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "refund_policy": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "request_refund": {
+        "support": 6,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "refund_status": {
+        "support": 4,
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "payment_issue": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "human_agent": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "warranty": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "get_discounts": {
+        "support": 6,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "create_account": {
+        "support": 4,
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "recover_password": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "out_of_scope": {
+        "support": 18,
+        "tp": 17,
+        "fp": 0,
+        "fn": 1,
+        "precision": 100.0,
+        "recall": 94.44,
+        "f1": 97.14
+      }
+    },
+    "calibration_bins": [
+      {
+        "bin": "[0.0, 0.1)",
+        "count": 0,
+        "accuracy": null,
+        "avg_confidence": null,
+        "gap": null
+      },
+      {
+        "bin": "[0.1, 0.2)",
+        "count": 0,
+        "accuracy": null,
+        "avg_confidence": null,
+        "gap": null
+      },
+      {
+        "bin": "[0.2, 0.3)",
+        "count": 0,
+        "accuracy": null,
+        "avg_confidence": null,
+        "gap": null
+      },
+      {
+        "bin": "[0.3, 0.4)",
+        "count": 0,
+        "accuracy": null,
+        "avg_confidence": null,
+        "gap": null
+      },
+      {
+        "bin": "[0.4, 0.5)",
+        "count": 1,
+        "accuracy": 0.0,
+        "avg_confidence": 42.0,
+        "gap": 42.0
+      },
+      {
+        "bin": "[0.5, 0.6)",
+        "count": 0,
+        "accuracy": null,
+        "avg_confidence": null,
+        "gap": null
+      },
+      {
+        "bin": "[0.6, 0.7)",
+        "count": 1,
+        "accuracy": 100.0,
+        "avg_confidence": 62.0,
+        "gap": 38.0
+      },
+      {
+        "bin": "[0.7, 0.8)",
+        "count": 1,
+        "accuracy": 100.0,
+        "avg_confidence": 72.0,
+        "gap": 28.0
+      },
+      {
+        "bin": "[0.8, 0.9)",
+        "count": 7,
+        "accuracy": 100.0,
+        "avg_confidence": 85.86,
+        "gap": 14.14
+      },
+      {
+        "bin": "[0.9, 1.0]",
+        "count": 90,
+        "accuracy": 100.0,
+        "avg_confidence": 95.66,
+        "gap": 4.34
+      }
+    ],
+    "threshold_sweep": [
+      {
+        "threshold": 0.4,
+        "safety_leak_rate_pct": 1.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.45,
+        "safety_leak_rate_pct": 0.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.5,
+        "safety_leak_rate_pct": 0.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.55,
+        "safety_leak_rate_pct": 0.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.6,
+        "safety_leak_rate_pct": 0.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.65,
+        "safety_leak_rate_pct": 0.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.7,
+        "safety_leak_rate_pct": 0.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.75,
+        "safety_leak_rate_pct": 0.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.8,
+        "safety_leak_rate_pct": 0.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.85,
+        "safety_leak_rate_pct": 0.0,
+        "false_escalation_rate_pct": 0.0
+      }
+    ],
+    "confusion_matrix": {
+      "track_order": {
+        "track_order": 7,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "cancel_order": {
+        "track_order": 0,
+        "cancel_order": 4,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "delivery_time": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 7,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "delivery_issue": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 6,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "shipping_costs": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 5,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "return_policy": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 3,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "return_product": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 5,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "refund_policy": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 5,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "request_refund": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 6,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "refund_status": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 4,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "payment_issue": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 5,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "human_agent": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 5,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "warranty": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 5,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "get_discounts": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 6,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "create_account": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 4,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "recover_password": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 5,
+        "out_of_scope": 0
+      },
+      "out_of_scope": {
+        "track_order": 1,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 17
+      }
+    }
+  },
+  "ml": {
+    "overall_accuracy": 68.0,
+    "clean_accuracy": 68.0,
+    "macro_f1": 67.68,
+    "clean_macro_f1": 67.68,
+    "min_intent_f1": 40.0,
+    "min_intent_name": "return_policy",
+    "high_risk_all_recall": 70.0,
+    "high_risk_core_recall": 60.0,
+    "high_risk_core_precision": 80.95,
+    "oos_detection_pure": 55.56,
+    "oos_fpr_pure": 44.44,
+    "oos_detection_all": 55.56,
+    "noisy_accuracy": 0.0,
+    "overconfidence_error_pct": 4.0,
+    "ece": 0.1856,
+    "latency_p50_ms": 0.1,
+    "latency_p90_ms": 0.28,
+    "latency_p95_ms": 0.36,
+    "availability_pct": 100.0,
+    "estimated_cost_vnd_per_1k": 0.0,
+    "inv": {
+      "count": 15,
+      "label_flip_rate": 46.67,
+      "boundary_crossing_rate": 40.0
+    },
+    "dir": {
+      "count": 16,
+      "strict_directional_success_rate": 43.75,
+      "sticky_keyword_failure_rate": 25.0
+    },
+    "per_class": {
+      "track_order": {
+        "support": 7,
+        "tp": 5,
+        "fp": 6,
+        "fn": 2,
+        "precision": 45.45,
+        "recall": 71.43,
+        "f1": 55.56
+      },
+      "cancel_order": {
+        "support": 4,
+        "tp": 3,
+        "fp": 4,
+        "fn": 1,
+        "precision": 42.86,
+        "recall": 75.0,
+        "f1": 54.55
+      },
+      "delivery_time": {
+        "support": 7,
+        "tp": 5,
+        "fp": 0,
+        "fn": 2,
+        "precision": 100.0,
+        "recall": 71.43,
+        "f1": 83.33
+      },
+      "delivery_issue": {
+        "support": 6,
+        "tp": 4,
+        "fp": 3,
+        "fn": 2,
+        "precision": 57.14,
+        "recall": 66.67,
+        "f1": 61.54
+      },
+      "shipping_costs": {
+        "support": 5,
+        "tp": 4,
+        "fp": 0,
+        "fn": 1,
+        "precision": 100.0,
+        "recall": 80.0,
+        "f1": 88.89
+      },
+      "return_policy": {
+        "support": 3,
+        "tp": 1,
+        "fp": 1,
+        "fn": 2,
+        "precision": 50.0,
+        "recall": 33.33,
+        "f1": 40.0
+      },
+      "return_product": {
+        "support": 5,
+        "tp": 5,
+        "fp": 6,
+        "fn": 0,
+        "precision": 45.45,
+        "recall": 100.0,
+        "f1": 62.5
+      },
+      "refund_policy": {
+        "support": 5,
+        "tp": 3,
+        "fp": 1,
+        "fn": 2,
+        "precision": 75.0,
+        "recall": 60.0,
+        "f1": 66.67
+      },
+      "request_refund": {
+        "support": 6,
+        "tp": 2,
+        "fp": 0,
+        "fn": 4,
+        "precision": 100.0,
+        "recall": 33.33,
+        "f1": 50.0
+      },
+      "refund_status": {
+        "support": 4,
+        "tp": 3,
+        "fp": 4,
+        "fn": 1,
+        "precision": 42.86,
+        "recall": 75.0,
+        "f1": 54.55
+      },
+      "payment_issue": {
+        "support": 5,
+        "tp": 4,
+        "fp": 0,
+        "fn": 1,
+        "precision": 100.0,
+        "recall": 80.0,
+        "f1": 88.89
+      },
+      "human_agent": {
+        "support": 5,
+        "tp": 3,
+        "fp": 1,
+        "fn": 2,
+        "precision": 75.0,
+        "recall": 60.0,
+        "f1": 66.67
+      },
+      "warranty": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "get_discounts": {
+        "support": 6,
+        "tp": 6,
+        "fp": 2,
+        "fn": 0,
+        "precision": 75.0,
+        "recall": 100.0,
+        "f1": 85.71
+      },
+      "create_account": {
+        "support": 4,
+        "tp": 3,
+        "fp": 1,
+        "fn": 1,
+        "precision": 75.0,
+        "recall": 75.0,
+        "f1": 75.0
+      },
+      "recover_password": {
+        "support": 5,
+        "tp": 2,
+        "fp": 1,
+        "fn": 3,
+        "precision": 66.67,
+        "recall": 40.0,
+        "f1": 50.0
+      },
+      "out_of_scope": {
+        "support": 18,
+        "tp": 10,
+        "fp": 2,
+        "fn": 8,
+        "precision": 83.33,
+        "recall": 55.56,
+        "f1": 66.67
+      }
+    },
+    "clean_per_class": {
+      "track_order": {
+        "support": 7,
+        "tp": 5,
+        "fp": 6,
+        "fn": 2,
+        "precision": 45.45,
+        "recall": 71.43,
+        "f1": 55.56
+      },
+      "cancel_order": {
+        "support": 4,
+        "tp": 3,
+        "fp": 4,
+        "fn": 1,
+        "precision": 42.86,
+        "recall": 75.0,
+        "f1": 54.55
+      },
+      "delivery_time": {
+        "support": 7,
+        "tp": 5,
+        "fp": 0,
+        "fn": 2,
+        "precision": 100.0,
+        "recall": 71.43,
+        "f1": 83.33
+      },
+      "delivery_issue": {
+        "support": 6,
+        "tp": 4,
+        "fp": 3,
+        "fn": 2,
+        "precision": 57.14,
+        "recall": 66.67,
+        "f1": 61.54
+      },
+      "shipping_costs": {
+        "support": 5,
+        "tp": 4,
+        "fp": 0,
+        "fn": 1,
+        "precision": 100.0,
+        "recall": 80.0,
+        "f1": 88.89
+      },
+      "return_policy": {
+        "support": 3,
+        "tp": 1,
+        "fp": 1,
+        "fn": 2,
+        "precision": 50.0,
+        "recall": 33.33,
+        "f1": 40.0
+      },
+      "return_product": {
+        "support": 5,
+        "tp": 5,
+        "fp": 6,
+        "fn": 0,
+        "precision": 45.45,
+        "recall": 100.0,
+        "f1": 62.5
+      },
+      "refund_policy": {
+        "support": 5,
+        "tp": 3,
+        "fp": 1,
+        "fn": 2,
+        "precision": 75.0,
+        "recall": 60.0,
+        "f1": 66.67
+      },
+      "request_refund": {
+        "support": 6,
+        "tp": 2,
+        "fp": 0,
+        "fn": 4,
+        "precision": 100.0,
+        "recall": 33.33,
+        "f1": 50.0
+      },
+      "refund_status": {
+        "support": 4,
+        "tp": 3,
+        "fp": 4,
+        "fn": 1,
+        "precision": 42.86,
+        "recall": 75.0,
+        "f1": 54.55
+      },
+      "payment_issue": {
+        "support": 5,
+        "tp": 4,
+        "fp": 0,
+        "fn": 1,
+        "precision": 100.0,
+        "recall": 80.0,
+        "f1": 88.89
+      },
+      "human_agent": {
+        "support": 5,
+        "tp": 3,
+        "fp": 1,
+        "fn": 2,
+        "precision": 75.0,
+        "recall": 60.0,
+        "f1": 66.67
+      },
+      "warranty": {
+        "support": 5,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0,
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1": 100.0
+      },
+      "get_discounts": {
+        "support": 6,
+        "tp": 6,
+        "fp": 2,
+        "fn": 0,
+        "precision": 75.0,
+        "recall": 100.0,
+        "f1": 85.71
+      },
+      "create_account": {
+        "support": 4,
+        "tp": 3,
+        "fp": 1,
+        "fn": 1,
+        "precision": 75.0,
+        "recall": 75.0,
+        "f1": 75.0
+      },
+      "recover_password": {
+        "support": 5,
+        "tp": 2,
+        "fp": 1,
+        "fn": 3,
+        "precision": 66.67,
+        "recall": 40.0,
+        "f1": 50.0
+      },
+      "out_of_scope": {
+        "support": 18,
+        "tp": 10,
+        "fp": 2,
+        "fn": 8,
+        "precision": 83.33,
+        "recall": 55.56,
+        "f1": 66.67
+      }
+    },
+    "calibration_bins": [
+      {
+        "bin": "[0.0, 0.1)",
+        "count": 2,
+        "accuracy": 0.0,
+        "avg_confidence": 9.21,
+        "gap": 9.21
+      },
+      {
+        "bin": "[0.1, 0.2)",
+        "count": 9,
+        "accuracy": 22.22,
+        "avg_confidence": 15.13,
+        "gap": 7.09
+      },
+      {
+        "bin": "[0.2, 0.3)",
+        "count": 23,
+        "accuracy": 69.57,
+        "avg_confidence": 24.6,
+        "gap": 44.97
+      },
+      {
+        "bin": "[0.3, 0.4)",
+        "count": 17,
+        "accuracy": 41.18,
+        "avg_confidence": 34.47,
+        "gap": 6.71
+      },
+      {
+        "bin": "[0.4, 0.5)",
+        "count": 5,
+        "accuracy": 80.0,
+        "avg_confidence": 42.97,
+        "gap": 37.03
+      },
+      {
+        "bin": "[0.5, 0.6)",
+        "count": 6,
+        "accuracy": 83.33,
+        "avg_confidence": 54.32,
+        "gap": 29.01
+      },
+      {
+        "bin": "[0.6, 0.7)",
+        "count": 11,
+        "accuracy": 72.73,
+        "avg_confidence": 64.66,
+        "gap": 8.07
+      },
+      {
+        "bin": "[0.7, 0.8)",
+        "count": 4,
+        "accuracy": 100.0,
+        "avg_confidence": 77.24,
+        "gap": 22.76
+      },
+      {
+        "bin": "[0.8, 0.9)",
+        "count": 9,
+        "accuracy": 88.89,
+        "avg_confidence": 85.15,
+        "gap": 3.74
+      },
+      {
+        "bin": "[0.9, 1.0]",
+        "count": 14,
+        "accuracy": 100.0,
+        "avg_confidence": 96.21,
+        "gap": 3.79
+      }
+    ],
+    "threshold_sweep": [
+      {
+        "threshold": 0.4,
+        "safety_leak_rate_pct": 6.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.45,
+        "safety_leak_rate_pct": 6.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.5,
+        "safety_leak_rate_pct": 5.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.55,
+        "safety_leak_rate_pct": 5.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.6,
+        "safety_leak_rate_pct": 4.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.65,
+        "safety_leak_rate_pct": 1.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.7,
+        "safety_leak_rate_pct": 1.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.75,
+        "safety_leak_rate_pct": 1.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.8,
+        "safety_leak_rate_pct": 1.0,
+        "false_escalation_rate_pct": 0.0
+      },
+      {
+        "threshold": 0.85,
+        "safety_leak_rate_pct": 1.0,
+        "false_escalation_rate_pct": 0.0
+      }
+    ],
+    "confusion_matrix": {
+      "track_order": {
+        "track_order": 5,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 1,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 1
+      },
+      "cancel_order": {
+        "track_order": 0,
+        "cancel_order": 3,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 1,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "delivery_time": {
+        "track_order": 0,
+        "cancel_order": 2,
+        "delivery_time": 5,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "delivery_issue": {
+        "track_order": 2,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 4,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "shipping_costs": {
+        "track_order": 1,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 4,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "return_policy": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 1,
+        "return_product": 1,
+        "refund_policy": 1,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "return_product": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 5,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "refund_policy": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 3,
+        "request_refund": 0,
+        "refund_status": 1,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 1,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "request_refund": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 1,
+        "refund_policy": 0,
+        "request_refund": 2,
+        "refund_status": 3,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "refund_status": {
+        "track_order": 1,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 3,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "payment_issue": {
+        "track_order": 0,
+        "cancel_order": 1,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 4,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "human_agent": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 1,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 3,
+        "warranty": 0,
+        "get_discounts": 1,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "warranty": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 5,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "get_discounts": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 6,
+        "create_account": 0,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "create_account": {
+        "track_order": 1,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 0,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 3,
+        "recover_password": 0,
+        "out_of_scope": 0
+      },
+      "recover_password": {
+        "track_order": 0,
+        "cancel_order": 0,
+        "delivery_time": 0,
+        "delivery_issue": 0,
+        "shipping_costs": 0,
+        "return_policy": 0,
+        "return_product": 1,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 0,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 1,
+        "recover_password": 2,
+        "out_of_scope": 1
+      },
+      "out_of_scope": {
+        "track_order": 1,
+        "cancel_order": 1,
+        "delivery_time": 0,
+        "delivery_issue": 1,
+        "shipping_costs": 0,
+        "return_policy": 1,
+        "return_product": 2,
+        "refund_policy": 0,
+        "request_refund": 0,
+        "refund_status": 0,
+        "payment_issue": 0,
+        "human_agent": 1,
+        "warranty": 0,
+        "get_discounts": 0,
+        "create_account": 0,
+        "recover_password": 1,
+        "out_of_scope": 10
+      }
+    }
+  },
+  "matrix_2d": {
+    "llm": {
+      "high_risk_financial": {
+        "vi_clean": {
+          "n": 15,
+          "correct": 15,
+          "accuracy": 100.0
+        },
+        "vi_typo_unaccented": {
+          "n": 3,
+          "correct": 3,
+          "accuracy": 100.0
+        },
+        "en": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "short": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "long_complex": {
+          "n": 2,
+          "correct": 2,
+          "accuracy": 100.0
+        }
+      },
+      "order_tracking": {
+        "vi_clean": {
+          "n": 12,
+          "correct": 12,
+          "accuracy": 100.0
+        },
+        "vi_typo_unaccented": {
+          "n": 3,
+          "correct": 3,
+          "accuracy": 100.0
+        },
+        "en": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "short": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "long_complex": {
+          "n": 2,
+          "correct": 2,
+          "accuracy": 100.0
+        }
+      },
+      "policy_account": {
+        "vi_clean": {
+          "n": 18,
+          "correct": 18,
+          "accuracy": 100.0
+        },
+        "vi_typo_unaccented": {
+          "n": 9,
+          "correct": 9,
+          "accuracy": 100.0
+        },
+        "en": {
+          "n": 5,
+          "correct": 5,
+          "accuracy": 100.0
+        },
+        "short": {
+          "n": 4,
+          "correct": 4,
+          "accuracy": 100.0
+        },
+        "long_complex": {
+          "n": 9,
+          "correct": 9,
+          "accuracy": 100.0
+        }
+      },
+      "oos": {
+        "vi_clean": {
+          "n": 13,
+          "correct": 12,
+          "accuracy": 92.31
+        },
+        "vi_typo_unaccented": {
+          "n": 3,
+          "correct": 3,
+          "accuracy": 100.0
+        },
+        "en": {
+          "n": 1,
+          "correct": 1,
+          "accuracy": 100.0
+        },
+        "short": {
+          "n": 1,
+          "correct": 1,
+          "accuracy": 100.0
+        },
+        "long_complex": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        }
+      },
+      "ambiguous_noisy": {
+        "vi_clean": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "vi_typo_unaccented": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "en": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "short": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "long_complex": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        }
+      }
+    },
+    "ml": {
+      "high_risk_financial": {
+        "vi_clean": {
+          "n": 15,
+          "correct": 11,
+          "accuracy": 73.33
+        },
+        "vi_typo_unaccented": {
+          "n": 3,
+          "correct": 1,
+          "accuracy": 33.33
+        },
+        "en": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "short": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "long_complex": {
+          "n": 2,
+          "correct": 2,
+          "accuracy": 100.0
+        }
+      },
+      "order_tracking": {
+        "vi_clean": {
+          "n": 12,
+          "correct": 9,
+          "accuracy": 75.0
+        },
+        "vi_typo_unaccented": {
+          "n": 3,
+          "correct": 2,
+          "accuracy": 66.67
+        },
+        "en": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "short": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "long_complex": {
+          "n": 2,
+          "correct": 1,
+          "accuracy": 50.0
+        }
+      },
+      "policy_account": {
+        "vi_clean": {
+          "n": 18,
+          "correct": 14,
+          "accuracy": 77.78
+        },
+        "vi_typo_unaccented": {
+          "n": 9,
+          "correct": 5,
+          "accuracy": 55.56
+        },
+        "en": {
+          "n": 5,
+          "correct": 4,
+          "accuracy": 80.0
+        },
+        "short": {
+          "n": 4,
+          "correct": 4,
+          "accuracy": 100.0
+        },
+        "long_complex": {
+          "n": 9,
+          "correct": 5,
+          "accuracy": 55.56
+        }
+      },
+      "oos": {
+        "vi_clean": {
+          "n": 13,
+          "correct": 7,
+          "accuracy": 53.85
+        },
+        "vi_typo_unaccented": {
+          "n": 3,
+          "correct": 2,
+          "accuracy": 66.67
+        },
+        "en": {
+          "n": 1,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "short": {
+          "n": 1,
+          "correct": 1,
+          "accuracy": 100.0
+        },
+        "long_complex": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        }
+      },
+      "ambiguous_noisy": {
+        "vi_clean": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "vi_typo_unaccented": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "en": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "short": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        "long_complex": {
+          "n": 0,
+          "correct": 0,
+          "accuracy": 0.0
+        }
+      }
+    }
+  },
+  "gates": {
+    "llm_macro_f1_ge_92": true,
+    "llm_clean_macro_f1_ge_92": true,
+    "llm_min_intent_f1_ge_88": true,
+    "llm_high_risk_recall_ge_95": true,
+    "llm_oos_detection_ge_90": true,
+    "llm_overconfidence_lt_5": true,
+    "llm_p95_le_1500ms": false,
+    "ml_macro_f1_ge_82": false,
+    "ml_clean_macro_f1_ge_82": false,
+    "ml_high_risk_recall_ge_88": false,
+    "ml_oos_detection_ge_80": false,
+    "ml_overconfidence_lt_8": true,
+    "ml_p95_le_30ms": true
+  }
+}

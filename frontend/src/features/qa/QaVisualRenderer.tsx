@@ -63,7 +63,7 @@ export const QaVisualRenderer: React.FC<QaVisualRendererProps> = ({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h4 className="text-sm font-bold text-slate-900">{visual.title}</h4>
-          <p className="text-xs text-slate-500">{visual.subtitle}</p>
+          {visual.subtitle && <p className="text-xs text-slate-500">{visual.subtitle}</p>}
         </div>
         {visual.badgeNote && (
           <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
@@ -242,7 +242,7 @@ export const QaVisualRenderer: React.FC<QaVisualRendererProps> = ({
                 <div className="text-xs font-bold text-slate-900">
                   τ = {pt.threshold.toFixed(2)}
                   {pt.isActive && (
-                    <span className="block text-[10px] font-semibold text-blue-700 mt-0.5">Mốc OD-005</span>
+                    <span className="block text-[10px] font-semibold text-blue-700 mt-0.5">Đang dùng</span>
                   )}
                 </div>
                 <div className="space-y-1 text-[11px]">

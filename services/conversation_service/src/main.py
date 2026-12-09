@@ -13,7 +13,7 @@ import time
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, status
+from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
@@ -747,7 +747,7 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
 
 
 @app.post("/api/v1/conversation/chat_stream")
-async def process_chat_turn_stream(request: QueryRequest):
+async def process_chat_turn_stream(request: QueryRequest, raw_request: Request):
     """Streaming dialogue execution with Server-Sent Events (SSE) and concurrent preprocessing."""
     if is_fault_active("conversation_service_down"):
         raise HTTPException(
@@ -814,11 +814,13 @@ async def process_chat_turn_stream(request: QueryRequest):
         guard = prep["guard"]
         fallback_draft = prep["suggested_macro"] or prep["draft_fallback"] or SAFE_ESCALATION_DRAFT
         raw_draft, mode = fallback_draft, prep["gen_mode"]
+        source_mode: Optional[str] = None
         if guard.allow_llm:
             current_context_summary = state.context_summary or ContextSummaryManager.build_summary(state, order_data)
             recent_turns_ctx = turn_buffer.format_as_context(state.turns)
+            stream_chunks: List[str] = []
             try:
-                raw_draft = await CopilotDraftEngine.generate_draft(
+                async for token in CopilotDraftEngine.generate_draft_stream(
                     user_query=prep["effective_query_for_rag"],
                     intent=prep["effective_intent"],
                     facts=state.facts,
@@ -828,8 +830,16 @@ async def process_chat_turn_stream(request: QueryRequest):
                     citations=prep["citations"],
                     is_live_chat=state.is_live_chat,
                     multi_order_context=multi_order_context,
-                )
-                mode = getattr(raw_draft, "mode", "unattributed_draft")
+                ):
+                    if await raw_request.is_disconnected():
+                        return
+                    if token:
+                        stream_chunks.append(str(token))
+                        chunk_mode = getattr(token, "mode", None)
+                        if chunk_mode:
+                            source_mode = chunk_mode
+                raw_draft = "".join(stream_chunks)
+                mode = source_mode or "unattributed_draft"
             except Exception as stream_err:
                 print(f"[ConversationService] Streaming draft error: {stream_err}")
                 guard = GuardrailResult(allow_llm=False, action_type="ESCALATE_HUMAN", reason="Dịch vụ soạn nháp tạm gián đoạn.")
@@ -846,15 +856,21 @@ async def process_chat_turn_stream(request: QueryRequest):
             faithfulness_threshold=FAITHFULNESS_THRESHOLD,
             gen_mode=mode,
         )
+        if await raw_request.is_disconnected():
+            return
         token_payload = {"type": "token", "delta": final_draft}
         yield f"event: token\ndata: {json.dumps(token_payload, ensure_ascii=False)}\n\n"
+        # Yield control so ASGI disconnect signals arrive before side-effects/persistence run.
+        await asyncio.sleep(0)
+        if await raw_request.is_disconnected():
+            return
 
         final_components_used = build_components_used(
             prep=prep,
             guard=guard,
             active_openai_model=OPENAI_MODEL,
             gen_mode=final_gen_mode,
-            source_mode=getattr(raw_draft, "mode", None),
+            source_mode=source_mode,
         )
         if final_gen_mode == "blocked_safety_envelope":
             final_stream_guidance = AGENT_GUIDANCE["safety_envelope_blocked"]

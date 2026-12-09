@@ -46,44 +46,53 @@ after(() => {
   }
 });
 
-test('TESTING_PILLAR_CONFIG covers 5 groups and all 18 consolidated testing items', () => {
+test('TESTING_PILLAR_CONFIG covers 6 services and 1 system-wide flow group cleanly', () => {
   const cfg = qaCatalog.TESTING_PILLAR_CONFIG;
-  assert.equal(cfg.groups.length, 5);
+  assert.equal(cfg.groups.length, 2);
+  assert.deepEqual(
+    cfg.groups.map((g) => g.id),
+    ['g-services', 'g-system']
+  );
   const items = cfg.groups.flatMap((g) => g.items);
-  assert.equal(items.length, 18);
-  assert.equal(items[0].code, 'T-1.1');
-  assert.equal(items[2].code, 'T-1.3');
-  assert.equal(items[3].code, 'T-2.1');
-  assert.equal(items[5].code, 'T-2.3');
-  assert.equal(items[6].code, 'T-3.1');
-  assert.equal(items[8].code, 'T-3.3');
-  assert.equal(items[9].code, 'T-19');
-  assert.equal(items[10].code, 'T-20');
-  assert.equal(items[15].code, 'T-5.1');
-  assert.equal(items[17].code, 'T-5.3');
+  assert.equal(items.length, 7);
+  assert.deepEqual(
+    items.map((i) => i.id),
+    [
+      'svc:gateway',
+      'svc:conversation',
+      'svc:intent',
+      'svc:rag',
+      'svc:document',
+      'svc:telemetry',
+      'sys:all',
+    ]
+  );
+  assert.ok(items.every((i) => i.docRef === 'docs/testing/00-service-and-flow-testing-overview.md'));
 
   const summary = qaCatalog.summarizePillarReadiness(cfg);
-  assert.equal(summary.total, 18);
-  assert.equal(summary.ready + summary.partial + summary.planned, 18);
+  assert.equal(summary.total, 7);
+  assert.equal(summary.ready, 7);
 });
 
-test('EVALUATION_PILLAR_CONFIG covers Dataset Explorer and all 20 evaluation items', () => {
+test('EVALUATION_PILLAR_CONFIG covers NLU, RAG & End-to-End cleanly', () => {
   const cfg = qaCatalog.EVALUATION_PILLAR_CONFIG;
-  assert.equal(cfg.groups.length, 5);
+  assert.equal(cfg.groups.length, 3);
   const items = cfg.groups.flatMap((g) => g.items);
-  const evalItems = items.filter((i) => i.code.startsWith('E-'));
-  assert.equal(evalItems.length, 20);
-  assert.equal(evalItems[0].code, 'E-01');
-  assert.equal(evalItems[19].code, 'E-20');
-
-  const benchmarkItems = items.filter((i) => i.code.startsWith('BM-'));
-  assert.equal(benchmarkItems.length, 3);
+  assert.equal(items.length, 3);
+  assert.deepEqual(
+    items.map((i) => i.id),
+    ['eval:nlu', 'eval:rag', 'eval:e2e']
+  );
+  assert.deepEqual(
+    items.map((i) => i.code),
+    ['NLU', 'RAG', 'E2E']
+  );
 });
 
 test('resolveSelectionView strictly separates UI Preview from Live API mode (zero fake metrics leak)', () => {
   const previewView = qaCatalog.resolveSelectionView(
     qaCatalog.EVALUATION_PILLAR_CONFIG,
-    'e-11',
+    'eval:e2e',
     'preview',
     null
   );
@@ -95,7 +104,7 @@ test('resolveSelectionView strictly separates UI Preview from Live API mode (zer
   // Live mode with null report must NEVER fall back to preview metrics
   const liveNoReport = qaCatalog.resolveSelectionView(
     qaCatalog.EVALUATION_PILLAR_CONFIG,
-    'e-11',
+    'eval:e2e',
     'live',
     null
   );
@@ -108,14 +117,14 @@ test('resolveSelectionView strictly separates UI Preview from Live API mode (zer
   // Live mode with matching backend module uses only real backend values
   const liveWithReport = qaCatalog.resolveSelectionView(
     qaCatalog.TESTING_PILLAR_CONFIG,
-    't-19',
+    'svc:intent',
     'live',
     {
       overall_status: 'PASSED',
       modules: [
         {
-          id: 'dot1_4_guardrails',
-          name: 'Guardrail Suite',
+          id: 'behavioral_mft',
+          name: 'Behavioral MFT Suite',
           passed: 9,
           total: 10,
           pass_rate: 90.0,
