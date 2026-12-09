@@ -26,7 +26,7 @@ export function useOrderQuickApproval({
     const pending = activeSession.copilotResponse.pending_action;
     const trimmedReason = actionDecisionReason.trim();
     if (decision === 'REJECT' && !trimmedReason) {
-      setOrderActionFeedback('⚠️ Vui lòng nhập lý do từ chối trước khi bấm Từ chối yêu cầu.');
+      setOrderActionFeedback('Vui lòng nhập lý do từ chối trước khi bấm Từ chối yêu cầu.');
       return;
     }
 
@@ -72,12 +72,12 @@ export function useOrderQuickApproval({
       setActionDecisionReason('');
       setOrderActionFeedback(
         decision === 'APPROVE'
-          ? `✅ Đã duyệt & cập nhật đơn #${pending.order_id}. Đã điền câu xác nhận vào bản nháp.`
-          : `🛑 Đã từ chối yêu cầu cho đơn #${pending.order_id}. Đã điền câu giải thích vào bản nháp.`
+          ? `Đã duyệt & cập nhật đơn #${pending.order_id}. Đã điền câu xác nhận vào bản nháp.`
+          : `Đã từ chối yêu cầu cho đơn #${pending.order_id}. Đã điền câu giải thích vào bản nháp.`
       );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Không thể cập nhật';
-      setOrderActionFeedback(`⚠️ Lỗi xử lý yêu cầu: ${msg}`);
+      setOrderActionFeedback(`Lỗi xử lý yêu cầu: ${msg}`);
     } finally {
       setIsDecidingOrderAction(false);
     }

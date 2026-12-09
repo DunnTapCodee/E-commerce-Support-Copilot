@@ -342,7 +342,7 @@ export const PolicyFilterPreviewModal: React.FC<PolicyFilterPreviewModalProps> =
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="🤖 Trích xuất & Tạo Chính sách bằng AI"
+      title="Trích xuất & Tạo Chính sách bằng AI"
       maxWidth="6xl"
     >
       <div className="space-y-5 text-xs text-slate-700">
@@ -545,7 +545,7 @@ export const PolicyFilterPreviewModal: React.FC<PolicyFilterPreviewModalProps> =
                 className="w-full sm:w-auto px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold flex items-center justify-center gap-2 shadow-sm transition-all disabled:opacity-50 cursor-pointer"
               >
                 <Sparkles className="w-4 h-4" />
-                <span>{isProcessing ? 'Đang trích xuất với LLM...' : '✨ Trích xuất thông tin'}</span>
+                <span>{isProcessing ? 'Đang trích xuất với LLM...' : 'Trích xuất thông tin'}</span>
               </button>
             </div>
 

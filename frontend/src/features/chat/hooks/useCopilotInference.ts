@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { apiClient } from '../../../lib/api-client';
-import { extractPolicyCodes } from '../../../lib/chat-helpers';
+import { extractPolicyCodes, hasUnansweredWaitingAck } from '../../../lib/chat-helpers';
 import { formatSystemTime } from '../../../lib/time';
 import {
   ChatMessage,
@@ -47,7 +47,7 @@ export function useCopilotInference({
   const triggerCopilotInference = async (
     queryText: string,
     currentSessionId: string,
-    ackMsgId?: string
+    shouldPersistAck = false
   ) => {
     if (inFlightSessionsRef.current.has(currentSessionId)) {
       return;
@@ -55,7 +55,6 @@ export function useCopilotInference({
     inFlightSessionsRef.current.add(currentSessionId);
     setIsLoading(true);
     let streamedDraft = '';
-    let resolvedAckFromMeta: string | null = null;
 
     try {
       await apiClient.queryCopilotStream(
@@ -64,28 +63,14 @@ export function useCopilotInference({
         currentCustomer.id,
         {
           onMeta: (meta) => {
-            const backendAck =
-              typeof meta?.customer_acknowledgement === 'string' && meta.customer_acknowledgement.trim()
-                ? meta.customer_acknowledgement.trim()
-                : null;
-            if (backendAck) {
-              resolvedAckFromMeta = backendAck;
-            }
             setSessionsByCustomer((prev) => {
               const list = prev[selectedCustomerId] || [];
               return {
                 ...prev,
                 [selectedCustomerId]: list.map((s) => {
                   if (s.sessionId !== currentSessionId) return s;
-                  const nextMessages =
-                    ackMsgId && backendAck
-                      ? s.messages.map((m) =>
-                          m.id === ackMsgId ? { ...m, content: backendAck } : m
-                        )
-                      : s.messages;
                   return {
                     ...s,
-                    messages: nextMessages,
                     copilotResponse: {
                       ...(s.copilotResponse || {}),
                       ...meta,
@@ -149,22 +134,12 @@ export function useCopilotInference({
           onError: async (err) => {
             console.warn('Streaming failed, falling back to synchronous sendQuery:', err);
             const resp = await apiClient.sendQuery(queryText, currentSessionId, currentCustomer.id);
-            const fallbackAck = resp.customer_acknowledgement?.trim() || null;
-            if (fallbackAck) {
-              resolvedAckFromMeta = fallbackAck;
-            }
             setSessionsByCustomer((prev) => {
               const list = prev[selectedCustomerId] || [];
               return {
                 ...prev,
                 [selectedCustomerId]: list.map((s) => {
                   if (s.sessionId !== currentSessionId) return s;
-                  const nextMessages =
-                    ackMsgId && fallbackAck
-                      ? s.messages.map((m) =>
-                          m.id === ackMsgId ? { ...m, content: fallbackAck } : m
-                        )
-                      : s.messages;
                   const enriched = { ...resp, customer_question: queryText };
                   const newItem: PendingDraftItem = {
                     interactionId: resp.interaction_id,
@@ -175,7 +150,6 @@ export function useCopilotInference({
                   const updatedQueue = upsertPendingDraft(s.pendingDrafts || [], newItem);
                   return {
                     ...s,
-                    messages: nextMessages,
                     activeDraftInteractionId: s.activeDraftInteractionId || newItem.interactionId,
                     pendingDrafts: updatedQueue,
                     copilotResponse: enriched,
@@ -188,18 +162,18 @@ export function useCopilotInference({
         }
       );
 
-      if (ackMsgId) {
+      if (shouldPersistAck) {
         await apiClient.saveMessage(
           currentSessionId,
           'acknowledgement',
-          resolvedAckFromMeta || DEFAULT_WAITING_ACK,
+          DEFAULT_WAITING_ACK,
           true,
           selectedCustomerId
         );
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      alert(`⚠️ Không thể kết nối API Gateway: ${msg}.\nVui lòng đảm bảo các microservices đã được chạy.`);
+      alert(`Không thể kết nối API Gateway: ${msg}.\nVui lòng đảm bảo các microservices đã được chạy.`);
     } finally {
       inFlightSessionsRef.current.delete(currentSessionId);
       setIsLoading(false);
@@ -213,17 +187,18 @@ export function useCopilotInference({
     userMsg: ChatMessage,
     nowTime: string
   ) => {
-    const ackMsgId = `ack_${Date.now()}`;
-    const ackMsg: ChatMessage = {
-      id: ackMsgId,
-      role: 'agent',
-      content: DEFAULT_WAITING_ACK,
-      timestamp: nowTime,
-      isAcknowledgement: true,
-    };
+    const alreadyHasAck = hasUnansweredWaitingAck(activeSession?.messages || []);
+    const ackMsg: ChatMessage | null = alreadyHasAck
+      ? null
+      : {
+          id: `ack_${Date.now()}`,
+          role: 'agent',
+          content: DEFAULT_WAITING_ACK,
+          timestamp: nowTime,
+          isAcknowledgement: true,
+        };
 
-    // Optimistic immediate UI feedback using neutral waiting buffer;
-    // backend meta.customer_acknowledgement refines it as soon as SSE meta arrives.
+    // Always use one unified waiting message and avoid duplicate waiting replies while awaiting staff response.
     setSessionsByCustomer((prev) => {
       const list = prev[selectedCustomerId] || [];
       const updated = list.map((s) => {
@@ -231,7 +206,7 @@ export function useCopilotInference({
         return {
           ...s,
           title: updatedTitle,
-          messages: [...s.messages, userMsg, ackMsg],
+          messages: ackMsg ? [...s.messages, userMsg, ackMsg] : [...s.messages, userMsg],
           updatedAt: new Date().toISOString(),
         };
       });
@@ -243,7 +218,7 @@ export function useCopilotInference({
       return { ...prev, [selectedCustomerId]: updated };
     });
 
-    await triggerCopilotInference(userText, currentSessionId, ackMsgId);
+    await triggerCopilotInference(userText, currentSessionId, Boolean(ackMsg));
   };
 
   const handleManualRequestResponse = async () => {
@@ -277,35 +252,14 @@ export function useCopilotInference({
       return;
     }
 
-    let lastCustIdx = -1;
-    for (let i = activeSession.messages.length - 1; i >= 0; i--) {
-      if (activeSession.messages[i].role === 'customer') {
-        lastCustIdx = i;
-        break;
-      }
-    }
-    const hasExistingAck =
-      lastCustIdx !== -1 &&
-      activeSession.messages
-        .slice(lastCustIdx + 1)
-        .some((m) => m.isAcknowledgement || m.role === 'acknowledgement');
+    const hasExistingAck = hasUnansweredWaitingAck(activeSession.messages);
 
     if (!hasExistingAck) {
       const nowTime = formatSystemTime();
-      let initialAck = DEFAULT_WAITING_ACK;
-      try {
-        const fastAckResp = await apiClient.getFastAck(combinedQuery, currentSessionId, currentCustomer.id);
-        if (fastAckResp?.customer_acknowledgement) {
-          initialAck = fastAckResp.customer_acknowledgement;
-        }
-      } catch {
-        // Keep neutral DEFAULT_WAITING_ACK on transient network errors
-      }
-
       const ackMsg: ChatMessage = {
         id: `ack_${Date.now()}`,
         role: 'agent',
-        content: initialAck,
+        content: DEFAULT_WAITING_ACK,
         timestamp: nowTime,
         isAcknowledgement: true,
       };
@@ -326,10 +280,10 @@ export function useCopilotInference({
         };
       });
 
-      apiClient.saveMessage(currentSessionId, 'acknowledgement', initialAck, true);
+      apiClient.saveMessage(currentSessionId, 'acknowledgement', DEFAULT_WAITING_ACK, true, selectedCustomerId);
     }
 
-    await triggerCopilotInference(combinedQuery, currentSessionId);
+    await triggerCopilotInference(combinedQuery, currentSessionId, false);
   };
 
   const handleApproveDraft = async () => {

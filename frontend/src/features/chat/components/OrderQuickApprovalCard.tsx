@@ -17,6 +17,8 @@ interface OrderQuickApprovalCardProps {
   isDeciding: boolean;
   feedback: string | null;
   onDecide: (decision: 'APPROVE' | 'REJECT') => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
 export const OrderQuickApprovalCard: React.FC<OrderQuickApprovalCardProps> = ({
@@ -26,6 +28,8 @@ export const OrderQuickApprovalCard: React.FC<OrderQuickApprovalCardProps> = ({
   isDeciding,
   feedback,
   onDecide,
+  isCollapsed,
+  onToggleCollapse,
 }) => {
   const statusColor =
     pendingAction.status === 'APPROVED'
@@ -35,7 +39,11 @@ export const OrderQuickApprovalCard: React.FC<OrderQuickApprovalCardProps> = ({
         : 'bg-amber-50/70 border-amber-200 text-slate-800';
 
   return (
-    <Card title="⚡ Duyệt yêu cầu nhanh (Tác nghiệp đơn hàng)">
+    <Card
+      title="Duyệt yêu cầu nhanh (Tác nghiệp đơn hàng)"
+      isCollapsed={isCollapsed}
+      onToggleCollapse={onToggleCollapse}
+    >
       <div className={`p-3 rounded-xl border text-xs space-y-2.5 ${statusColor}`}>
         <div className="flex items-center justify-between gap-2">
           <span className="font-bold text-slate-900">

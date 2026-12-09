@@ -136,9 +136,9 @@ export const AuditNotificationView: React.FC = () => {
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">{log.reason || 'Cập nhật tài liệu'}</p>
                 <div className="flex items-center gap-3 text-[11px] text-slate-400">
-                  <span>⏱️ {formatSystemDateTime(log.timestamp)}</span>
+                  <span>{formatSystemDateTime(log.timestamp)}</span>
                   <span>•</span>
-                  <span>👤 Thực hiện bởi: <b className="text-slate-600">{log.performed_by}</b></span>
+                  <span>Thực hiện bởi: <b className="text-slate-600">{log.performed_by}</b></span>
                   <span>•</span>
                   <span className="font-mono text-[10px]">ID: {log.log_id}</span>
                 </div>
@@ -172,7 +172,7 @@ export const AuditNotificationView: React.FC = () => {
         <Modal
           isOpen={true}
           onClose={() => setSelectedDiffLog(null)}
-          title={`🔍 So sánh thay đổi (Before vs After) — [${selectedDiffLog.doc_id}]`}
+          title={`So sánh thay đổi (Before vs After) — [${selectedDiffLog.doc_id}]`}
         >
           <div className="space-y-4 text-xs">
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">

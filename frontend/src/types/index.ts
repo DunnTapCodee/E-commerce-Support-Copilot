@@ -146,14 +146,24 @@ export interface CustomerOrderRecord {
   customer_name?: string;
   phone?: string;
   product_name?: string;
-  items?: Array<{ name: string; quantity?: number; price?: number }>;
+  items?: Array<{ product_id?: string; name: string; quantity?: number; price?: number }>;
   total_amount?: number;
   order_status?: string;
+  status?: string;
   payment_method?: string;
   payment_status?: string;
   carrier?: string;
   tracking_code?: string;
   estimated_delivery?: string;
+  promised_delivery_date?: string;
+  delivery_date?: string;
+  shipping_address?: string;
+  can_cancel?: boolean;
+  eligible_for_return?: boolean;
+  return_deadline?: string;
+  warranty_active?: boolean;
+  warranty_expiry?: string;
+  shipping_timeline?: Array<{ time: string; status: string }>;
   created_at?: string;
 }
 

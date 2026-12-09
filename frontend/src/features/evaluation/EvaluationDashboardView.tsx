@@ -189,7 +189,7 @@ export const EvaluationDashboardView: React.FC = () => {
               </span>
             </div>
             <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-              🧪 Kiểm định &amp; Đánh giá Tự động Toàn diện
+              Kiểm định &amp; Đánh giá Tự động Toàn diện
             </h1>
             <p className="text-xs text-slate-300 max-w-3xl leading-relaxed">
               Tự động hóa kiểm thử hành vi (CheckList: MFT, INV, DIR), phòng thủ chốt chặn tài chính
@@ -575,7 +575,7 @@ export const EvaluationDashboardView: React.FC = () => {
 
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-xs font-semibold text-slate-700">
-                        📋 Mẫu Test Cases &amp; Kết quả Thực thi Chi tiết:
+                        Mẫu Test Cases &amp; Kết quả Thực thi Chi tiết:
                       </span>
                       <span className="text-[11px] text-slate-400">
                         {mod.details ? `${mod.details.length} test cases hiển thị` : 'Không có chi tiết'}

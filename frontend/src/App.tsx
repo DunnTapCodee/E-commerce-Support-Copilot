@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   CheckSquare,
   Gauge,
+  HelpCircle,
 } from 'lucide-react';
 import { ChatView } from './features/chat/ChatView';
 import { PolicyListView } from './features/policies/PolicyListView';
@@ -20,6 +21,10 @@ import { EvaluationWorkspaceView } from './features/qa/EvaluationWorkspaceView';
 import { RoleSelectorView } from './features/role/RoleSelectorView';
 import { CustomerPortalView } from './features/customer/CustomerPortalView';
 import { StaffCustomerManagerView } from './features/staff/StaffCustomerManagerView';
+import {
+  StaffOnboardingModal,
+  STAFF_ONBOARDING_STORAGE_KEY,
+} from './features/staff/StaffOnboardingModal';
 import { apiClient } from './lib/api-client';
 import { StaffProfile } from './types';
 
@@ -81,6 +86,20 @@ export const App: React.FC = () => {
   const [staffList, setStaffList] = useState<StaffProfile[]>(FALLBACK_STAFF);
   const [selectedStaffId, setSelectedStaffId] = useState<string>('staff-01');
   const [copilotTarget, setCopilotTarget] = useState<{ customerId?: string; sessionId?: string }>({});
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
+
+  // Auto-open Staff Onboarding Guide on first visit to /staff unless dismissed
+  useEffect(() => {
+    if (route !== '/staff') return;
+    try {
+      const dismissed = localStorage.getItem(STAFF_ONBOARDING_STORAGE_KEY) === 'true';
+      if (!dismissed) {
+        setIsOnboardingOpen(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [route]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -156,6 +175,7 @@ export const App: React.FC = () => {
 
           {/* Center: Facebook-style Icon-only Navigation Strip */}
           <nav
+            data-tour="staff-nav-tabs"
             aria-label="Điều hướng chính"
             className="flex items-center justify-center gap-0.5 sm:gap-1"
           >
@@ -205,8 +225,8 @@ export const App: React.FC = () => {
             })}
           </nav>
 
-          {/* Right: Staff Selector + Role Switch */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: Staff Selector + Guide + Role Switch */}
+          <div data-tour="staff-account-controls" className="flex items-center gap-2 shrink-0">
             <div className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/70 border border-slate-200 rounded-full px-3 py-1.5 transition-colors">
               <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
               <select
@@ -226,6 +246,16 @@ export const App: React.FC = () => {
 
             <button
               type="button"
+              onClick={() => setIsOnboardingOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors shrink-0 cursor-pointer"
+              title="Mở hướng dẫn sử dụng dành cho nhân viên mới"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">Hướng dẫn</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => navigateTo('/')}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 hover:text-slate-900 transition-colors shrink-0 cursor-pointer"
               title="Quay lại màn hình chọn vai trò"
@@ -236,6 +266,13 @@ export const App: React.FC = () => {
           </div>
         </div>
       </header>
+
+      <StaffOnboardingModal
+        isOpen={isOnboardingOpen}
+        activeTab={activeTab}
+        onSwitchTab={setActiveTab}
+        onClose={() => setIsOnboardingOpen(false)}
+      />
 
       {/* Main View Area */}
       <main className="flex-1 w-full max-w-[1920px] mx-auto px-2 sm:px-4 py-2 sm:py-3">

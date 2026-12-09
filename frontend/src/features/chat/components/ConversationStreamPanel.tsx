@@ -65,7 +65,10 @@ export const ConversationStreamPanel: React.FC<ConversationStreamPanelProps> = (
   onOpenPolicyDoc,
 }) => {
   return (
-    <div className="flex-1 min-w-[320px] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div
+      data-tour="chat-stream"
+      className="flex-1 min-w-[320px] flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+    >
       {/* Chat Header */}
       <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
         <div className="flex items-center space-x-2">
@@ -149,17 +152,17 @@ export const ConversationStreamPanel: React.FC<ConversationStreamPanelProps> = (
                   >
                     {m.role === 'customer' && (
                       <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 mb-1.5 pb-1 border-b border-slate-100">
-                        <span>👤 Khách hàng ({currentCustomer.name})</span>
+                        <span>Khách hàng ({currentCustomer.name})</span>
                       </div>
                     )}
                     {isAck && (
                       <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 mb-1.5 pb-1 border-b border-amber-200/50">
-                        <span>⚡ Phản hồi đệm tức thì (Copilot)</span>
+                        <span>Phản hồi đệm tức thì (Copilot)</span>
                       </div>
                     )}
                     {!isAck && isAgentSide && (
                       <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-100 mb-1.5 pb-1 border-b border-blue-500/60">
-                        <span>👨‍💼 Nhân viên CSKH ({selectedStaffName || 'Đã duyệt'})</span>
+                        <span>Nhân viên CSKH ({selectedStaffName || 'Đã duyệt'})</span>
                       </div>
                     )}
 
@@ -198,7 +201,7 @@ export const ConversationStreamPanel: React.FC<ConversationStreamPanelProps> = (
                           }`}
                         >
                           <span className="font-semibold block mb-1">
-                            📚 File chính sách đính kèm (Bấm để xem):
+                            File chính sách đính kèm (Bấm để xem):
                           </span>
                           <div className="flex flex-wrap gap-1.5">
                             {activeCitations.map((c) => (
@@ -262,10 +265,9 @@ export const ConversationStreamPanel: React.FC<ConversationStreamPanelProps> = (
             type="button"
             onClick={onManualRequestResponse}
             disabled={isSessionGenerating}
-            className="flex items-center gap-1.5 px-3 py-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-xs font-semibold transition-all shadow-xs cursor-pointer animate-pulse"
+            className="flex items-center gap-1.5 px-3 py-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg text-xs font-semibold transition-all shadow-xs cursor-pointer"
           >
-            <Zap className="w-3.5 h-3.5" />
-            <span>⚡ Yêu cầu Copilot soạn nháp</span>
+            <span>Yêu cầu Copilot soạn nháp</span>
           </button>
         </div>
       )}
@@ -283,7 +285,7 @@ export const ConversationStreamPanel: React.FC<ConversationStreamPanelProps> = (
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              🧪 Giả lập Khách hỏi (Test Copilot)
+              Giả lập Khách hỏi (Test Copilot)
             </button>
             <button
               type="button"
@@ -294,7 +296,7 @@ export const ConversationStreamPanel: React.FC<ConversationStreamPanelProps> = (
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              👤 Nhân viên nhắn trực tiếp
+              Nhân viên nhắn trực tiếp
             </button>
           </div>
 

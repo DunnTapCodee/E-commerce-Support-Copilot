@@ -226,6 +226,50 @@ class TestE2ECustomerStaffSynchronization(unittest.TestCase):
         self.assertIsNotNone(loaded_after.context_summary)
         self.assertIn("CUST-1001", loaded_after.context_summary)
 
+    def test_duplicate_waiting_acknowledgements_deduplicated_until_agent_replies(self):
+        """Ensure consecutive waiting acknowledgements are not duplicated before a real staff reply."""
+        sess = "sess_ack_dedup"
+        self.store.get_or_create(sess, "CUST-1001")
+        self.store.add_turn_record(sess, role="customer", content="Đơn hàng của tôi đâu?")
+        ack_turn_1 = self.store.add_turn_record(
+            sess,
+            role="acknowledgement",
+            content="Dạ Tiki đã ghi nhận yêu cầu của anh/chị. Hệ thống đang kiểm tra thông tin và sẽ phản hồi trong giây lát ạ.",
+            is_acknowledgement=True,
+        )
+        # Customer sends a follow-up before staff replies; second ack must be deduplicated
+        self.store.add_turn_record(sess, role="customer", content="Kiểm tra nhanh giúp mình nhé")
+        ack_turn_2 = self.store.add_turn_record(
+            sess,
+            role="acknowledgement",
+            content="Dạ Tiki đã ghi nhận yêu cầu của anh/chị. Hệ thống đang kiểm tra thông tin và sẽ phản hồi trong giây lát ạ.",
+            is_acknowledgement=True,
+        )
+        self.assertEqual(ack_turn_1, ack_turn_2)
+
+        details_before_reply = self.store.get_full_session_details(sess)
+        self.assertEqual(
+            [m["role"] for m in details_before_reply["messages"]],
+            ["customer", "acknowledgement", "customer"],
+        )
+
+        # Once staff sends a real reply, a subsequent customer question can receive a fresh waiting ack
+        self.store.add_turn_record(sess, role="agent", content="Dạ đơn ORD-1001 đang giao hôm nay ạ.", is_acknowledgement=False)
+        self.store.add_turn_record(sess, role="customer", content="Cho hỏi thêm chính sách đổi trả ạ")
+        ack_turn_3 = self.store.add_turn_record(
+            sess,
+            role="acknowledgement",
+            content="Dạ Tiki đã ghi nhận yêu cầu của anh/chị. Hệ thống đang kiểm tra thông tin và sẽ phản hồi trong giây lát ạ.",
+            is_acknowledgement=True,
+        )
+        self.assertGreater(ack_turn_3, ack_turn_1)
+
+        details_after_reply = self.store.get_full_session_details(sess)
+        self.assertEqual(
+            [m["role"] for m in details_after_reply["messages"]],
+            ["customer", "acknowledgement", "customer", "agent", "customer", "acknowledgement"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
