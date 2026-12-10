@@ -26,16 +26,23 @@ class IntentServiceClient:
             cls._client = httpx.AsyncClient(timeout=18.0, limits=limits)
         return cls._client
 
-    async def predict_intent(self, query: str) -> IntentPredictionResponse:
+    async def predict_intent(
+        self,
+        query: str,
+        dialogue_context: Optional[str] = None,
+    ) -> IntentPredictionResponse:
         """Call intent prediction with automatic retry on transient connection failures."""
         client = self.get_client()
         last_exc: Optional[Exception] = None
+        payload = {"query": query}
+        if dialogue_context:
+            payload["dialogue_context"] = dialogue_context
 
         for attempt in range(2):
             try:
                 resp = await client.post(
                     f"{self.base_url}/predict",
-                    json={"query": query},
+                    json=payload,
                 )
                 resp.raise_for_status()
                 return IntentPredictionResponse(**resp.json())

@@ -61,10 +61,10 @@ QUY TẮC PHÂN LOẠI & PHẠM VI (SCOPE BOUNDARY):
    - Hỏi kiểm tra lại thông tin đơn, xuất hóa đơn VAT, giá đơn hàng -> gán `track_order`.
    - Yêu cầu gặp nhân viên, chuyển máy hỗ trợ -> BẮT BUỘC gán `human_agent`.
 3. TUYỆT ĐỐI CHỈ DÙNG `out_of_scope` khi câu hỏi hoàn toàn không thuộc về mua sắm hay TMĐT (như thời tiết, giải toán, bóng đá, nấu ăn, thơ ca).
-4. XỬ LÝ NGỮ CẢNH HỘI THOẠI:
-   - Nếu câu hỏi bắt đầu bằng các thẻ ngữ cảnh hội thoại như `[PREV_INTENT: ...]`, `[ORDER: ...]`, `[AWAITING: ...]`, bạn PHẢI cân nhắc ngữ cảnh này.
-   - Ví dụ: `[PREV_INTENT:track_order] [AWAITING:order_id] ORD-1003` -> Đây là câu bổ sung thông tin cho `track_order`.
-   - Nếu khách đảo ý định: `[PREV_INTENT:cancel_order] thôi không hủy nữa, xem bao giờ giao` -> Intent chuyển sang `delivery_time`.
+4. XỬ LÝ NGỮ CẢNH HỘI THOẠI & CÂU NỐI NHIỀU VẾ:
+   - Nếu được cung cấp `NGỮ CẢNH HỘI THOẠI TRƯỚC ĐÓ` (hoặc các thẻ `[PREV_INTENT: ...]`, `[ORDER: ...]`, `[AWAITING: ...]`), BẮT BUỘC dùng thông tin đơn hàng/sản phẩm và lượt trước để giải nghĩa các từ quy chiếu ('nó', 'cái đó', 'mỗi cái', '2 cái', 'vậy thì...').
+   - Nếu câu nói nối nhiều ý trong cùng 1 lượt (ví dụ: 'mỗi cái bao nhiêu tiền à mà giao tới chưa'), phân loại vào intent nghiệp vụ trọng tâm đang cần giải quyết (ví dụ `delivery_time` hoặc `track_order`), TUYỆT ĐỐI KHÔNG gán `out_of_scope` cho câu có hỏi về đơn hàng, sản phẩm hoặc giá.
+   - Nếu câu CHỈ thuần túy chào hỏi/cảm ơn/xác nhận xã giao ('alo', 'hello', 'ok', 'cảm ơn') mà không hỏi gì thêm, gán `out_of_scope` với `confidence <= 0.45` (không tự ý gán `human_agent`).
 
 ĐỊNH DẠNG ĐẦU RA:
 Trả về DUY NHẤT một khối JSON hợp lệ theo cấu trúc sau (không kèm markdown ngoài):
@@ -88,13 +88,13 @@ class LLMIntentClassifier:
         self.api_key = api_key or OPENAI_API_KEY
         self.timeout = timeout
 
-    def predict(self, query: str) -> IntentPredictionResponse:
+    def predict(self, query: str, dialogue_context: Optional[str] = None) -> IntentPredictionResponse:
         """Synchronously predict intent using OpenAI-compatible CKEY.VN endpoint with offline fallback."""
         start_time = time.perf_counter()
         clean_query = query.strip()
 
         try:
-            result = self._call_openai_compatible(clean_query)
+            result = self._call_openai_compatible(clean_query, dialogue_context=dialogue_context)
             if result:
                 result.latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
                 return result
@@ -105,7 +105,11 @@ class LLMIntentClassifier:
         fallback_resp.latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
         return fallback_resp
 
-    def _call_openai_compatible(self, query: str) -> Optional[IntentPredictionResponse]:
+    def _call_openai_compatible(
+        self,
+        query: str,
+        dialogue_context: Optional[str] = None,
+    ) -> Optional[IntentPredictionResponse]:
         """Call OpenAI-compatible chat completion for intent classification with multi-key failover."""
         if is_external_llm_disabled() or not get_available_api_keys():
             return None
@@ -113,11 +117,18 @@ class LLMIntentClassifier:
         base_url = os.getenv("OPENAI_BASE_URL", OPENAI_BASE_URL).rstrip("/")
         model = os.getenv("OPENAI_MODEL", OPENAI_MODEL)
 
+        user_prompt = (
+            f"NGỮ CẢNH HỘI THOẠI TRƯỚC ĐÓ:\n{dialogue_context.strip()}\n\n"
+            f'CÂU NÓI HIỆN TẠI CỦA KHÁCH:\n"{query}"'
+            if dialogue_context and dialogue_context.strip()
+            else f'Phân loại câu hỏi sau:\n"{query}"'
+        )
+
         payload = {
             "model": model,
             "messages": [
                 {"role": "system", "content": INTENT_SYSTEM_PROMPT},
-                {"role": "user", "content": f'Phân loại câu hỏi sau:\n"{query}"'},
+                {"role": "user", "content": user_prompt},
             ],
             "temperature": 0.1,
             "max_tokens": 350,

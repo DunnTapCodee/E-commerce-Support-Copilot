@@ -9,8 +9,11 @@ import uuid
 
 from contracts.continual_learning import (
     DEFAULT_CSV_PATH,
+    DEFAULT_INCORRECT_CSV_PATH,
     remove_interaction_from_csv,
+    resolve_incorrect_csv_path,
     update_csv_human_action_if_present,
+    upsert_feedback_interaction_to_csv,
     upsert_liked_interaction_to_csv,
 )
 from contracts.order_actions import evaluate_order_action_eligibility
@@ -56,17 +59,29 @@ class TelemetryRepository:
         mock_orders_path: Path,
         cache_size: int = 256,
         csv_path: Optional[Path] = None,
+        incorrect_csv_path: Optional[Path] = None,
     ):
         self.db_path = db_path
         self.mock_orders_path = mock_orders_path
         self.cache = OrderLRUCache(max_size=cache_size)
         self.csv_path = Path(csv_path) if csv_path is not None else None
+        self.incorrect_csv_path = Path(incorrect_csv_path) if incorrect_csv_path is not None else None
 
     def _resolved_csv_path(self) -> Optional[Path]:
         if self.csv_path is not None:
             return self.csv_path
         if self.db_path.name == "copilot_telemetry.sqlite3":
             return DEFAULT_CSV_PATH
+        return None
+
+    def _resolved_incorrect_csv_path(self) -> Optional[Path]:
+        if self.incorrect_csv_path is not None:
+            return self.incorrect_csv_path
+        correct_p = self._resolved_csv_path()
+        if correct_p is not None:
+            return resolve_incorrect_csv_path(correct_p)
+        if self.db_path.name == "copilot_telemetry.sqlite3":
+            return DEFAULT_INCORRECT_CSV_PATH
         return None
 
     def insert_audit_log(self, record: AuditLogCreate) -> None:
@@ -78,8 +93,8 @@ class TelemetryRepository:
                 INSERT INTO telemetry_logs
                 (interaction_id, timestamp, customer_query, predicted_intent, intent_confidence,
                  guardrail_action, retrieved_doc_ids, raw_draft_text, latency_ms,
-                 model_name, generation_mode, rewritten_query, components_used_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 model_name, generation_mode, rewritten_query, dialogue_context, input_type, components_used_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(interaction_id) DO UPDATE SET
                  timestamp=excluded.timestamp,
                  customer_query=excluded.customer_query,
@@ -92,6 +107,8 @@ class TelemetryRepository:
                  model_name=excluded.model_name,
                  generation_mode=excluded.generation_mode,
                  rewritten_query=excluded.rewritten_query,
+                 dialogue_context=excluded.dialogue_context,
+                 input_type=excluded.input_type,
                  components_used_json=excluded.components_used_json;
                 """,
                 (
@@ -107,6 +124,8 @@ class TelemetryRepository:
                     record.model_name,
                     record.generation_mode,
                     record.rewritten_query,
+                    record.dialogue_context,
+                    record.input_type,
                     json.dumps(record.components_used, ensure_ascii=False),
                 ),
             )
@@ -179,6 +198,13 @@ class TelemetryRepository:
                     action,
                     output_path=csv_target,
                 )
+            incorrect_target = self._resolved_incorrect_csv_path()
+            if incorrect_target is not None:
+                update_csv_human_action_if_present(
+                    update.interaction_id,
+                    action,
+                    output_path=incorrect_target,
+                )
         return updated_ok
 
     def update_intent_feedback(
@@ -186,12 +212,13 @@ class TelemetryRepository:
         interaction_id: str,
         feedback: Optional[str],
     ) -> Optional[Dict[str, Any]]:
-        """Persist staff Like/Dislike on predicted intent and sync continual learning CSV."""
+        """Persist staff Like/Dislike on predicted intent and route to correct vs incorrect CSV."""
         with get_db_connection(self.db_path) as conn:
             row = conn.execute(
                 """
                 SELECT interaction_id, customer_query, predicted_intent,
-                       intent_confidence, human_action, rewritten_query
+                       intent_confidence, human_action, rewritten_query,
+                       dialogue_context, input_type, guardrail_action
                 FROM telemetry_logs
                 WHERE interaction_id = ?;
                 """,
@@ -207,8 +234,9 @@ class TelemetryRepository:
             conn.commit()
 
         csv_target = self._resolved_csv_path()
+        incorrect_target = self._resolved_incorrect_csv_path()
         csv_synced = False
-        if csv_target is not None:
+        if csv_target is not None and incorrect_target is not None:
             if feedback == "LIKE":
                 res = upsert_liked_interaction_to_csv(
                     interaction_id=interaction_id,
@@ -217,11 +245,32 @@ class TelemetryRepository:
                     confidence=float(row["intent_confidence"] or 0.0),
                     human_action=row["human_action"] or "PENDING_DRAFT",
                     rewritten_query=row["rewritten_query"],
+                    dialogue_context=row["dialogue_context"],
+                    input_type=row["input_type"],
+                    guardrail_action=row["guardrail_action"],
                     output_path=csv_target,
                 )
+                remove_interaction_from_csv(interaction_id, output_path=incorrect_target)
+                csv_synced = res is not None
+            elif feedback == "DISLIKE":
+                res = upsert_feedback_interaction_to_csv(
+                    interaction_id=interaction_id,
+                    customer_query=row["customer_query"],
+                    predicted_intent=row["predicted_intent"],
+                    confidence=float(row["intent_confidence"] or 0.0),
+                    feedback="DISLIKE",
+                    human_action=row["human_action"] or "PENDING_DRAFT",
+                    rewritten_query=row["rewritten_query"],
+                    dialogue_context=row["dialogue_context"],
+                    input_type=row["input_type"],
+                    guardrail_action=row["guardrail_action"],
+                    output_path=incorrect_target,
+                )
+                remove_interaction_from_csv(interaction_id, output_path=csv_target)
                 csv_synced = res is not None
             else:
                 remove_interaction_from_csv(interaction_id, output_path=csv_target)
+                remove_interaction_from_csv(interaction_id, output_path=incorrect_target)
                 csv_synced = True
 
         return {

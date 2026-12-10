@@ -374,13 +374,13 @@ class TestConfigurationConsistencyAlignment(unittest.TestCase):
             self.assertIn("30 ngày", draft)
 
     def test_service_default_models_match_ckey_when_env_unset(self):
-        """Service config defaults align with vantoanbk57/deepseek-v4.1-flash when OPENAI_MODEL is not in env."""
+        """Service config defaults align with deepseek-v4.1-flash when OPENAI_MODEL is not in env."""
         from services.conversation_service.src import config as conv_cfg
         from services.document_service.src import config as doc_cfg
 
         clean_env = {k: v for k, v in os.environ.items() if k not in ("OPENAI_MODEL", "LLM_MODEL")}
         with patch.dict(os.environ, clean_env, clear=True):
-            self.assertEqual(os.getenv("OPENAI_MODEL", "vantoanbk57/deepseek-v4.1-flash"), "vantoanbk57/deepseek-v4.1-flash")
+            self.assertEqual(os.getenv("OPENAI_MODEL", "deepseek-v4.1-flash"), "deepseek-v4.1-flash")
         # Direct code defaults verified in modules when imported without legacy overrides
         self.assertNotIn("openai-gpt-oss-20b", getattr(conv_cfg, "OPENAI_MODEL", ""))
         self.assertNotIn("openai-gpt-oss-20b", getattr(doc_cfg, "OPENAI_MODEL", ""))

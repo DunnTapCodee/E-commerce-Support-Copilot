@@ -57,6 +57,10 @@ class QueryRequest(BaseModel):
 class IntentPredictionRequest(BaseModel):
     """Payload for intent prediction."""
     query: str = Field(..., description="User query to classify")
+    dialogue_context: Optional[str] = Field(
+        default=None,
+        description="Optional recent conversation turns and active order context",
+    )
 
 
 class IntentPredictionResponse(BaseModel):
@@ -159,6 +163,8 @@ class AuditLogCreate(BaseModel):
     model_name: Optional[str] = None
     generation_mode: Optional[str] = None
     rewritten_query: Optional[str] = None
+    dialogue_context: Optional[str] = None
+    input_type: Optional[str] = None
     components_used: Dict[str, str] = Field(default_factory=dict)
 
 

@@ -5,14 +5,14 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, Response, status
 from pydantic import BaseModel
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from contracts.continual_learning import read_recent_csv_rows
+from contracts.continual_learning import export_csv_text, read_recent_csv_rows
 from contracts.release_config import ReleaseConfigRegistry
 from contracts.runtime_faults import is_fault_active
 from contracts.schemas import (
@@ -178,10 +178,33 @@ def record_intent_feedback(payload: IntentFeedbackRequest):
 
 
 @app.get("/audit/continual_learning/csv")
-def get_continual_learning_csv_live(limit: int = 50):
-    """Return latest rows from data/continual_learning_dataset.csv for live monitoring."""
+def get_continual_learning_csv_live(limit: int = 50, dataset: str = "correct"):
+    """Return latest rows from continual_learning_correct.csv or continual_learning_incorrect.csv."""
     csv_target = repo_instance._resolved_csv_path()
-    return read_recent_csv_rows(limit=limit, output_path=csv_target)
+    incorrect_target = repo_instance._resolved_incorrect_csv_path()
+    return read_recent_csv_rows(
+        limit=limit,
+        output_path=csv_target,
+        dataset=dataset,
+        incorrect_path=incorrect_target,
+    )
+
+
+@app.get("/audit/continual_learning/download")
+def download_continual_learning_csv(dataset: str = "correct"):
+    """Download continual_learning_correct.csv or continual_learning_incorrect.csv as UTF-8 CSV."""
+    csv_target = repo_instance._resolved_csv_path()
+    incorrect_target = repo_instance._resolved_incorrect_csv_path()
+    filename, csv_text = export_csv_text(
+        output_path=csv_target,
+        dataset=dataset,
+        incorrect_path=incorrect_target,
+    )
+    return Response(
+        content=csv_text.encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 class ShadowEvaluationRequest(BaseModel):

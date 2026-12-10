@@ -599,7 +599,8 @@ class TestAcknowledgementAndDraftEngines(unittest.TestCase):
         self.assertNotIn("scripts.", main_src)
         self.assertNotIn("AUTO_LLM", main_src)
         self.assertNotIn("gpt-oss", main_src.lower())
-        self.assertIn('human_action="DRAFT_GENERATED"', main_src)
+        self.assertIn("contracts.continual_learning", main_src)
+        self.assertNotIn("append_single_interaction_to_csv(", main_src)
 
         multi_ctx = {
             "candidates": [{"order_id": "ORD-1001", "total_amount": 350000, "order_status": "Processing"}],

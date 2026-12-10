@@ -538,13 +538,13 @@ async def record_intent_feedback_proxy(payload: Dict[str, Any]):
 
 
 @app.get("/api/v1/copilot/continual-learning/live")
-async def get_continual_learning_live_proxy(limit: int = 50):
-    """Fetch newest rows of continual_learning_dataset.csv via Telemetry (or direct fallback)."""
+async def get_continual_learning_live_proxy(limit: int = 50, dataset: str = "correct"):
+    """Fetch newest rows of correct/incorrect continual learning CSV via Telemetry (or direct fallback)."""
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(4.0, connect=1.5)) as http_client:
             resp = await http_client.get(
                 f"{TELEMETRY_SERVICE_URL}/audit/continual_learning/csv",
-                params={"limit": limit},
+                params={"limit": limit, "dataset": dataset},
             )
             if resp.status_code == 200:
                 return resp.json()
@@ -552,7 +552,37 @@ async def get_continual_learning_live_proxy(limit: int = 50):
         pass
     from contracts.continual_learning import read_recent_csv_rows
 
-    return read_recent_csv_rows(limit=limit)
+    return read_recent_csv_rows(limit=limit, dataset=dataset)
+
+
+@app.get("/api/v1/copilot/continual-learning/download")
+async def download_continual_learning_csv_proxy(dataset: str = "correct"):
+    """Download continual_learning_correct.csv or continual_learning_incorrect.csv via Telemetry (or fallback)."""
+    from fastapi.responses import Response as FastAPIResponse
+
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(6.0, connect=1.5)) as http_client:
+            resp = await http_client.get(
+                f"{TELEMETRY_SERVICE_URL}/audit/continual_learning/download",
+                params={"dataset": dataset},
+            )
+            if resp.status_code == 200:
+                disp = resp.headers.get("Content-Disposition") or f'attachment; filename="continual_learning_{dataset}.csv"'
+                return FastAPIResponse(
+                    content=resp.content,
+                    media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": disp},
+                )
+    except Exception:
+        pass
+    from contracts.continual_learning import export_csv_text
+
+    filename, csv_text = export_csv_text(dataset=dataset)
+    return FastAPIResponse(
+        content=csv_text.encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @app.get("/api/v1/copilot/stats")

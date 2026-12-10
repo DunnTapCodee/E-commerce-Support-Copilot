@@ -2,6 +2,9 @@
 
 Hệ thống AI Copilot hỗ trợ chăm sóc khách hàng (CSKH) thương mại điện tử: React/Vite SPA (`frontend/`, UI chính thức theo `ADR-001`), legacy Streamlit Workbench (`services/ui_service/`), API Gateway, Intent Classification (Phân loại ý định song ngữ), RAG Policy Retrieval & Drafting (Truy xuất chính sách & soạn thảo nháp), Quản lý vòng đời chính sách và SQLite Audit Telemetry.
 
+> [!TIP]
+> **Thành viên mới trong nhóm?** Đọc ngay [**Hướng dẫn Đọc & Hiểu Toàn Bộ Dự Án (Lộ trình 5 chặng ~20 phút)**](docs/TEAM_GUIDE.md) — giải thích bản chất từng service, luồng chạy thực tế, Testing/Evaluation, Continual Learning CSV và kịch bản demo thuyết trình mà không cần đọc code sâu.
+
 ---
 
 ## 🚀 Hướng dẫn khởi chạy nhanh (Quick Start)

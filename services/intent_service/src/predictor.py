@@ -375,7 +375,7 @@ class IntentPredictor:
         )
         return self.llm_classifier._semantic_fallback(query)
 
-    def predict(self, query: str) -> IntentPredictionResponse:
+    def predict(self, query: str, dialogue_context: str | None = None) -> IntentPredictionResponse:
         active_backend = self.intent_backend
         if not getattr(self, "_explicit_backend", False):
             from contracts.release_config import get_effective_runtime_config
@@ -397,7 +397,11 @@ class IntentPredictor:
         start = time.perf_counter()
         llm_resp: IntentPredictionResponse | None = None
         try:
-            llm_resp = self.llm_classifier.predict(query)
+            llm_resp = (
+                self.llm_classifier.predict(query, dialogue_context=dialogue_context)
+                if dialogue_context
+                else self.llm_classifier.predict(query)
+            )
         except Exception as exc:
             logger.warning("[IntentPredictor] Primary LLM call failed (%s).", exc)
 

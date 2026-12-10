@@ -352,6 +352,7 @@ async def execute_dialogue_preprocessing(
     """Concurrent execution of Input Classification, Intent Prediction, and Query Rewriting via asyncio.gather."""
     from services.conversation_service.src.dialogue_state.query_rewriter import QueryRewriter
 
+    dialogue_context, _, _ = QueryRewriter.build_dialogue_context(state, order_data=order_data)
     blocked_input = bool(unauthorized_order_reason) or evaluate_prompt_injection(customer_query)[0]
     if blocked_input:
         results = [
@@ -363,7 +364,7 @@ async def execute_dialogue_preprocessing(
     else:
         targeted_query = IntentTracker.build_context_augmented_query(customer_query, state)
 
-        # Launch Classification, Intent, and Query Rewriter in parallel
+        # Launch Classification, Intent (with shared dialogue_context), and Query Rewriter in parallel
         classify_task = asyncio.create_task(
             input_classifier.classify_utterance(
                 customer_query,
@@ -373,7 +374,9 @@ async def execute_dialogue_preprocessing(
             )
         )
         intent_task = asyncio.create_task(
-            intent_client.predict_intent(targeted_query)
+            intent_client.predict_intent(targeted_query, dialogue_context=dialogue_context)
+            if dialogue_context
+            else intent_client.predict_intent(targeted_query)
         )
         rewrite_task = asyncio.create_task(
             QueryRewriter.rewrite_query(
@@ -424,6 +427,45 @@ async def execute_dialogue_preprocessing(
     else:
         rewritten_query, rewrite_method = results[2]
 
+    # 3b. Selective Intent Refinement on rewritten_query (0ms overhead for confident LLM turns;
+    # ~5ms for local ML offline, and recovers ambiguous / OOS / follow-up turns)
+    if (
+        not blocked_input
+        and rewritten_query
+        and rewritten_query.strip().lower() != customer_query.strip().lower()
+        and getattr(ml_intent_resp, "model_name", None) != "unavailable_fallback"
+    ):
+        _m_low = (getattr(ml_intent_resp, "model_name", None) or "").lower()
+        _is_local_ml = _m_low in {"legacy_baseline", "module1_model", "semantic_rule_fallback"} or any(
+            k in _m_low for k in ("sklearn", "numpy", "onnx", "minilm", "tfidf")
+        )
+        _needs_refine = (
+            _is_local_ml
+            or ml_intent_resp.intent == "out_of_scope"
+            or ml_intent_resp.confidence < INTENT_CONFIDENCE_THRESHOLD
+            or input_type in ("fact_supplement", "negation_reversal")
+        )
+        if _needs_refine:
+            try:
+                refined_resp = (
+                    await intent_client.predict_intent(rewritten_query, dialogue_context=dialogue_context)
+                    if dialogue_context
+                    else await intent_client.predict_intent(rewritten_query)
+                )
+                if (
+                    refined_resp
+                    and getattr(refined_resp, "model_name", None) != "unavailable_fallback"
+                    and refined_resp.is_in_scope
+                    and (
+                        not ml_intent_resp.is_in_scope
+                        or _is_local_ml
+                        or refined_resp.confidence >= ml_intent_resp.confidence
+                    )
+                ):
+                    ml_intent_resp = refined_resp
+            except Exception as refine_exc:
+                print(f"[ConversationService] Selective intent refinement warning: {refine_exc}")
+
     # Intent Transition & Arbitration (fail closed when intent backend is unavailable)
     intent_unavailable = (
         blocked_input
@@ -431,6 +473,7 @@ async def execute_dialogue_preprocessing(
         or getattr(ml_intent_resp, "model_name", None) == "unavailable_fallback"
         or (ml_intent_resp.intent == "unknown_query" and not ml_intent_resp.is_in_scope)
     )
+    effective_input_type = input_type
     if intent_unavailable:
         effective_intent = "unknown_query"
         effective_conf = 0.0
@@ -452,24 +495,37 @@ async def execute_dialogue_preprocessing(
         )
         state.active_intent = effective_intent
 
+        _in_scope = is_intent_in_scope(
+            effective_intent,
+            allow_chitchat_internal=(input_type == "chitchat"),
+        )
+        if input_type == "chitchat" and _in_scope and effective_intent not in (
+            "chitchat_greeting",
+            "chitchat_thanks",
+            "chitchat_confirm",
+            "chitchat_farewell",
+            "greeting",
+            "chitchat",
+            "out_of_scope",
+            "unknown_query",
+        ):
+            effective_input_type = "new_question"
+
         final_intent_resp = IntentPredictionResponse(
             intent=effective_intent,
             confidence=effective_conf,
-            is_in_scope=is_intent_in_scope(
-                effective_intent,
-                allow_chitchat_internal=(input_type == "chitchat"),
-            ),
+            is_in_scope=_in_scope,
             all_probabilities=ml_intent_resp.all_probabilities if ml_intent_resp else {effective_intent: effective_conf},
             language="vi",
             model_name=getattr(ml_intent_resp, "model_name", None) or "hybrid_dialogue_tracker",
         )
 
-    effective_query_for_rag = rewritten_query if (input_type not in {"chitchat"} and rewritten_query) else customer_query
+    effective_query_for_rag = rewritten_query if (effective_input_type not in {"chitchat"} and rewritten_query) else customer_query
 
     # Step 6: Knowledge Retrieval (RAG)
     citations: List[RetrievedDocument] = []
     has_expired_policy = False
-    if not blocked_input and not intent_unavailable and input_type != "chitchat" and not state.is_live_chat:
+    if not blocked_input and not intent_unavailable and effective_input_type != "chitchat" and not state.is_live_chat:
         try:
             citations = await rag_client.retrieve_policies(
                 query=effective_query_for_rag,
@@ -483,7 +539,7 @@ async def execute_dialogue_preprocessing(
     # Step 7: Response Policy Dispatch (Evaluates guardrails & agent guidance)
     guard, draft_fallback, suggested_macro, agent_guidance, gen_mode = ResponsePolicyDispatcher.dispatch(
         user_query=customer_query,
-        input_type=input_type,
+        input_type=effective_input_type,
         intent_resp=final_intent_resp,
         order_data=order_data,
         citations=citations,
@@ -501,7 +557,7 @@ async def execute_dialogue_preprocessing(
     customer_ack = CustomerAcknowledgementEngine.generate(
         intent=effective_intent,
         facts=state.facts,
-        input_type=input_type,
+        input_type=effective_input_type,
         user_query=customer_query,
         last_ack=last_ack,
     )
@@ -536,7 +592,8 @@ async def execute_dialogue_preprocessing(
     )
 
     return {
-        "input_type": input_type,
+        "input_type": effective_input_type,
+        "dialogue_context": None if blocked_input else (dialogue_context or None),
         "new_facts": new_facts,
         "input_conf": input_conf,
         "ml_intent_resp": ml_intent_resp,
@@ -695,6 +752,8 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         generation_mode=gen_mode,
         components_used=components_used,
         rewritten_query=prep.get("rewritten_query"),
+        dialogue_context=prep.get("dialogue_context"),
+        input_type=prep.get("input_type"),
     )
     background_tasks.add_task(telemetry_client.record_audit_log, audit_payload)
 
@@ -935,6 +994,8 @@ async def process_chat_turn_stream(request: QueryRequest, raw_request: Request):
             generation_mode=final_gen_mode,
             components_used=final_components_used,
             rewritten_query=prep.get("rewritten_query"),
+            dialogue_context=prep.get("dialogue_context"),
+            input_type=prep.get("input_type"),
         )
         asyncio.create_task(telemetry_client.record_audit_log(audit_payload))
 

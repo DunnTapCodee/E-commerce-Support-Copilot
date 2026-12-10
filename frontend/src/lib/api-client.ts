@@ -718,10 +718,14 @@ export const apiClient = {
     return res.json();
   },
 
-  async getContinualLearningLive(limit = 50): Promise<any> {
-    const res = await fetch(`${API_BASE}/continual-learning/live?limit=${limit}`);
+  async getContinualLearningLive(limit = 50, dataset: 'correct' | 'incorrect' = 'correct'): Promise<any> {
+    const res = await fetch(`${API_BASE}/continual-learning/live?limit=${limit}&dataset=${dataset}`);
     if (!res.ok) throw new Error(`Get continual learning failed (${res.status}): ${await res.text()}`);
     return res.json();
+  },
+
+  getContinualLearningDownloadUrl(dataset: 'correct' | 'incorrect' = 'correct'): string {
+    return `${API_BASE}/continual-learning/download?dataset=${dataset}`;
   },
 
   async rollbackReleaseSnapshot(payload: {

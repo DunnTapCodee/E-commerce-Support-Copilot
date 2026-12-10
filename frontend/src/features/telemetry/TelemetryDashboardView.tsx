@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Database,
+  Download,
   Eye,
   GitBranch,
   History,
@@ -35,7 +36,8 @@ export const TelemetryDashboardView: React.FC = () => {
   const [stats, setStats] = useState<any>(null);
   const [liveScan, setLiveScan] = useState<any>(null);
   const [healthGate, setHealthGate] = useState<any>(null);
-  const [csvLive, setCsvLive] = useState<{ total_rows: number; verified_rows: number; rows: any[] } | null>(null);
+  const [csvLive, setCsvLive] = useState<any>(null);
+  const [csvDatasetView, setCsvDatasetView] = useState<'correct' | 'incorrect'>('correct');
   const [releases, setReleases] = useState<any>(null);
   const [clusters, setClusters] = useState<IncidentClusterSummary[]>([]);
   const [delayNotifications, setDelayNotifications] = useState<DelayNotificationRecord[]>([]);
@@ -256,9 +258,22 @@ export const TelemetryDashboardView: React.FC = () => {
     [filteredRecords, recordsPage, recordsPageSize]
   );
 
+  const correctCsvData = csvLive?.correct || {
+    total_rows: csvLive?.total_rows ?? 0,
+    verified_rows: csvLive?.verified_rows ?? 0,
+    rows: csvLive?.rows || [],
+  };
+  const incorrectCsvData = csvLive?.incorrect || {
+    total_rows: 0,
+    verified_rows: 0,
+    rows: [],
+  };
+  const activeCsvRows: any[] =
+    csvDatasetView === 'incorrect' ? incorrectCsvData.rows || [] : correctCsvData.rows || [];
+
   const paginatedCsvRows = useMemo(
-    () => paginateItems(csvLive?.rows || [], csvPage, csvPageSize),
-    [csvLive?.rows, csvPage, csvPageSize]
+    () => paginateItems(activeCsvRows, csvPage, csvPageSize),
+    [activeCsvRows, csvPage, csvPageSize]
   );
 
   const paginatedDelays = useMemo(
@@ -322,10 +337,11 @@ export const TelemetryDashboardView: React.FC = () => {
   const activeSnap = snapshotsList.find((s) => s.version_id === releases?.active_version_id) || null;
   const pendingDelayCount = delayNotifications.filter((n) => n.status === 'PENDING_SEND').length;
 
+  const totalCsvCount = (correctCsvData.total_rows ?? 0) + (incorrectCsvData.total_rows ?? 0);
   const tabs: Array<{ id: TelemetryTabId; label: string }> = [
     { id: 'traffic', label: 'Lưu lượng & Nhật ký' },
     { id: 'health_drift', label: 'Sức khỏe & Chất lượng AI' },
-    { id: 'continual_csv', label: `Dữ liệu Học liên tục (${csvLive?.total_rows ?? 0})` },
+    { id: 'continual_csv', label: `Dữ liệu Học liên tục (${totalCsvCount})` },
     { id: 'versioning', label: 'Phiên bản & Khôi phục' },
     { id: 'operations', label: `Đơn trễ & Sự vụ${pendingDelayCount > 0 ? ` (${pendingDelayCount})` : ''}` },
   ];
@@ -388,12 +404,13 @@ export const TelemetryDashboardView: React.FC = () => {
           </p>
         </Card>
         <Card className="!p-4">
-          <span className="text-xs text-slate-500">Dữ liệu học (👍 CSV)</span>
+          <span className="text-xs text-slate-500">Dữ liệu học (👍 / 👎 CSV)</span>
           <p className="text-2xl font-bold text-indigo-600 mt-1 tabular-nums">
-            {csvLive?.total_rows ?? 0}
+            {correctCsvData.total_rows ?? 0}
+            <span className="text-sm font-semibold text-rose-600 ml-1.5">/ {incorrectCsvData.total_rows ?? 0}</span>
           </p>
           <span className="text-[11px] text-slate-400">
-            {stats?.intent_liked_count ?? 0} lượt 👍 mới
+            {stats?.intent_liked_count ?? 0} 👍 đúng • {stats?.intent_disliked_count ?? 0} 👎 sai
           </span>
         </Card>
       </div>
@@ -534,7 +551,7 @@ export const TelemetryDashboardView: React.FC = () => {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => handleInlineIntentFeedback(r.interaction_id, fb, 'LIKE')}
-                                  title="Like để lưu vào continual_learning_dataset.csv"
+                                  title="Like để lưu vào continual_learning_correct.csv"
                                   className={`p-1 rounded border cursor-pointer ${
                                     fb === 'LIKE'
                                       ? 'bg-emerald-600 text-white border-emerald-600'
@@ -547,7 +564,7 @@ export const TelemetryDashboardView: React.FC = () => {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => handleInlineIntentFeedback(r.interaction_id, fb, 'DISLIKE')}
-                                  title="Dislike"
+                                  title="Dislike để lưu vào continual_learning_incorrect.csv"
                                   className={`p-1 rounded border cursor-pointer ${
                                     fb === 'DISLIKE'
                                       ? 'bg-rose-600 text-white border-rose-600'
@@ -706,17 +723,58 @@ export const TelemetryDashboardView: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: Live Continual Learning CSV Feed (Auto-syncing, No Download Button, with 5/10/20 Pagination) */}
+      {/* TAB 3: Live Continual Learning CSV Feeds (Correct & Incorrect + Download for Data Scientists) */}
       {activeTab === 'continual_csv' && (
-        <Card title="Dữ liệu Học liên tục — continual_learning_dataset.csv">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
-            <span className="text-slate-600">
-              Hiển thị trực tiếp các dòng mới sau khi nhân viên bấm <strong>👍 Like Intent</strong> (tự động che SĐT/Email &amp; cập nhật theo duyệt nháp).
-            </span>
+        <Card title="Dữ liệu Học liên tục — Correct (👍) & Incorrect (👎)">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setCsvDatasetView('correct');
+                  setCsvPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-lg font-semibold border transition-colors cursor-pointer ${
+                  csvDatasetView === 'correct'
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-emerald-50'
+                }`}
+              >
+                👍 Mẫu Đúng — correct.csv ({correctCsvData.total_rows ?? 0})
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCsvDatasetView('incorrect');
+                  setCsvPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-lg font-semibold border transition-colors cursor-pointer ${
+                  csvDatasetView === 'incorrect'
+                    ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-rose-50'
+                }`}
+              >
+                👎 Mẫu Sai — incorrect.csv ({incorrectCsvData.total_rows ?? 0})
+              </button>
+            </div>
+
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono text-[11px] font-semibold">
-                Tổng: {csvLive?.total_rows ?? 0} dòng • Đã xác nhận: {csvLive?.verified_rows ?? 0}
-              </span>
+              <a
+                href={apiClient.getContinualLearningDownloadUrl('correct')}
+                download="continual_learning_correct.csv"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Tải Correct CSV</span>
+              </a>
+              <a
+                href={apiClient.getContinualLearningDownloadUrl('incorrect')}
+                download="continual_learning_incorrect.csv"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-semibold"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Tải Incorrect CSV</span>
+              </a>
               <select
                 aria-label="Số dòng CSV mỗi trang"
                 value={csvPageSize}
@@ -724,7 +782,7 @@ export const TelemetryDashboardView: React.FC = () => {
                   setCsvPageSize(Number(e.target.value));
                   setCsvPage(1);
                 }}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer"
               >
                 {PAGE_SIZE_OPTIONS.map((size) => (
                   <option key={size} value={size}>
@@ -735,16 +793,21 @@ export const TelemetryDashboardView: React.FC = () => {
             </div>
           </div>
 
+          <p className="text-[11px] text-slate-500 mb-3">
+            Mỗi dòng tự động che SĐT/Email và lưu đủ <strong>Ngữ cảnh trước đó</strong> + <strong>Câu gốc</strong> + <strong>Câu viết lại</strong> để Data Scientist tải về kiểm định và gán nhãn lại.
+          </p>
+
           <div className="max-h-[500px] overflow-auto rounded-xl border border-slate-200">
             <table className="w-full text-left border-collapse text-xs">
               <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
                 <tr>
                   <th className="p-2.5">Thời gian</th>
-                  <th className="p-2.5">Câu hỏi gốc (đã che PII)</th>
-                  <th className="p-2.5">Đầu vào train</th>
-                  <th className="p-2.5">Nhãn Intent</th>
+                  <th className="p-2.5">Ngữ cảnh trước đó (Context)</th>
+                  <th className="p-2.5">Câu gốc (đã che PII)</th>
+                  <th className="p-2.5">Câu viết lại (Rewrite)</th>
+                  <th className="p-2.5">Loại / Intent</th>
                   <th className="p-2.5 text-right">Conf</th>
-                  <th className="p-2.5">Duyệt nháp (Feature)</th>
+                  <th className="p-2.5">Duyệt nháp</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -753,13 +816,25 @@ export const TelemetryDashboardView: React.FC = () => {
                     <td className="p-2.5 font-mono text-[11px] text-slate-400 whitespace-nowrap">
                       {row.created_at || '—'}
                     </td>
-                    <td className="p-2.5 text-slate-800 max-w-[260px] truncate" title={row.raw_user_query}>
+                    <td className="p-2.5 text-slate-500 max-w-[220px] truncate text-[11px]" title={row.dialogue_context || 'Không có ngữ cảnh trước đó'}>
+                      {row.dialogue_context || '—'}
+                    </td>
+                    <td className="p-2.5 text-slate-800 max-w-[210px] truncate" title={row.raw_user_query}>
                       {row.raw_user_query}
                     </td>
-                    <td className="p-2.5 text-slate-600 max-w-[260px] truncate" title={row.training_input}>
-                      {row.training_input}
+                    <td className="p-2.5 text-slate-600 max-w-[210px] truncate" title={row.rewritten_query || row.training_input}>
+                      {row.rewritten_query || row.training_input}
                     </td>
-                    <td className="p-2.5 font-mono font-semibold text-blue-700">{row.intent_label}</td>
+                    <td className="p-2.5">
+                      <div className="flex flex-col gap-0.5">
+                        <span className={`font-mono font-semibold ${csvDatasetView === 'incorrect' ? 'text-rose-700' : 'text-blue-700'}`}>
+                          {row.intent_label}
+                        </span>
+                        {row.input_type && (
+                          <span className="text-[10px] text-slate-400 font-mono">{row.input_type}</span>
+                        )}
+                      </div>
+                    </td>
                     <td className="p-2.5 text-right font-mono tabular-nums text-slate-600">
                       {row.confidence}
                     </td>
@@ -782,8 +857,10 @@ export const TelemetryDashboardView: React.FC = () => {
                 ))}
                 {paginatedCsvRows.items.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400">
-                      Chưa có dòng dữ liệu nào trong continual_learning_dataset.csv.
+                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                      {csvDatasetView === 'incorrect'
+                        ? 'Chưa có mẫu sai nào trong continual_learning_incorrect.csv.'
+                        : 'Chưa có mẫu đúng nào trong continual_learning_correct.csv.'}
                     </td>
                   </tr>
                 )}
@@ -791,7 +868,7 @@ export const TelemetryDashboardView: React.FC = () => {
             </table>
           </div>
 
-          {(csvLive?.rows?.length || 0) > 0 && renderPaginationFooter(paginatedCsvRows, setCsvPage, 'dòng CSV')}
+          {activeCsvRows.length > 0 && renderPaginationFooter(paginatedCsvRows, setCsvPage, 'dòng CSV')}
         </Card>
       )}
 
@@ -934,7 +1011,9 @@ export const TelemetryDashboardView: React.FC = () => {
                             <Database className="w-3 h-3 text-slate-400" />
                             Policies: {snap.assets?.policies_active ?? '—'}/{snap.assets?.policies_total ?? '—'}
                           </span>
-                          <span className="mr-2">CSV: {snap.assets?.csv_rows ?? '—'}</span>
+                          <span className="mr-2">
+                            CSV: {snap.assets?.csv_rows ?? '—'} 👍 / {snap.assets?.incorrect_csv_rows ?? 0} 👎
+                          </span>
                           <span className="font-mono">
                             {String(snap.config?.intent_backend || 'llm').toUpperCase()} /{' '}
                             {String(snap.config?.retrieval_method || 'bm25').toUpperCase()} / τ=

@@ -53,6 +53,16 @@ class OfflineTrackerFallback:
         prefix = " ".join(f"[{p}]" for p in ctx_parts)
         return f"{prefix} {user_text}"
 
+    @staticmethod
+    def has_confident_business_intent(ml_intent_resp: Optional[IntentPredictionResponse]) -> bool:
+        """Return True when Intent Service produced an in-scope operational intent above threshold."""
+        return bool(
+            ml_intent_resp is not None
+            and ml_intent_resp.is_in_scope
+            and ml_intent_resp.intent not in _NON_CARRYOVER_INTENTS
+            and ml_intent_resp.confidence >= INTENT_CONFIDENCE_THRESHOLD
+        )
+
     @classmethod
     def resolve_transition_offline(
         cls,
@@ -64,6 +74,12 @@ class OfflineTrackerFallback:
     ) -> Tuple[str, float, bool]:
         """Deterministic transition arbiter used for offline/fallback and non-LLM turns."""
         if input_type == "chitchat":
+            if cls.has_confident_business_intent(ml_intent_resp):
+                return (
+                    ml_intent_resp.intent,  # type: ignore[union-attr]
+                    ml_intent_resp.confidence,  # type: ignore[union-attr]
+                    ml_intent_resp.intent != state.active_intent,  # type: ignore[union-attr]
+                )
             if state.active_intent and state.active_intent not in _NON_CARRYOVER_INTENTS:
                 return state.active_intent, 0.90, False
             q_low = user_text.lower().strip()

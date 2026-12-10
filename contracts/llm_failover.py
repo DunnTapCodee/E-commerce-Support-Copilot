@@ -24,7 +24,7 @@ except ImportError:  # Lightweight containers (e.g. gateway) may omit requests
 logger = logging.getLogger("contracts.llm_failover")
 
 DEFAULT_OPENAI_BASE_URL = "https://api.xah.io/v1"
-DEFAULT_OPENAI_MODEL = "vantoanbk57/deepseek-v4.1-flash"
+DEFAULT_OPENAI_MODEL = "deepseek-v4.1-flash"
 
 
 def get_default_openai_model() -> str:
@@ -40,12 +40,17 @@ def _resolve_chat_completions_url(base_url: Optional[str] = None) -> str:
 
 
 def _sanitize_payload(payload: Dict[str, Any], stream: bool = False) -> Dict[str, Any]:
-    """Copy request payload while stripping accidental CR/LF whitespace on model id."""
+    """Copy request payload while stripping accidental CR/LF whitespace and disabling slow reasoning."""
     req_payload = dict(payload)
     if isinstance(req_payload.get("model"), str):
         req_payload["model"] = req_payload["model"].strip()
     if stream:
         req_payload["stream"] = True
+    if (
+        "thinking" not in req_payload
+        and os.getenv("DISABLE_LLM_THINKING", "true").strip().lower() not in ("0", "false", "no")
+    ):
+        req_payload["thinking"] = {"type": "disabled"}
     return req_payload
 
 

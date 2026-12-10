@@ -22,7 +22,8 @@ DEFAULT_REGISTRY_PATH = ROOT_DIR / "db_storage" / "release_config_registry.json"
 DEFAULT_ACTIVE_CONFIG_PATH = ROOT_DIR / "data" / ".active_runtime_config.json"
 DEFAULT_BUNDLES_DIR = ROOT_DIR / "data" / ".release_bundles"
 DEFAULT_POLICIES_PATH = ROOT_DIR / "data" / "knowledge_base" / "policies.json"
-DEFAULT_CSV_PATH = ROOT_DIR / "data" / "continual_learning_dataset.csv"
+DEFAULT_CSV_PATH = ROOT_DIR / "data" / "continual_learning_correct.csv"
+DEFAULT_INCORRECT_CSV_PATH = ROOT_DIR / "data" / "continual_learning_incorrect.csv"
 
 _RUNTIME_CFG_CACHE: Dict[str, Tuple[float, int, Dict[str, Any]]] = {}
 
@@ -103,6 +104,7 @@ class ReleaseConfigRegistry:
         bundles_dir: Optional[Path] = None,
         policies_path: Optional[Path] = None,
         csv_path: Optional[Path] = None,
+        incorrect_csv_path: Optional[Path] = None,
         active_config_path: Optional[Path] = None,
     ):
         self.registry_path = Path(registry_path or DEFAULT_REGISTRY_PATH)
@@ -113,6 +115,12 @@ class ReleaseConfigRegistry:
         )
         self.policies_path = Path(policies_path or DEFAULT_POLICIES_PATH)
         self.csv_path = Path(csv_path or DEFAULT_CSV_PATH)
+        if incorrect_csv_path is not None:
+            self.incorrect_csv_path = Path(incorrect_csv_path)
+        elif csv_path is not None:
+            self.incorrect_csv_path = self.csv_path.with_name(f"{self.csv_path.stem}_incorrect.csv")
+        else:
+            self.incorrect_csv_path = DEFAULT_INCORRECT_CSV_PATH
         self.active_config_path = Path(active_config_path or get_active_runtime_config_path())
 
     def _safe_bundle_dir(self, version_id: str) -> Path:
@@ -149,10 +157,19 @@ class ReleaseConfigRegistry:
 
         csv_rows = 0
         if self.csv_path.exists():
-            self._atomic_copy_file(self.csv_path, bundle_dir / "continual_learning_dataset.csv")
+            self._atomic_copy_file(self.csv_path, bundle_dir / "continual_learning_correct.csv")
             try:
                 lines = [ln for ln in self.csv_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
                 csv_rows = max(0, len(lines) - 1)
+            except Exception:
+                pass
+
+        incorrect_csv_rows = 0
+        if self.incorrect_csv_path.exists():
+            self._atomic_copy_file(self.incorrect_csv_path, bundle_dir / "continual_learning_incorrect.csv")
+            try:
+                lines = [ln for ln in self.incorrect_csv_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+                incorrect_csv_rows = max(0, len(lines) - 1)
             except Exception:
                 pass
 
@@ -166,20 +183,33 @@ class ReleaseConfigRegistry:
             "policies_active": pol_active,
             "policies_sha": pol_sha,
             "csv_rows": csv_rows,
+            "incorrect_csv_rows": incorrect_csv_rows,
         }
 
     def _restore_live_assets(self, version_id: str, config: Dict[str, Any]) -> Dict[str, Any]:
         bundle_dir = self._safe_bundle_dir(version_id)
-        restored = {"policies_restored": False, "csv_restored": False, "config_restored": False}
+        restored = {
+            "policies_restored": False,
+            "csv_restored": False,
+            "incorrect_csv_restored": False,
+            "config_restored": False,
+        }
         bundle_pol = bundle_dir / "policies.json"
         if bundle_pol.exists():
             self._atomic_copy_file(bundle_pol, self.policies_path)
             restored["policies_restored"] = True
 
-        bundle_csv = bundle_dir / "continual_learning_dataset.csv"
+        bundle_csv = bundle_dir / "continual_learning_correct.csv"
+        if not bundle_csv.exists():
+            bundle_csv = bundle_dir / "continual_learning_dataset.csv"
         if bundle_csv.exists():
             self._atomic_copy_file(bundle_csv, self.csv_path)
             restored["csv_restored"] = True
+
+        bundle_incorrect_csv = bundle_dir / "continual_learning_incorrect.csv"
+        if bundle_incorrect_csv.exists():
+            self._atomic_copy_file(bundle_incorrect_csv, self.incorrect_csv_path)
+            restored["incorrect_csv_restored"] = True
 
         bundle_cfg = bundle_dir / "runtime_config.json"
         cfg_to_apply = dict(config or {})

@@ -539,7 +539,7 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
                                 type="button"
                                 disabled={busyFb}
                                 onClick={() => handleIntentFeedback(iid, 'LIKE')}
-                                title="Like: Lưu mẫu này vào tập continual_learning_dataset.csv"
+                                title="Like: Lưu vào continual_learning_correct.csv"
                                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[11px] font-semibold cursor-pointer transition-colors ${
                                   currentFb === 'LIKE'
                                     ? 'bg-emerald-600 text-white border-emerald-600'
@@ -547,20 +547,21 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
                                 }`}
                               >
                                 <ThumbsUp className="w-3 h-3" />
-                                {currentFb === 'LIKE' && <span>Đã lưu CSV</span>}
+                                {currentFb === 'LIKE' && <span>Đã lưu Correct</span>}
                               </button>
                               <button
                                 type="button"
                                 disabled={busyFb}
                                 onClick={() => handleIntentFeedback(iid, 'DISLIKE')}
-                                title="Dislike: Không lưu vào dữ liệu học liên tục"
-                                className={`inline-flex items-center px-1.5 py-0.5 rounded-md border text-[11px] font-semibold cursor-pointer transition-colors ${
+                                title="Dislike: Lưu ca sai vào continual_learning_incorrect.csv"
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[11px] font-semibold cursor-pointer transition-colors ${
                                   currentFb === 'DISLIKE'
                                     ? 'bg-rose-600 text-white border-rose-600'
                                     : 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50 hover:text-rose-700'
                                 }`}
                               >
                                 <ThumbsDown className="w-3 h-3" />
+                                {currentFb === 'DISLIKE' && <span>Đã lưu Incorrect</span>}
                               </button>
                             </div>
                           );

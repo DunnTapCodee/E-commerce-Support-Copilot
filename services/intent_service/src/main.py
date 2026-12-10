@@ -65,6 +65,8 @@ def predict_intent(request: IntentPredictionRequest):
         raise HTTPException(400, 'Query string cannot be empty')
     if predictor_instance is None:
         raise HTTPException(503, 'Intent artifacts unavailable; inspect /health and README_MODULE1.md')
+    if request.dialogue_context:
+        return predictor_instance.predict(request.query, dialogue_context=request.dialogue_context)
     return predictor_instance.predict(request.query)
 
 

@@ -52,6 +52,12 @@ class IntentTracker:
         use_llm: bool = True,
     ) -> Tuple[str, float, bool]:
         """Arbiter deciding the effective intent and confidence."""
+        if input_type == "chitchat" and OfflineTrackerFallback.has_confident_business_intent(ml_intent_resp):
+            return (
+                ml_intent_resp.intent,  # type: ignore[union-attr]
+                ml_intent_resp.confidence,  # type: ignore[union-attr]
+                ml_intent_resp.intent != state.active_intent,  # type: ignore[union-attr]
+            )
         if input_type in ("chitchat", "fact_supplement", "negation_reversal") or not state.active_intent:
             return cls._fallback_regex_transition(user_text, input_type, extracted_facts, ml_intent_resp, state)
 
