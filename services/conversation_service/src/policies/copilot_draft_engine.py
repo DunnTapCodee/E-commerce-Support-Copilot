@@ -16,6 +16,11 @@ from contracts.llm_failover import (
     get_default_openai_model,
     stream_chat_completion_with_failover,
 )
+from contracts.safety import (
+    redact_pii,
+    sanitize_facts_for_external_llm,
+    sanitize_order_for_external_llm,
+)
 from services.conversation_service.src.policies.offline_fallback import OfflineDraftFallback
 
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openai_compatible").lower()
@@ -142,16 +147,17 @@ class CopilotDraftEngine:
                 f"{f', bộ lọc: {filter_label}' if filter_label else ''}):{summary_str}\n{candidates_str}"
             )
         elif order_data:
-            order_id = order_data.get("order_id", "N/A")
-            status = order_data.get("order_status") or order_data.get("status", "N/A")
-            amount = f"{order_data.get('total_amount', 0):,} VNĐ" if order_data.get("total_amount") else "N/A"
-            payment_method = order_data.get("payment_method", "N/A")
-            carrier = order_data.get("carrier") or order_data.get("shipper_name") or "Đơn vị vận chuyển Tiki"
-            tracking_code = order_data.get("tracking_code", "")
-            est_delivery = order_data.get("promised_delivery_date") or order_data.get("estimated_delivery") or "chưa có lịch hẹn cụ thể"
-            customer_name = order_data.get("customer_name", "Khách hàng")
-            phone = order_data.get("phone", "")
-            items = ", ".join(f"{it.get('name')} (x{it.get('quantity', 1)})" for it in order_data.get("items", [])) or "Sản phẩm đặt mua"
+            safe_order = sanitize_order_for_external_llm(order_data) or {}
+            order_id = safe_order.get("order_id", "N/A")
+            status = safe_order.get("order_status") or safe_order.get("status", "N/A")
+            amount = f"{safe_order.get('total_amount', 0):,} VNĐ" if safe_order.get("total_amount") else "N/A"
+            payment_method = safe_order.get("payment_method", "N/A")
+            carrier = safe_order.get("carrier") or safe_order.get("shipper_name") or "Đơn vị vận chuyển Tiki"
+            tracking_code = safe_order.get("tracking_code", "")
+            est_delivery = safe_order.get("promised_delivery_date") or safe_order.get("estimated_delivery") or "chưa có lịch hẹn cụ thể"
+            customer_name = safe_order.get("customer_name", "Khách hàng")
+            phone = safe_order.get("phone", "[REDACTED_PHONE]")
+            items = ", ".join(f"{it.get('name')} (x{it.get('quantity', 1)})" for it in safe_order.get("items", [])) or "Sản phẩm đặt mua"
             order_str = (
                 f"Mã đơn: {order_id} | Người nhận: {customer_name} (SĐT: {phone}) | Trạng thái: {status} | "
                 f"Sản phẩm: {items} | Giá trị: {amount} | Thanh toán: {payment_method} | "
@@ -165,15 +171,19 @@ class CopilotDraftEngine:
         if not docs_str:
             docs_str = "Không có tài liệu trích xuất."
 
-        # 3. Facts
-        facts_str = ", ".join([f"{k}: {v}" for k, v in facts.items()]) if facts else "Chưa có"
+        # 3. Facts (PII masked before sending to external LLM)
+        safe_facts = sanitize_facts_for_external_llm(facts)
+        facts_str = ", ".join([f"{k}: {v}" for k, v in safe_facts.items()]) if safe_facts else "Chưa có"
+        safe_user_query = redact_pii(user_query)
+        safe_ctx_summary = redact_pii(context_summary or "") or "Chưa có tóm tắt trước đó."
+        safe_recent_turns = redact_pii(recent_turns_text or "") or "Lượt trao đổi đầu tiên."
 
         prompt = f"""Bạn là AI Copilot thông minh hỗ trợ nhân viên Chăm sóc Khách hàng (CSKH) của sàn thương mại điện tử Tiki.
 Nhiệm vụ: Soạn sẵn một BẢN THẢO CÂU TRẢ LỜI HOÀN CHỈNH, LỊCH SỰ, CHUẨN XÁC để nhân viên CSKH duyệt và gửi cho khách hàng.
 
 === HỒ SƠ NGỮ CẢNH HỘI THOẠI ===
 1. CÂU HỎI HIỆN TẠI CỦA KHÁCH:
-"{user_query}"
+"{safe_user_query}"
 
 2. Ý ĐỊNH ĐÃ XÁC ĐỊNH:
 {intent}
@@ -185,10 +195,10 @@ Nhiệm vụ: Soạn sẵn một BẢN THẢO CÂU TRẢ LỜI HOÀN CHỈNH, L�
 {order_str}
 
 5. TÓM TẮT BỐI CẢNH PHIÊN CHAT:
-{context_summary or 'Chưa có tóm tắt trước đó.'}
+{safe_ctx_summary}
 
 6. LỊCH SỬ TRAO ĐỔI GẦN NHẤT:
-{recent_turns_text or 'Lượt trao đổi đầu tiên.'}
+{safe_recent_turns}
 
 7. TÀI LIỆU CHÍNH SÁCH THAM CHIẾU (NẾU CÓ):
 {docs_str}

@@ -1,16 +1,18 @@
 """API Gateway & Central Ingress Router on Port 8000."""
 import asyncio
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager
 import json
 import os
 import sys
 import time
 import uuid
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Deque, Dict, List, Optional
 import httpx
-from fastapi import BackgroundTasks, FastAPI, HTTPException, status
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
 if str(ROOT_DIR) not in sys.path:
@@ -64,13 +66,66 @@ app = FastAPI(
     version="2.0.0",
 )
 
+_raw_cors = os.getenv("CORS_ALLOW_ORIGINS", "*").strip()
+_cors_origins = (
+    [o.strip() for o in _raw_cors.split(",") if o.strip()]
+    if _raw_cors and _raw_cors != "*"
+    else ["*"]
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Sliding-window per-IP rate limiter for chat ingress (/query, /query_stream)
+_RATE_WINDOW_SECONDS = 60.0
+_rate_buckets: Dict[str, Deque[float]] = defaultdict(deque)
+
+
+@app.middleware("http")
+async def ingress_rate_limit_middleware(request: Request, call_next):
+    path = request.url.path
+    if path in ("/api/v1/copilot/query", "/api/v1/copilot/query_stream"):
+        if os.getenv("DISABLE_RATE_LIMIT", "").strip().lower() not in ("1", "true", "yes"):
+            rpm = int(os.getenv("RATE_LIMIT_RPM", "300") or "300")
+            if rpm > 0:
+                client_ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (
+                    request.client.host if request.client else "unknown"
+                )
+                now = time.monotonic()
+                bucket = _rate_buckets[client_ip]
+                while bucket and now - bucket[0] > _RATE_WINDOW_SECONDS:
+                    bucket.popleft()
+                if len(bucket) >= rpm:
+                    return JSONResponse(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        content={"detail": f"Vượt giới hạn tốc độ ({rpm} requests/phút). Vui lòng thử lại sau."},
+                    )
+                bucket.append(now)
+    return await call_next(request)
+
+
+_REAL_HTTPX_ASYNC_CLIENT = httpx.AsyncClient
+_GATEWAY_SHARED_POOL: Optional[httpx.AsyncClient] = None
+
+
+@asynccontextmanager
+async def _gateway_http_client(timeout: Optional[httpx.Timeout] = None):
+    """Reuse persistent HTTP connection pool in production while honoring httpx mocks in tests."""
+    global _GATEWAY_SHARED_POOL
+    req_timeout = timeout or httpx.Timeout(10.0, connect=3.0)
+    if httpx.AsyncClient is not _REAL_HTTPX_ASYNC_CLIENT:
+        async with httpx.AsyncClient(timeout=req_timeout) as mocked:
+            yield mocked
+        return
+    if _GATEWAY_SHARED_POOL is None or _GATEWAY_SHARED_POOL.is_closed:
+        limits = httpx.Limits(max_keepalive_connections=50, max_connections=200, keepalive_expiry=30.0)
+        _GATEWAY_SHARED_POOL = _REAL_HTTPX_ASYNC_CLIENT(timeout=req_timeout, limits=limits)
+    yield _GATEWAY_SHARED_POOL
 
 clients = MicroserviceClients()
 conversation_circuit_breaker = CircuitBreaker("conversation_service")
@@ -146,10 +201,12 @@ async def process_copilot_query(
     cb_tripped = False
     if conversation_circuit_breaker.can_execute():
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=5.0)) as http_client:
+            chat_timeout = httpx.Timeout(60.0, connect=5.0)
+            async with _gateway_http_client(timeout=chat_timeout) as http_client:
                 resp = await http_client.post(
                     f"{CONVERSATION_SERVICE_URL}/api/v1/conversation/chat",
                     json=request.model_dump(),
+                    timeout=chat_timeout,
                 )
                 if resp.status_code == 200:
                     conversation_circuit_breaker.record_success()
@@ -480,8 +537,9 @@ async def query_copilot_stream(request: QueryRequest, background_tasks: Backgrou
         url = f"{CONVERSATION_SERVICE_URL}/api/v1/conversation/chat_stream"
         if conversation_circuit_breaker.can_execute():
             try:
-                async with httpx.AsyncClient(timeout=httpx.Timeout(60.0, connect=5.0)) as http_client:
-                    async with http_client.stream("POST", url, json=request.model_dump()) as resp:
+                stream_timeout = httpx.Timeout(60.0, connect=5.0)
+                async with _gateway_http_client(timeout=stream_timeout) as http_client:
+                    async with http_client.stream("POST", url, json=request.model_dump(), timeout=stream_timeout) as resp:
                         if resp.status_code == 200:
                             conversation_circuit_breaker.record_success()
                             async for chunk in resp.aiter_bytes():
@@ -530,8 +588,9 @@ async def record_human_action(payload: HumanActionUpdate):
 @app.post("/api/v1/copilot/intent-feedback")
 async def record_intent_feedback_proxy(payload: Dict[str, Any]):
     """Proxy staff Like/Dislike verdict on predicted intent to Telemetry Service."""
-    async with httpx.AsyncClient(timeout=httpx.Timeout(5.0, connect=1.5)) as http_client:
-        resp = await http_client.post(f"{TELEMETRY_SERVICE_URL}/audit/intent-feedback", json=payload)
+    t = httpx.Timeout(5.0, connect=1.5)
+    async with _gateway_http_client(timeout=t) as http_client:
+        resp = await http_client.post(f"{TELEMETRY_SERVICE_URL}/audit/intent-feedback", json=payload, timeout=t)
         if resp.status_code >= 400:
             raise HTTPException(status_code=resp.status_code, detail=resp.text)
         return resp.json()
@@ -541,10 +600,12 @@ async def record_intent_feedback_proxy(payload: Dict[str, Any]):
 async def get_continual_learning_live_proxy(limit: int = 50, dataset: str = "correct"):
     """Fetch newest rows of correct/incorrect continual learning CSV via Telemetry (or direct fallback)."""
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(4.0, connect=1.5)) as http_client:
+        t = httpx.Timeout(4.0, connect=1.5)
+        async with _gateway_http_client(timeout=t) as http_client:
             resp = await http_client.get(
                 f"{TELEMETRY_SERVICE_URL}/audit/continual_learning/csv",
                 params={"limit": limit, "dataset": dataset},
+                timeout=t,
             )
             if resp.status_code == 200:
                 return resp.json()
@@ -597,11 +658,12 @@ async def fast_acknowledgement_proxy(request: QueryRequest):
     if not (request.customer_id or "").strip():
         raise HTTPException(status_code=422, detail="Cần mã khách hàng để xử lý hội thoại.")
     try:
-        import httpx
-        async with httpx.AsyncClient(timeout=httpx.Timeout(3.0, connect=1.0)) as http_client:
+        t = httpx.Timeout(3.0, connect=1.0)
+        async with _gateway_http_client(timeout=t) as http_client:
             resp = await http_client.post(
                 f"{CONVERSATION_SERVICE_URL}/api/v1/conversation/fast_ack",
                 json=request.model_dump(),
+                timeout=t,
             )
             if resp.status_code == 200:
                 return resp.json()
@@ -1289,6 +1351,49 @@ async def run_live_incident_replay(payload: Optional[Dict[str, Any]] = None):
         "fixture": fixture,
         "replay_result": replay_result,
     }
+
+
+@app.get("/api/v1/copilot/ops/security-capacity")
+def get_security_and_capacity_summary():
+    """Return real Security & User-Privacy audit report alongside measured Load Benchmark summary."""
+    from contracts.security_audit import DEFAULT_SECURITY_REPORT_PATH, run_security_privacy_audit
+
+    sec_report: Optional[Dict[str, Any]] = None
+    if DEFAULT_SECURITY_REPORT_PATH.exists():
+        try:
+            sec_report = json.loads(DEFAULT_SECURITY_REPORT_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            sec_report = None
+    if not sec_report:
+        sec_report = run_security_privacy_audit()
+
+    load_path = ROOT_DIR / "reports" / "load_benchmark_summary.json"
+    load_report: Optional[Dict[str, Any]] = None
+    if load_path.exists():
+        try:
+            load_report = json.loads(load_path.read_text(encoding="utf-8"))
+        except Exception:
+            load_report = None
+
+    return {
+        "security_audit": sec_report,
+        "load_benchmark": load_report,
+        "posture": {
+            "cors_origins": _cors_origins,
+            "rate_limit_rpm": int(os.getenv("RATE_LIMIT_RPM", "300") or "300"),
+            "connection_pooling": "httpx.Limits(max_keepalive=50, max_connections=200)",
+            "sqlite_mode": "WAL (Write-Ahead Logging)",
+            "external_llm_pii_redaction": True,
+        },
+    }
+
+
+@app.post("/api/v1/copilot/ops/security-audit")
+def run_live_security_audit_endpoint():
+    """Execute live Security & User-Privacy audit checks on demand."""
+    from contracts.security_audit import run_security_privacy_audit
+
+    return run_security_privacy_audit()
 
 
 if __name__ == "__main__":

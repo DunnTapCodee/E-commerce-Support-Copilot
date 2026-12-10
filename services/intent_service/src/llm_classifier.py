@@ -18,6 +18,7 @@ from contracts.llm_failover import (
     get_default_openai_model,
     is_external_llm_disabled,
 )
+from contracts.safety import redact_pii
 from contracts.schemas import IntentPredictionResponse
 from services.intent_service.src.offline_fallback import OfflineIntentFallback
 from services.intent_service.src.pipeline.dataset import OOS_LABEL, TARGET_INTENTS
@@ -117,11 +118,13 @@ class LLMIntentClassifier:
         base_url = os.getenv("OPENAI_BASE_URL", OPENAI_BASE_URL).rstrip("/")
         model = os.getenv("OPENAI_MODEL", OPENAI_MODEL)
 
+        safe_query = redact_pii(query)
+        safe_ctx = redact_pii(dialogue_context.strip()) if dialogue_context and dialogue_context.strip() else ""
         user_prompt = (
-            f"NGỮ CẢNH HỘI THOẠI TRƯỚC ĐÓ:\n{dialogue_context.strip()}\n\n"
-            f'CÂU NÓI HIỆN TẠI CỦA KHÁCH:\n"{query}"'
-            if dialogue_context and dialogue_context.strip()
-            else f'Phân loại câu hỏi sau:\n"{query}"'
+            f"NGỮ CẢNH HỘI THOẠI TRƯỚC ĐÓ:\n{safe_ctx}\n\n"
+            f'CÂU NÓI HIỆN TẠI CỦA KHÁCH:\n"{safe_query}"'
+            if safe_ctx
+            else f'Phân loại câu hỏi sau:\n"{safe_query}"'
         )
 
         payload = {

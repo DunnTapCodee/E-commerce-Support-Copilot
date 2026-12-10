@@ -14,9 +14,9 @@ import csv
 import io
 import os
 from pathlib import Path
-import re
 from typing import Any, Dict, List, Optional
 
+from contracts.safety import redact_pii
 from contracts.schemas import get_vn_now
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
@@ -42,22 +42,6 @@ CSV_FIELDNAMES = [
     "human_action",
     "created_at",
 ]
-
-_RE_EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-_RE_PHONE = re.compile(
-    r"(?:(?:\+?84|0)[.\s-]*(?:3|5|7|8|9)(?:[.\s-]*\d){8})\b|\b0\d{3}[.\s-]+\d{3}[.\s-]+\d{3}\b"
-)
-_RE_LONG_DIGITS = re.compile(r"(?<!ORD-)(?<!#)\b\d{9,16}\b")
-
-
-def redact_pii(text: str) -> str:
-    """Redact phone numbers, emails, and long numeric IDs before exporting queries to CSV."""
-    if not text:
-        return text
-    redacted = _RE_EMAIL.sub("[REDACTED_EMAIL]", text)
-    redacted = _RE_PHONE.sub("[REDACTED_PHONE]", redacted)
-    redacted = _RE_LONG_DIGITS.sub("[REDACTED_NUMBER]", redacted)
-    return redacted
 
 
 def is_csv_export_disabled() -> bool:

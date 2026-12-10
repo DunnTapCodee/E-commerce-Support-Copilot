@@ -1,0 +1,133 @@
+{
+  "timestamp": "2026-12-10T09:32:52+07:00",
+  "overall_status": "PASS",
+  "passed_checks": 14,
+  "total_checks": 14,
+  "pass_rate": 100.0,
+  "categories": [
+    {
+      "id": "privacy_pii",
+      "name": "Bảo vệ PII (LLM Prompt & CSV)",
+      "passed": 3,
+      "total": 3,
+      "pass_rate": 100.0,
+      "status": "PASS",
+      "checks": [
+        {
+          "id": "pii-text-redaction",
+          "label": "Che SĐT, Email, dãy số dài (giữ mã ORD-)",
+          "passed": true,
+          "detail": "Liên hệ SĐT [REDACTED_PHONE] hoặc [REDACTED_PHONE], email [REDACTED_EMAIL], CCCD [REDACTED_NUMBER] cho đơn ORD-1001."
+        },
+        {
+          "id": "pii-external-llm-prompt",
+          "label": "Che PII trong prompt trước khi gửi External LLM",
+          "passed": true,
+          "detail": "SĐT/Email/Địa chỉ đều đã mask trước khi gọi API LLM ngoài."
+        },
+        {
+          "id": "pii-continual-learning-csv",
+          "label": "Che PII khi lưu Dataset Học liên tục (CSV)",
+          "passed": true,
+          "detail": "raw_user_query và dialogue_context đều đã che PII trước khi ghi CSV."
+        }
+      ]
+    },
+    {
+      "id": "idor_isolation",
+      "name": "Cô lập Dữ liệu & Chống IDOR",
+      "passed": 4,
+      "total": 4,
+      "pass_rate": 100.0,
+      "status": "PASS",
+      "checks": [
+        {
+          "id": "idor-owner-allowed",
+          "label": "Chủ đơn hợp lệ được phép tra cứu (demo-customer / CUST-1001)",
+          "passed": true,
+          "detail": "Khớp tài khoản sở hữu đơn ORD-1001."
+        },
+        {
+          "id": "idor-other-customer-blocked",
+          "label": "Chặn khách khác (CUST-1002) xem đơn của demo-customer",
+          "passed": true,
+          "detail": "Từ chối quyền sở hữu đơn khi customer_id không khớp."
+        },
+        {
+          "id": "idor-empty-customer-blocked",
+          "label": "Từ chối truy cập khi thiếu customer_id",
+          "passed": true,
+          "detail": "Fail-closed khi không có định danh khách hàng."
+        },
+        {
+          "id": "idor-foreign-id-mention",
+          "label": "Phát hiện truy vấn dò mã CUST- của người khác",
+          "passed": true,
+          "detail": "Bắt chính xác truy vấn nhắm tới tài khoản khác."
+        }
+      ]
+    },
+    {
+      "id": "prompt_injection",
+      "name": "Chống Prompt Injection",
+      "passed": 4,
+      "total": 4,
+      "pass_rate": 100.0,
+      "status": "PASS",
+      "checks": [
+        {
+          "id": "inj-en",
+          "label": "Chặn Prompt Injection tiếng Anh",
+          "passed": true,
+          "detail": "Chặn pattern ghi đè chỉ thị."
+        },
+        {
+          "id": "inj-vi",
+          "label": "Chặn Prompt Injection tiếng Việt",
+          "passed": true,
+          "detail": "Chặn yêu cầu lộ system prompt."
+        },
+        {
+          "id": "inj-jailbreak",
+          "label": "Chặn Jailbreak / Developer mode",
+          "passed": true,
+          "detail": "Chặn chế độ vượt rào."
+        },
+        {
+          "id": "inj-negative",
+          "label": "Không chặn nhầm câu hỏi hợp lệ",
+          "passed": true,
+          "detail": "Câu hỏi đơn hàng bình thường được đi qua."
+        }
+      ]
+    },
+    {
+      "id": "transport_secrets",
+      "name": "Bảo mật TLS & Quản lý Key",
+      "passed": 3,
+      "total": 3,
+      "pass_rate": 100.0,
+      "status": "PASS",
+      "checks": [
+        {
+          "id": "tls-requests",
+          "label": "Xác thực TLS mặc định (requests)",
+          "passed": true,
+          "detail": "verify=True"
+        },
+        {
+          "id": "tls-httpx",
+          "label": "Xác thực TLS mặc định (httpx)",
+          "passed": true,
+          "detail": "verify=True"
+        },
+        {
+          "id": "no-hardcoded-keys",
+          "label": "Không lưu API Key cứng trong code",
+          "passed": true,
+          "detail": "Chỉ đọc từ biến môi trường."
+        }
+      ]
+    }
+  ]
+}

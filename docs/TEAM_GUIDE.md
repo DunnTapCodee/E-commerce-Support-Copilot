@@ -120,6 +120,9 @@ Gồm **5 KPI tổng quan** phía trên và **5 tab chức năng**:
    - Khi muốn nâng cấp chính sách hoặc đổi cấu hình (`LLM/ML`, `BM25/TF-IDF`, ngưỡng tự tin), bấm **Lưu Phiên bản** để chụp trọn bộ tài sản (`policies.json` + cả 2 file CSV + cấu hình runtime).
    - Nếu bản mới gây lỗi hàng loạt, chỉ cần bấm **Khôi phục bản này** → toàn bộ chính sách, dữ liệu CSV, cấu hình và chỉ mục RAG tự động quay về đúng trạng thái ổn định ban đầu (mặc định luôn có mốc gốc `v1.0-baseline`).
 5. **Đơn trễ & Sự vụ:** Quét đơn `Shipping` quá hạn > 3 ngày để tạo thông báo xin lỗi + voucher 30.000đ (chống cấp trùng) và gom cụm sự vụ diện rộng trong 24 giờ gần nhất.
+6. **An toàn Thông tin & Chịu tải (trong `Evaluation — Tổng quan`):**
+   - **An toàn Thông tin:** Che PII (SĐT, email, địa chỉ, số dài — giữ `ORD-...`) trước khi gửi prompt cho External LLM và khi lưu CSV; chặn IDOR theo sở hữu đơn, chặn Prompt Injection, giữ `TLS verify=True`, bật `CORS_ALLOW_ORIGINS` & Rate Limiter `RATE_LIMIT_RPM`. Đo bằng `python scripts/benchmark_security_privacy.py`.
+   - **Khả năng Chịu tải:** Gateway tái sử dụng HTTP connection pool (`httpx.AsyncClient` keep-alive) và kiểm tải thực ở các mức `10 / 25 / 50 CCU` bằng `python scripts/benchmark_load.py`.
 
 ---
 

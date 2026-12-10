@@ -10,6 +10,7 @@ import json
 import re
 from typing import Any, Dict, Optional, Tuple
 
+from contracts.safety import redact_pii
 from contracts.llm_failover import (
     call_chat_completion_with_failover,
     get_available_api_keys,
@@ -69,6 +70,8 @@ class InputClassifier:
         return "new_question", extracted, 0.85
 
     def _build_prompt(self, text: str, active_intent: Optional[str], context_summary: Optional[str]) -> str:
+        safe_text = redact_pii(text)
+        safe_ctx = redact_pii(context_summary or "") or "Chưa có"
         return f"""Bạn là bộ phân loại câu hội thoại NLU cho trợ lý CSKH E-commerce Tiki.
 Hãy phân loại tin nhắn của khách hàng vào ĐÚNG 1 TRONG 4 LOẠI:
 1. "chitchat": Chỉ đơn thuần là lời chào, cảm ơn, xác nhận hoặc tạm biệt xã giao (không chứa câu hỏi hay yêu cầu nghiệp vụ).
@@ -78,10 +81,10 @@ Hãy phân loại tin nhắn của khách hàng vào ĐÚNG 1 TRONG 4 LOẠI:
 
 NGỮ CẢNH TRƯỚC ĐÓ:
 - Ý định đang xử lý: {active_intent or 'Chưa có'}
-- Tóm tắt bối cảnh: {context_summary or 'Chưa có'}
+- Tóm tắt bối cảnh: {safe_ctx}
 
 CÂU NÓI HIỆN TẠI CỦA KHÁCH:
-"{text}"
+"{safe_text}"
 
 Trả về DUY NHẤT một JSON hợp lệ:
 {{"input_type": "chitchat" | "fact_supplement" | "negation_reversal" | "new_question", "order_id": "ORD-XXXX hoặc null", "confidence": 0.95}}"""

@@ -13,6 +13,7 @@ from contracts.llm_failover import (
     get_available_api_keys,
     get_default_openai_model,
 )
+from contracts.safety import redact_pii
 from contracts.schemas import RAGGenerateResponse, RetrievedDocument
 
 _env_file = Path(__file__).resolve().parent.parent.parent.parent / ".env"
@@ -108,11 +109,12 @@ class LLMGenerator:
             f"--- Tài liệu [{doc.doc_id}] ({doc.title}) ---\n{doc.content}"
             for doc in citations
         )
+        safe_query = redact_pii(query)
         prompt = (
             "Bạn là trợ lý AI chuyên nghiệp hỗ trợ nhân viên CSKH của sàn thương mại điện tử Tiki.\n"
             "Dựa trên các tài liệu chính sách dưới đây, hãy soạn thảo một câu trả lời hoàn chỉnh, chuẩn xác, lịch sự bằng tiếng Việt:\n\n"
             f"{docs_context}\n\n"
-            f'CÂU HỎI CỦA KHÁCH HÀNG: "{query}"\n\n'
+            f'CÂU HỎI CỦA KHÁCH HÀNG: "{safe_query}"\n\n'
             "QUY TẮC BẮT BUỘC:\n"
             "1. XƯNG HÔ: Luôn xưng 'em' và gọi khách là 'anh/chị' (hoặc 'mình'). TUYỆT ĐỐI KHÔNG dùng từ 'bạn'. Luôn mở đầu: 'Dạ em chào anh/chị...'.\n"
             "2. CĂN CỨ TÀI LIỆU (GROUNDING): Mỗi thông tin, mốc thời gian, tỷ lệ hoàn tiền hoặc điều kiện đưa ra BẮT BUỘC kèm mã tài liệu tương ứng [POL-XXX] ngay phía sau.\n"

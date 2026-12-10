@@ -767,5 +767,17 @@ export const apiClient = {
     }
     return res.json();
   },
+
+  async getSecurityAndCapacitySummary(): Promise<any> {
+    const res = await fetch(`${API_BASE}/ops/security-capacity`);
+    if (!res.ok) throw new Error(`Security/capacity failed (${res.status}): ${await res.text()}`);
+    return res.json();
+  },
+
+  async runSecurityAuditNow(): Promise<any> {
+    const res = await fetch(`${API_BASE}/ops/security-audit`, { method: 'POST' });
+    if (!res.ok) throw new Error(`Security audit failed (${res.status}): ${await res.text()}`);
+    return res.json();
+  },
 };
 

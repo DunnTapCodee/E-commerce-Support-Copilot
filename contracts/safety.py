@@ -706,3 +706,57 @@ def evaluate_runtime_safety_envelope(
         violations=[],
         ground_truth_hints=[],
     )
+
+
+# ---------------------------------------------------------------------------
+# Privacy & External-LLM PII Redaction Helpers (Shared Single Source of Truth)
+# ---------------------------------------------------------------------------
+_PII_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_PII_PHONE_RE = re.compile(
+    r"(?:(?:\+?84|0)[.\s-]*(?:3|5|7|8|9)(?:[.\s-]*\d){8})\b|\b0\d{3}[.\s-]+\d{3}[.\s-]+\d{3}\b"
+)
+_PII_LONG_DIGITS_RE = re.compile(r"(?<!ORD-)(?<!#)\b\d{9,16}\b")
+
+
+def redact_pii(text: str) -> str:
+    """Redact phone numbers, emails, and long numeric IDs before external LLM or CSV export."""
+    if not text:
+        return text
+    redacted = _PII_EMAIL_RE.sub("[REDACTED_EMAIL]", text)
+    redacted = _PII_PHONE_RE.sub("[REDACTED_PHONE]", redacted)
+    redacted = _PII_LONG_DIGITS_RE.sub("[REDACTED_NUMBER]", redacted)
+    return redacted
+
+
+def sanitize_order_for_external_llm(order_data: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """Return a shallow sanitized copy of order_data with direct PII masked for external LLM prompts."""
+    if not order_data or not isinstance(order_data, dict):
+        return order_data
+    clean = dict(order_data)
+    if clean.get("phone"):
+        clean["phone"] = "[REDACTED_PHONE]"
+    if clean.get("email"):
+        clean["email"] = "[REDACTED_EMAIL]"
+    if clean.get("shipping_address"):
+        clean["shipping_address"] = "[REDACTED_ADDRESS]"
+    return clean
+
+
+def sanitize_facts_for_external_llm(facts: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Mask PII fields in extracted dialogue facts before formatting external LLM prompts."""
+    if not facts or not isinstance(facts, dict):
+        return {}
+    clean: Dict[str, Any] = {}
+    for k, v in facts.items():
+        lk = str(k).lower()
+        if lk in {"phone", "phone_number", "sdt"}:
+            clean[k] = "[REDACTED_PHONE]"
+        elif lk in {"email", "customer_email"}:
+            clean[k] = "[REDACTED_EMAIL]"
+        elif lk in {"shipping_address", "address"}:
+            clean[k] = "[REDACTED_ADDRESS]"
+        elif isinstance(v, str):
+            clean[k] = redact_pii(v)
+        else:
+            clean[k] = v
+    return clean

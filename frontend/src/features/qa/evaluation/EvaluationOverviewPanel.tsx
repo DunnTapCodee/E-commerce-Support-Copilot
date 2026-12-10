@@ -1,5 +1,6 @@
-import React from 'react';
-import { ArrowRight, Award, Database, Play, RefreshCw, Sparkles } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ArrowRight, Award, Database, Gauge, Lock, Play, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react';
+import { apiClient } from '../../../lib/api-client';
 import {
   EvalErrorState,
   EvalLoadingState,
@@ -80,6 +81,38 @@ export const EvaluationOverviewPanel: React.FC<EvaluationOverviewPanelProps> = (
     formatShortTimestamp(tier1Data?.nlu_summary_timestamp) ||
     formatShortTimestamp(tier1Data?.rag_summary_timestamp);
   const e2eMetrics = e2eData?.metrics;
+
+  const [secCapData, setSecCapData] = useState<any>(null);
+  const [secRunning, setSecRunning] = useState(false);
+
+  const loadSecCap = useCallback(async () => {
+    try {
+      const data = await apiClient.getSecurityAndCapacitySummary();
+      setSecCapData(data);
+    } catch {
+      // Keep non-blocking if Gateway isn't serving this endpoint yet
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSecCap();
+  }, [loadSecCap]);
+
+  const handleRunSecurityAudit = async () => {
+    setSecRunning(true);
+    try {
+      const audit = await apiClient.runSecurityAuditNow();
+      setSecCapData((prev: any) => ({ ...(prev || {}), security_audit: audit }));
+    } catch {
+      // Ignore transient errors
+    } finally {
+      setSecRunning(false);
+    }
+  };
+
+  const secAudit = secCapData?.security_audit;
+  const loadBench = secCapData?.load_benchmark;
+  const posture = secCapData?.posture;
 
   return (
     <div className="flex flex-col">
@@ -312,6 +345,129 @@ export const EvaluationOverviewPanel: React.FC<EvaluationOverviewPanelProps> = (
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+
+        {/* Security & Load Capacity Summary */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+          {/* Left: User Privacy & Security */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                  <ShieldCheck className="w-4 h-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Độ an toàn Thông tin Người dùng</h3>
+                  <p className="text-[11px] text-slate-500">Che PII trước LLM/CSV • Chống IDOR • Prompt Injection • TLS</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={secRunning}
+                onClick={handleRunSecurityAudit}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-[11px] font-semibold cursor-pointer"
+              >
+                <RefreshCw className={`w-3 h-3 ${secRunning ? 'animate-spin' : ''}`} />
+                <span>Kiểm tra ngay</span>
+              </button>
+            </div>
+
+            {secAudit ? (
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-50/70 border border-emerald-200">
+                  <span className="font-semibold text-emerald-950">
+                    Tổng đạt: {secAudit.passed_checks}/{secAudit.total_checks} ({secAudit.pass_rate}%)
+                  </span>
+                  <EvalStatusBadge status={secAudit.overall_status} />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {(secAudit.categories || []).map((cat: any) => (
+                    <div key={cat.id} className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-slate-700 truncate">{cat.name}</span>
+                      <span className="font-mono text-[11px] font-bold text-emerald-700 shrink-0">
+                        {cat.passed}/{cat.total}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {posture && (
+                  <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] text-slate-500 font-mono">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100">
+                      <Lock className="w-2.5 h-2.5" />
+                      Rate Limit: {posture.rate_limit_rpm} RPM
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-slate-100">
+                      External LLM PII Mask: ON
+                    </span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400">Đang tải kết quả kiểm định an toàn...</p>
+            )}
+          </div>
+
+          {/* Right: Real HTTP Load Capacity */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                  <Gauge className="w-4 h-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Khả năng Chịu tải (Load Benchmark)</h3>
+                  <p className="text-[11px] text-slate-500">
+                    {loadBench ? `Đo thực tế (${loadBench.target_base_url})` : 'SQLite WAL • HTTP Connection Pool'}
+                  </p>
+                </div>
+              </div>
+              {loadBench && (
+                <span className="text-[10px] font-mono text-slate-400">
+                  {formatShortTimestamp(loadBench.timestamp)}
+                </span>
+              )}
+            </div>
+
+            {loadBench && Array.isArray(loadBench.scenarios) ? (
+              <div className="overflow-x-auto rounded-lg border border-slate-200">
+                <table className="w-full text-left text-[11px] border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                      <th className="p-2">Kịch bản</th>
+                      <th className="p-2 text-right">CCU</th>
+                      <th className="p-2 text-right">RPS</th>
+                      <th className="p-2 text-right">P95</th>
+                      <th className="p-2 text-right">Lỗi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 tabular-nums">
+                    {loadBench.scenarios.flatMap((sc: any) =>
+                      (sc.runs || []).slice(-2).map((run: any) => (
+                        <tr key={`${sc.id}-${run.concurrency}`} className="hover:bg-slate-50/70">
+                          <td className="p-2 font-medium text-slate-800 truncate max-w-[175px]" title={sc.name}>
+                            {sc.id === 'gateway_health_stats'
+                              ? 'Stats & Cache (Đọc)'
+                              : sc.id === 'fast_ack_write'
+                                ? 'Fast Ack (Ghi WAL)'
+                                : 'E2E Copilot Query'}
+                          </td>
+                          <td className="p-2 text-right font-mono font-bold text-slate-700">{run.concurrency}</td>
+                          <td className="p-2 text-right font-mono font-semibold text-blue-700">{run.throughput_rps}</td>
+                          <td className="p-2 text-right font-mono text-slate-700">{run.p95_ms} ms</td>
+                          <td className="p-2 text-right font-mono text-emerald-700">{run.error_rate_pct}%</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-500">
+                Chưa có file <code className="font-mono">reports/load_benchmark_summary.json</code>. Chạy{' '}
+                <code className="font-mono">python scripts/benchmark_load.py</code> để ghi nhận số liệu thực đo.
+              </div>
+            )}
           </div>
         </div>
       </div>

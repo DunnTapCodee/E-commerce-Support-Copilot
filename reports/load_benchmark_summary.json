@@ -1,0 +1,139 @@
+{
+  "timestamp": "2026-12-10T09:32:28+07:00",
+  "target_base_url": "http://127.0.0.1:18000",
+  "scenarios": [
+    {
+      "id": "gateway_health_stats",
+      "name": "Gateway + Telemetry Stats (Đọc SQLite WAL & Cache)",
+      "endpoint": "GET /health, /api/v1/copilot/stats",
+      "runs": [
+        {
+          "concurrency": 10,
+          "total_requests": 40,
+          "success_count": 40,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "duration_sec": 3.36,
+          "throughput_rps": 11.9,
+          "avg_ms": 817.0,
+          "p50_ms": 1533.5,
+          "p95_ms": 1652.5,
+          "p99_ms": 1669.9,
+          "sample_errors": []
+        },
+        {
+          "concurrency": 25,
+          "total_requests": 75,
+          "success_count": 75,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "duration_sec": 6.02,
+          "throughput_rps": 12.45,
+          "avg_ms": 1666.8,
+          "p50_ms": 191.9,
+          "p95_ms": 4295.4,
+          "p99_ms": 4446.7,
+          "sample_errors": []
+        },
+        {
+          "concurrency": 50,
+          "total_requests": 100,
+          "success_count": 100,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "duration_sec": 8.51,
+          "throughput_rps": 11.76,
+          "avg_ms": 3567.3,
+          "p50_ms": 4581.8,
+          "p95_ms": 7575.9,
+          "p99_ms": 7773.8,
+          "sample_errors": []
+        }
+      ]
+    },
+    {
+      "id": "fast_ack_write",
+      "name": "Fast Ack (Phân loại nhanh + Ghi SQLite WAL đồng thời)",
+      "endpoint": "POST /api/v1/copilot/fast_ack",
+      "runs": [
+        {
+          "concurrency": 10,
+          "total_requests": 30,
+          "success_count": 30,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "duration_sec": 8.07,
+          "throughput_rps": 3.72,
+          "avg_ms": 2225.1,
+          "p50_ms": 2194.0,
+          "p95_ms": 2779.2,
+          "p99_ms": 3096.7,
+          "sample_errors": []
+        },
+        {
+          "concurrency": 25,
+          "total_requests": 50,
+          "success_count": 50,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "duration_sec": 4.95,
+          "throughput_rps": 10.11,
+          "avg_ms": 2239.7,
+          "p50_ms": 2218.9,
+          "p95_ms": 2661.6,
+          "p99_ms": 2958.1,
+          "sample_errors": []
+        },
+        {
+          "concurrency": 50,
+          "total_requests": 75,
+          "success_count": 75,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "duration_sec": 5.49,
+          "throughput_rps": 13.67,
+          "avg_ms": 2641.2,
+          "p50_ms": 2528.1,
+          "p95_ms": 3424.8,
+          "p99_ms": 3438.1,
+          "sample_errors": []
+        }
+      ]
+    },
+    {
+      "id": "e2e_copilot_query",
+      "name": "Toàn luồng AI Copilot (Intent + RAG + Draft + Guardrail)",
+      "endpoint": "POST /api/v1/copilot/query",
+      "runs": [
+        {
+          "concurrency": 5,
+          "total_requests": 10,
+          "success_count": 10,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "duration_sec": 14.36,
+          "throughput_rps": 0.7,
+          "avg_ms": 6569.3,
+          "p50_ms": 6450.3,
+          "p95_ms": 7907.8,
+          "p99_ms": 7907.8,
+          "sample_errors": []
+        },
+        {
+          "concurrency": 10,
+          "total_requests": 20,
+          "success_count": 20,
+          "error_count": 0,
+          "error_rate_pct": 0.0,
+          "duration_sec": 27.17,
+          "throughput_rps": 0.74,
+          "avg_ms": 7889.1,
+          "p50_ms": 6799.8,
+          "p95_ms": 13305.3,
+          "p99_ms": 14702.3,
+          "sample_errors": []
+        }
+      ]
+    }
+  ]
+}

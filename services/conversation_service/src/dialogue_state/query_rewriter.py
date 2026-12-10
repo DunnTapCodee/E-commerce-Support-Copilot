@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 from typing import Any, Dict, Optional, Tuple
 
+from contracts.safety import redact_pii
 from contracts.llm_failover import (
     call_chat_completion_with_failover,
     get_available_api_keys,
@@ -102,6 +103,8 @@ class QueryRewriter:
         has_api_key = bool(openai_key or os.getenv("OPENAI_API_KEY", "") or get_available_api_keys())
         if not is_external_llm_disabled() and has_api_key:
             _, history_str, order_ctx = cls.build_dialogue_context(state, order_data=order_data)
+            safe_history = redact_pii(history_str)
+            safe_query = redact_pii(clean_query)
 
             prompt = (
                 "Bạn là bộ tiền xử lý truy vấn tìm kiếm cho CSKH Tiki.\n"
@@ -111,8 +114,8 @@ class QueryRewriter:
                 "- Chỉ chèn mã đơn hàng hoặc tên sản phẩm từ HỒ SƠ ĐƠN / LỊCH SỬ khi khách thực sự đang hỏi nối tiếp ngữ cảnh về đơn/sản phẩm đó.\n"
                 "- Nếu khách nói nối nhiều ý hoặc đổi ý trong cùng một câu, giữ đủ tất cả các vế còn hiệu lực.\n"
                 f"HỒ SƠ ĐƠN HIỆN TẠI: {order_ctx}\n"
-                f"LỊCH SỬ GẦN ĐÂY:\n{history_str}\n"
-                f'CÂU NÓI CỦA KHÁCH: "{clean_query}"\n'
+                f"LỊCH SỬ GẦN ĐÂY:\n{safe_history}\n"
+                f'CÂU NÓI CỦA KHÁCH: "{safe_query}"\n'
                 "Trả về DUY NHẤT 1 câu truy vấn tiếng Việt, không giải thích."
             )
             res = await cls._call_llm_rewriter(prompt)
