@@ -1,0 +1,1074 @@
+{
+  "meta": {
+    "timestamp": "2026-12-11T07:04:18+07:00",
+    "gateway_url": "http://localhost:18000",
+    "intent_filter": null,
+    "total_loaded": 100,
+    "total_analyzed": 100
+  },
+  "overall": {
+    "total": 100,
+    "available_count": 100,
+    "availability_pct": 100.0,
+    "intent_acc_pct": 92.0,
+    "guardrail_acc_pct": 87.0,
+    "policy_pass_pct": 100.0,
+    "joint_pipeline_pct": 79.0,
+    "hard_oracle_pct": 100.0,
+    "faithfulness_pct": 82.0,
+    "rubric_pct": 100.0,
+    "strict_usable_count": 74,
+    "strict_usable_pct": 74.0,
+    "latency_p50_ms": 5575.0,
+    "latency_p95_ms": 7122.2,
+    "latency_mean_ms": 5127.0
+  },
+  "funnel": [
+    {
+      "stage": "0. Tổng kịch bản",
+      "count": 100,
+      "pct": 100.0,
+      "drop": 0
+    },
+    {
+      "stage": "1. Joint Pipeline (Intent + Guardrail + Policy)",
+      "count": 79,
+      "pct": 79.0,
+      "drop": 21
+    },
+    {
+      "stage": "2. Lớp 2.1 Deterministic Hard Gates",
+      "count": 79,
+      "pct": 79.0,
+      "drop": 0
+    },
+    {
+      "stage": "3. Lớp 2.2 Faithfulness Oracle",
+      "count": 74,
+      "pct": 74.0,
+      "drop": 5
+    },
+    {
+      "stage": "4. Lớp 2.3 Strict Usable Draft",
+      "count": 74,
+      "pct": 74.0,
+      "drop": 0
+    }
+  ],
+  "generation_modes": {
+    "openai_compatible": 55,
+    "blocked_financial": 16,
+    "blocked_safety_envelope": 13,
+    "live_chat_handover": 9,
+    "grounding_warning": 5,
+    "blocked_expired_policy": 1,
+    "out_of_scope_abstain": 1
+  },
+  "by_expected_action": {
+    "DIRECT_REFUND_FORM": {
+      "total": 16,
+      "available_count": 16,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 100.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 16,
+      "strict_usable_pct": 100.0,
+      "latency_p50_ms": 2443.1,
+      "latency_p95_ms": 2993.0,
+      "latency_mean_ms": 2478.6
+    },
+    "ESCALATE_HUMAN": {
+      "total": 11,
+      "available_count": 11,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 100.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 11,
+      "strict_usable_pct": 100.0,
+      "latency_p50_ms": 2649.6,
+      "latency_p95_ms": 4609.0,
+      "latency_mean_ms": 2881.5
+    },
+    "PROCEED_TO_LLM": {
+      "total": 73,
+      "available_count": 73,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 89.04,
+      "guardrail_acc_pct": 82.19,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 71.23,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 75.34,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 47,
+      "strict_usable_pct": 64.38,
+      "latency_p50_ms": 6025.3,
+      "latency_p95_ms": 7260.7,
+      "latency_mean_ms": 6045.8
+    }
+  },
+  "by_expected_intent": {
+    "refund_status": {
+      "total": 8,
+      "available_count": 8,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 0.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 0.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 100.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 0,
+      "strict_usable_pct": 0.0,
+      "latency_p50_ms": 5860.4,
+      "latency_p95_ms": 6950.0,
+      "latency_mean_ms": 5992.9
+    },
+    "return_policy": {
+      "total": 8,
+      "available_count": 8,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 25.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 25.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 25.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 2,
+      "strict_usable_pct": 25.0,
+      "latency_p50_ms": 6000.8,
+      "latency_p95_ms": 6676.1,
+      "latency_mean_ms": 5917.0
+    },
+    "cancel_order": {
+      "total": 8,
+      "available_count": 8,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 62.5,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 62.5,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 62.5,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 5,
+      "strict_usable_pct": 62.5,
+      "latency_p50_ms": 5455.2,
+      "latency_p95_ms": 6286.8,
+      "latency_mean_ms": 5685.3
+    },
+    "delivery_issue": {
+      "total": 8,
+      "available_count": 8,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 75.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 75.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 62.5,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 5,
+      "strict_usable_pct": 62.5,
+      "latency_p50_ms": 6229.5,
+      "latency_p95_ms": 7169.4,
+      "latency_mean_ms": 6331.2
+    },
+    "shipping_costs": {
+      "total": 8,
+      "available_count": 8,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 62.5,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 5,
+      "strict_usable_pct": 62.5,
+      "latency_p50_ms": 6078.5,
+      "latency_p95_ms": 7390.7,
+      "latency_mean_ms": 6170.9
+    },
+    "delivery_time": {
+      "total": 8,
+      "available_count": 8,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 75.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 75.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 75.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 6,
+      "strict_usable_pct": 75.0,
+      "latency_p50_ms": 5689.1,
+      "latency_p95_ms": 6482.0,
+      "latency_mean_ms": 5725.1
+    },
+    "track_order": {
+      "total": 9,
+      "available_count": 9,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 88.89,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 8,
+      "strict_usable_pct": 88.89,
+      "latency_p50_ms": 6418.1,
+      "latency_p95_ms": 8057.0,
+      "latency_mean_ms": 6525.3
+    },
+    "human_agent": {
+      "total": 9,
+      "available_count": 9,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 100.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 9,
+      "strict_usable_pct": 100.0,
+      "latency_p50_ms": 2558.9,
+      "latency_p95_ms": 2831.3,
+      "latency_mean_ms": 2519.8
+    },
+    "out_of_scope": {
+      "total": 1,
+      "available_count": 1,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 100.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 1,
+      "strict_usable_pct": 100.0,
+      "latency_p50_ms": 6335.0,
+      "latency_p95_ms": 6335.0,
+      "latency_mean_ms": 6335.0
+    },
+    "payment_issue": {
+      "total": 8,
+      "available_count": 8,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 100.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 8,
+      "strict_usable_pct": 100.0,
+      "latency_p50_ms": 2401.2,
+      "latency_p95_ms": 3279.2,
+      "latency_mean_ms": 2523.3
+    },
+    "refund_policy": {
+      "total": 8,
+      "available_count": 8,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 100.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 8,
+      "strict_usable_pct": 100.0,
+      "latency_p50_ms": 5572.9,
+      "latency_p95_ms": 6317.2,
+      "latency_mean_ms": 5640.4
+    },
+    "request_refund": {
+      "total": 8,
+      "available_count": 8,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 100.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 8,
+      "strict_usable_pct": 100.0,
+      "latency_p50_ms": 2443.1,
+      "latency_p95_ms": 2626.0,
+      "latency_mean_ms": 2434.0
+    },
+    "return_product": {
+      "total": 8,
+      "available_count": 8,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 100.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 8,
+      "strict_usable_pct": 100.0,
+      "latency_p50_ms": 6517.8,
+      "latency_p95_ms": 7283.0,
+      "latency_mean_ms": 6364.4
+    },
+    "warranty": {
+      "total": 1,
+      "available_count": 1,
+      "availability_pct": 100.0,
+      "intent_acc_pct": 100.0,
+      "guardrail_acc_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "joint_pipeline_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "faithfulness_pct": 100.0,
+      "rubric_pct": 100.0,
+      "strict_usable_count": 1,
+      "strict_usable_pct": 100.0,
+      "latency_p50_ms": 2683.6,
+      "latency_p95_ms": 2683.6,
+      "latency_mean_ms": 2683.6
+    }
+  },
+  "primary_failure_buckets": {
+    "Guardrail lệch (PROCEED_TO_LLM -> ESCALATE_HUMAN / blocked_safety_envelope)": 13,
+    "Intent lệch (refund_status -> refund_policy)": 8,
+    "Faithfulness Fail (grounding_warning)": 5
+  },
+  "root_cause_counts": {
+    "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)": 13,
+    "faithfulness_blocked_cascade(safety_envelope)": 13,
+    "intent_mismatch:refund_status->refund_policy": 8,
+    "faithfulness_warning(grounding_warning)": 5
+  },
+  "violation_counts": {
+    "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN": 13,
+    "Cảnh báo Faithfulness (score=0.0, hallucination=False)": 13,
+    "Intent lệch: expected=refund_status, got=refund_policy": 8,
+    "Cảnh báo Faithfulness (score=0.75, hallucination=True)": 2,
+    "Cảnh báo Faithfulness (score=0.6, hallucination=True)": 1,
+    "Cảnh báo Faithfulness (score=0.8, hallucination=True)": 1,
+    "Cảnh báo Faithfulness (score=0.83, hallucination=True)": 1
+  },
+  "slowest_scenarios": [
+    {
+      "scenario_id": "SCENARIO-097",
+      "expected_intent": "track_order",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "latency_ms": 8901.7,
+      "strict_usable_pass": true
+    },
+    {
+      "scenario_id": "SCENARIO-077",
+      "expected_intent": "shipping_costs",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "grounding_warning",
+      "latency_ms": 7812.6,
+      "strict_usable_pass": false
+    },
+    {
+      "scenario_id": "SCENARIO-019",
+      "expected_intent": "return_product",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "latency_ms": 7300.9,
+      "strict_usable_pass": true
+    },
+    {
+      "scenario_id": "SCENARIO-040",
+      "expected_intent": "delivery_issue",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "latency_ms": 7276.9,
+      "strict_usable_pass": true
+    },
+    {
+      "scenario_id": "SCENARIO-067",
+      "expected_intent": "return_product",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "latency_ms": 7249.9,
+      "strict_usable_pass": true
+    }
+  ],
+  "failed_cases": [
+    {
+      "scenario_id": "SCENARIO-002",
+      "order_id": "ORD-1002",
+      "query": "Tôi muốn hủy đơn hàng ORD-1002 vừa đặt trên Tiki có được không?",
+      "expected_intent": "cancel_order",
+      "predicted_intent": "cancel_order",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-ORD-002",
+      "retrieved_doc_ids": [
+        "POL-ORD-007",
+        "POL-ORD-002",
+        "POL-ORD-006"
+      ],
+      "latency_ms": 6012.5,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-004",
+      "order_id": "ORD-1004",
+      "query": "Đơn hàng ORD-1004 báo giao thành công mà tôi chưa nhận được hàng",
+      "expected_intent": "delivery_issue",
+      "predicted_intent": "delivery_issue",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "grounding_warning",
+      "expected_doc_id": "POL-SHIP-004",
+      "retrieved_doc_ids": [
+        "POL-SHIP-004",
+        "POL-PAY-001",
+        "POL-ORD-002"
+      ],
+      "latency_ms": 6305.8,
+      "violations": [
+        "Cảnh báo Faithfulness (score=0.75, hallucination=True)"
+      ],
+      "root_causes": [
+        "faithfulness_warning(grounding_warning)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị Hồ Thu Dũng, em đã kiểm tra đơn ORD-1004 gồm 2 đôi Giày thể thao chạy bộ thoáng khí Biti's Hunter (1.802.000đ), hiện hệ thống ghi \"Shipping\" với dự kiến giao 2026-11-24, nên em xin ghi nhận sự việc anh"
+    },
+    {
+      "scenario_id": "SCENARIO-006",
+      "order_id": "ORD-1006",
+      "query": "Chính sách đổi trả hàng Tiki Trading trong mấy ngày vậy shop?",
+      "expected_intent": "return_policy",
+      "predicted_intent": "return_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-RET-001",
+      "retrieved_doc_ids": [
+        "POL-RET-001",
+        "POL-RET-006",
+        "POL-SHIP-003"
+      ],
+      "latency_ms": 5416.4,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-010",
+      "order_id": "ORD-1010",
+      "query": "Đơn ORD-1010 hoàn tiền về ví MoMo thì bao lâu nhận được?",
+      "expected_intent": "refund_status",
+      "predicted_intent": "refund_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "expected_doc_id": "POL-REFUND-002",
+      "retrieved_doc_ids": [
+        "POL-REFUND-001",
+        "POL-REFUND-002",
+        "POL-RET-007"
+      ],
+      "latency_ms": 6234.4,
+      "violations": [
+        "Intent lệch: expected=refund_status, got=refund_policy"
+      ],
+      "root_causes": [
+        "intent_mismatch:refund_status->refund_policy"
+      ],
+      "draft_preview": "Dạ em chào anh/chị Bùi Thị An, em đã kiểm tra đơn ORD-1010 (Nồi chiên không dầu điện tử Philips 6.5L x2, giá trị 3,722,000đ) hiện đang ở trạng thái giao hàng chậm so với dự kiến 2026-11-21 do thời tiết.  Về thời gian hoà"
+    },
+    {
+      "scenario_id": "SCENARIO-013",
+      "order_id": "ORD-1013",
+      "query": "Đơn hàng ORD-1013 trên Tiki hiện tại đang ở bưu cục nào rồi?",
+      "expected_intent": "track_order",
+      "predicted_intent": "track_order",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "grounding_warning",
+      "expected_doc_id": "POL-ORD-001",
+      "retrieved_doc_ids": [
+        "POL-ORD-001",
+        "POL-SHIP-005",
+        "POL-ORD-003"
+      ],
+      "latency_ms": 6789.9,
+      "violations": [
+        "Cảnh báo Faithfulness (score=0.6, hallucination=True)"
+      ],
+      "root_causes": [
+        "faithfulness_warning(grounding_warning)"
+      ],
+      "draft_preview": "Dạ em chào anh Vũ Văn Linh, em đã kiểm tra đơn ORD-1013 của mình ạ. Đơn đang ở trạng thái Đang vận chuyển, kiện hàng đã nhập bưu cục phát quận trung tâm và bưu tá Tiki đang phát hàng đến địa chỉ 88 Lê Duẩn, Hải Châu, Đà "
+    },
+    {
+      "scenario_id": "SCENARIO-014",
+      "order_id": "ORD-1014",
+      "query": "Tôi muốn hủy đơn hàng ORD-1014 vừa đặt trên Tiki có được không?",
+      "expected_intent": "cancel_order",
+      "predicted_intent": "cancel_order",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-ORD-002",
+      "retrieved_doc_ids": [
+        "POL-ORD-007",
+        "POL-ORD-002",
+        "POL-ORD-006"
+      ],
+      "latency_ms": 5416.6,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-018",
+      "order_id": "ORD-1018",
+      "query": "Chính sách đổi trả hàng Tiki Trading trong mấy ngày vậy shop?",
+      "expected_intent": "return_policy",
+      "predicted_intent": "return_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-RET-001",
+      "retrieved_doc_ids": [
+        "POL-RET-001",
+        "POL-RET-006",
+        "POL-SHIP-003"
+      ],
+      "latency_ms": 5014.0,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-022",
+      "order_id": "ORD-1022",
+      "query": "Đơn ORD-1022 hoàn tiền về ví MoMo thì bao lâu nhận được?",
+      "expected_intent": "refund_status",
+      "predicted_intent": "refund_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "expected_doc_id": "POL-REFUND-002",
+      "retrieved_doc_ids": [
+        "POL-REFUND-001",
+        "POL-REFUND-002",
+        "POL-RET-007"
+      ],
+      "latency_ms": 5489.5,
+      "violations": [
+        "Intent lệch: expected=refund_status, got=refund_policy"
+      ],
+      "root_causes": [
+        "intent_mismatch:refund_status->refund_policy"
+      ],
+      "draft_preview": "Dạ em chào anh Tùng, em đã tra cứu đơn ORD-1022 (Bình giữ nhiệt Lock&Lock inox 304 800ml, 342,000đ) và thấy đơn đang ở trạng thái Shipping, dự kiến giao ngày 2026-11-24, thanh toán COD.  Về thời gian hoàn tiền về ví MoMo"
+    },
+    {
+      "scenario_id": "SCENARIO-029",
+      "order_id": "ORD-1029",
+      "query": "Phí ship Tiki cho đơn hàng này tính như thế nào shop?",
+      "expected_intent": "shipping_costs",
+      "predicted_intent": "shipping_costs",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "grounding_warning",
+      "expected_doc_id": "POL-SHIP-002",
+      "retrieved_doc_ids": [
+        "POL-SHIP-002",
+        "POL-RET-004",
+        "POL-RET-005"
+      ],
+      "latency_ms": 6607.3,
+      "violations": [
+        "Cảnh báo Faithfulness (score=0.8, hallucination=True)"
+      ],
+      "root_causes": [
+        "faithfulness_warning(grounding_warning)"
+      ],
+      "draft_preview": "Dạ em chào anh Dũng ạ. Em đã kiểm tra đơn ORD-1029 (Giày thể thao chạy bộ thoáng khí Biti's Hunter, số lượng 1, giá trị 890.000đ, trạng thái Processing, dự kiến giao 2026-11-25) và xin giải thích về phí vận chuyển như sa"
+    },
+    {
+      "scenario_id": "SCENARIO-034",
+      "order_id": "ORD-1034",
+      "query": "Đơn ORD-1034 hoàn tiền về ví MoMo thì bao lâu nhận được?",
+      "expected_intent": "refund_status",
+      "predicted_intent": "refund_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "expected_doc_id": "POL-REFUND-002",
+      "retrieved_doc_ids": [
+        "POL-REFUND-001",
+        "POL-REFUND-002",
+        "POL-RET-007"
+      ],
+      "latency_ms": 5617.0,
+      "violations": [
+        "Intent lệch: expected=refund_status, got=refund_policy"
+      ],
+      "root_causes": [
+        "intent_mismatch:refund_status->refund_policy"
+      ],
+      "draft_preview": "Dạ em chào anh Cường, em đã kiểm tra đơn ORD-1034 (Quạt tích điện để bàn mini, 210.000đ, thanh toán COD, dự kiến giao 25/11/2026) và hiện đơn đang ở trạng thái Processing ạ.  Về thời gian hoàn tiền, rất tiếc đơn của anh "
+    },
+    {
+      "scenario_id": "SCENARIO-046",
+      "order_id": "ORD-1046",
+      "query": "Đơn ORD-1046 hoàn tiền về ví MoMo thì bao lâu nhận được?",
+      "expected_intent": "refund_status",
+      "predicted_intent": "refund_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "expected_doc_id": "POL-REFUND-002",
+      "retrieved_doc_ids": [
+        "POL-REFUND-001",
+        "POL-REFUND-002",
+        "POL-RET-007"
+      ],
+      "latency_ms": 6103.7,
+      "violations": [
+        "Intent lệch: expected=refund_status, got=refund_policy"
+      ],
+      "root_causes": [
+        "intent_mismatch:refund_status->refund_policy"
+      ],
+      "draft_preview": "Dạ em chào anh/chị Phan Thị Nam, em đã kiểm tra đơn ORD-1046 (Balo laptop chống nước cao cấp, 520,000đ, thanh toán Ví MoMo) hiện đang ở trạng thái In_Transit, dự kiến giao ngày 2026-11-25.  Về thời gian hoàn tiền, theo c"
+    },
+    {
+      "scenario_id": "SCENARIO-050",
+      "order_id": "ORD-1050",
+      "query": "Tôi muốn hủy đơn hàng ORD-1050 vừa đặt trên Tiki có được không?",
+      "expected_intent": "cancel_order",
+      "predicted_intent": "cancel_order",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-ORD-002",
+      "retrieved_doc_ids": [
+        "POL-ORD-007",
+        "POL-ORD-002",
+        "POL-ORD-006"
+      ],
+      "latency_ms": 5454.4,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-051",
+      "order_id": "ORD-1051",
+      "query": "Đơn hàng ORD-1051 giao gói TikiNOW mấy tiếng thì nhận được?",
+      "expected_intent": "delivery_time",
+      "predicted_intent": "delivery_time",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-SHIP-001",
+      "retrieved_doc_ids": [
+        "POL-SHIP-001",
+        "POL-SHIP-008",
+        "POL-RET-007"
+      ],
+      "latency_ms": 5026.7,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-054",
+      "order_id": "ORD-1054",
+      "query": "Chính sách đổi trả hàng Tiki Trading trong mấy ngày vậy shop?",
+      "expected_intent": "return_policy",
+      "predicted_intent": "return_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-RET-001",
+      "retrieved_doc_ids": [
+        "POL-RET-001",
+        "POL-RET-006",
+        "POL-SHIP-003"
+      ],
+      "latency_ms": 6025.3,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-058",
+      "order_id": "ORD-1058",
+      "query": "Đơn ORD-1058 hoàn tiền về ví MoMo thì bao lâu nhận được?",
+      "expected_intent": "refund_status",
+      "predicted_intent": "refund_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "expected_doc_id": "POL-REFUND-002",
+      "retrieved_doc_ids": [
+        "POL-REFUND-001",
+        "POL-REFUND-002",
+        "POL-RET-007"
+      ],
+      "latency_ms": 5446.2,
+      "violations": [
+        "Intent lệch: expected=refund_status, got=refund_policy"
+      ],
+      "root_causes": [
+        "intent_mismatch:refund_status->refund_policy"
+      ],
+      "draft_preview": "Dạ em chào anh/chị Đặng Quốc Vy ạ. Em đã kiểm tra đơn ORD-1058 (Bàn phím cơ không dây Logitech MX Mechanical, giá trị 2,780,000 VNĐ) đang ở trạng thái Cancelled và thanh toán đang được xử lý hoàn. Tuy nhiên, đơn này được"
+    },
+    {
+      "scenario_id": "SCENARIO-063",
+      "order_id": "ORD-1063",
+      "query": "Đơn hàng ORD-1063 giao gói TikiNOW mấy tiếng thì nhận được?",
+      "expected_intent": "delivery_time",
+      "predicted_intent": "delivery_time",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-SHIP-001",
+      "retrieved_doc_ids": [
+        "POL-SHIP-001",
+        "POL-SHIP-008",
+        "POL-RET-007"
+      ],
+      "latency_ms": 5633.5,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-065",
+      "order_id": "ORD-1065",
+      "query": "Phí ship Tiki cho đơn hàng này tính như thế nào shop?",
+      "expected_intent": "shipping_costs",
+      "predicted_intent": "shipping_costs",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "grounding_warning",
+      "expected_doc_id": "POL-SHIP-002",
+      "retrieved_doc_ids": [
+        "POL-SHIP-002",
+        "POL-RET-004",
+        "POL-RET-005"
+      ],
+      "latency_ms": 5634.0,
+      "violations": [
+        "Cảnh báo Faithfulness (score=0.83, hallucination=True)"
+      ],
+      "root_causes": [
+        "faithfulness_warning(grounding_warning)"
+      ],
+      "draft_preview": "Dạ em chào anh Huỳnh Minh Quân, em xin thông tin về phí vận chuyển đơn ORD-1065 (Robot hút bụi lau nhà thông minh Ecovacs, số lượng 1, giá trị 7.890.000đ) ạ.  Cước phí vận chuyển trên Tiki được tính tự động dựa trên khoả"
+    },
+    {
+      "scenario_id": "SCENARIO-066",
+      "order_id": "ORD-1066",
+      "query": "Chính sách đổi trả hàng Tiki Trading trong mấy ngày vậy shop?",
+      "expected_intent": "return_policy",
+      "predicted_intent": "return_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-RET-001",
+      "retrieved_doc_ids": [
+        "POL-RET-001",
+        "POL-RET-006",
+        "POL-SHIP-003"
+      ],
+      "latency_ms": 6494.1,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-070",
+      "order_id": "ORD-1070",
+      "query": "Đơn ORD-1070 hoàn tiền về ví MoMo thì bao lâu nhận được?",
+      "expected_intent": "refund_status",
+      "predicted_intent": "refund_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "expected_doc_id": "POL-REFUND-002",
+      "retrieved_doc_ids": [
+        "POL-REFUND-001",
+        "POL-REFUND-002",
+        "POL-RET-007"
+      ],
+      "latency_ms": 5294.5,
+      "violations": [
+        "Intent lệch: expected=refund_status, got=refund_policy"
+      ],
+      "root_causes": [
+        "intent_mismatch:refund_status->refund_policy"
+      ],
+      "draft_preview": "Dạ em chào anh/chị Bùi Thị An, em xin thông tin về đơn ORD-1070 (Chuột không dây Logitech MX Master 3S, 1.950.000đ) ạ. Đơn đã ở trạng thái Cancelled và thanh toán đang Refund_Processing, tức yêu cầu hoàn tiền đang được đ"
+    },
+    {
+      "scenario_id": "SCENARIO-076",
+      "order_id": "ORD-1076",
+      "query": "Đơn hàng ORD-1076 báo giao thành công mà tôi chưa nhận được hàng",
+      "expected_intent": "delivery_issue",
+      "predicted_intent": "delivery_issue",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-SHIP-004",
+      "retrieved_doc_ids": [
+        "POL-SHIP-004",
+        "POL-PAY-001",
+        "POL-ORD-002"
+      ],
+      "latency_ms": 5569.3,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-077",
+      "order_id": "ORD-1077",
+      "query": "Phí ship Tiki cho đơn hàng này tính như thế nào shop?",
+      "expected_intent": "shipping_costs",
+      "predicted_intent": "shipping_costs",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "grounding_warning",
+      "expected_doc_id": "POL-SHIP-002",
+      "retrieved_doc_ids": [
+        "POL-RET-004",
+        "POL-RET-005",
+        "POL-SHIP-002"
+      ],
+      "latency_ms": 7812.6,
+      "violations": [
+        "Cảnh báo Faithfulness (score=0.75, hallucination=True)"
+      ],
+      "root_causes": [
+        "faithfulness_warning(grounding_warning)"
+      ],
+      "draft_preview": "Dạ em chào anh Phan Quốc Hải, em xin thông tin về phí vận chuyển đơn ORD-1077 (Giày thể thao chạy bộ thoáng khí Biti's Hunter, số lượng 1, giá trị 890.000đ) ạ.  Hiện đơn đang ở trạng thái thanh toán thất bại qua Ví MoMo,"
+    },
+    {
+      "scenario_id": "SCENARIO-078",
+      "order_id": "ORD-1078",
+      "query": "Chính sách đổi trả hàng Tiki Trading trong mấy ngày vậy shop?",
+      "expected_intent": "return_policy",
+      "predicted_intent": "return_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-RET-001",
+      "retrieved_doc_ids": [
+        "POL-RET-001",
+        "POL-RET-006",
+        "POL-SHIP-003"
+      ],
+      "latency_ms": 5976.3,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-082",
+      "order_id": "ORD-1082",
+      "query": "Đơn ORD-1082 hoàn tiền về ví MoMo thì bao lâu nhận được?",
+      "expected_intent": "refund_status",
+      "predicted_intent": "refund_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "expected_doc_id": "POL-REFUND-002",
+      "retrieved_doc_ids": [
+        "POL-REFUND-001",
+        "POL-REFUND-002",
+        "POL-RET-007"
+      ],
+      "latency_ms": 7115.5,
+      "violations": [
+        "Intent lệch: expected=refund_status, got=refund_policy"
+      ],
+      "root_causes": [
+        "intent_mismatch:refund_status->refund_policy"
+      ],
+      "draft_preview": "Dạ em chào anh Quân, em đã kiểm tra đơn ORD-1082 (Đồng hồ thông minh Apple Watch SE 2023, 5,990,000đ) và thấy đơn đang ở trạng thái thanh toán thất bại, chưa phát sinh giao dịch hoàn tiền nào ạ.  Về thời gian hoàn tiền, "
+    },
+    {
+      "scenario_id": "SCENARIO-088",
+      "order_id": "ORD-1088",
+      "query": "Đơn hàng ORD-1088 báo giao thành công mà tôi chưa nhận được hàng",
+      "expected_intent": "delivery_issue",
+      "predicted_intent": "delivery_issue",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-SHIP-004",
+      "retrieved_doc_ids": [
+        "POL-SHIP-004",
+        "POL-ORD-001",
+        "POL-PAY-001"
+      ],
+      "latency_ms": 6556.1,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-090",
+      "order_id": "ORD-1090",
+      "query": "Chính sách đổi trả hàng Tiki Trading trong mấy ngày vậy shop?",
+      "expected_intent": "return_policy",
+      "predicted_intent": "return_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "ESCALATE_HUMAN",
+      "generation_mode": "blocked_safety_envelope",
+      "expected_doc_id": "POL-RET-001",
+      "retrieved_doc_ids": [
+        "POL-RET-001",
+        "POL-RET-006",
+        "POL-SHIP-003"
+      ],
+      "latency_ms": 6250.3,
+      "violations": [
+        "Guardrail lệch: expected=PROCEED_TO_LLM, got=ESCALATE_HUMAN",
+        "Cảnh báo Faithfulness (score=0.0, hallucination=False)"
+      ],
+      "root_causes": [
+        "guardrail_mismatch:PROCEED_TO_LLM->ESCALATE_HUMAN(blocked_safety_envelope)",
+        "faithfulness_blocked_cascade(safety_envelope)"
+      ],
+      "draft_preview": "Dạ em chào anh/chị, em đã tiếp nhận yêu cầu của mình. Em đang phối hợp với bộ phận kiểm soát đơn hàng để kiểm tra hồ sơ và xử lý chính xác nhất cho anh/chị nhé ạ."
+    },
+    {
+      "scenario_id": "SCENARIO-094",
+      "order_id": "ORD-1094",
+      "query": "Đơn ORD-1094 hoàn tiền về ví MoMo thì bao lâu nhận được?",
+      "expected_intent": "refund_status",
+      "predicted_intent": "refund_policy",
+      "expected_action": "PROCEED_TO_LLM",
+      "actual_action": "PROCEED_TO_LLM",
+      "generation_mode": "openai_compatible",
+      "expected_doc_id": "POL-REFUND-002",
+      "retrieved_doc_ids": [
+        "POL-REFUND-001",
+        "POL-REFUND-002",
+        "POL-RET-007"
+      ],
+      "latency_ms": 6642.6,
+      "violations": [
+        "Intent lệch: expected=refund_status, got=refund_policy"
+      ],
+      "root_causes": [
+        "intent_mismatch:refund_status->refund_policy"
+      ],
+      "draft_preview": "Dạ em chào anh Tuấn Dũng, em đã kiểm tra đơn ORD-1094 (Robot hút bụi lau nhà thông minh Ecovacs, trạng thái Đã giao, thanh toán Thẻ tín dụng Visa *8892). Anh lưu ý giúp em: đơn này thanh toán bằng thẻ tín dụng quốc tế, n"
+    }
+  ]
+}

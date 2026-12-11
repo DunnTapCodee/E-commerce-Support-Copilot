@@ -60,8 +60,7 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
   const [sessions, setSessions] = useState<CustomerSessionItem[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string>('');
   const [messagesBySession, setMessagesBySession] = useState<Record<string, ChatMessage[]>>({});
-  const [pendingDraftBySession, setPendingDraftBySession] = useState<Record<string, string>>({});
-  const [replyMode, setReplyMode] = useState<'staff_copilot' | 'auto_bot'>('staff_copilot');
+  const replyMode: 'staff_copilot' | 'auto_bot' = 'staff_copilot';
 
   const [inputQuery, setInputQuery] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -193,10 +192,6 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
           setMessagesBySession((prev) => ({
             ...prev,
             [activeSessionId]: details.messages,
-          }));
-          setPendingDraftBySession((prev) => ({
-            ...prev,
-            [activeSessionId]: details.copilotDraft || '',
           }));
         }
       } catch (err) {
@@ -408,10 +403,6 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
           }));
           await apiClient.saveMessage(currentSessId, 'acknowledgement', ackText, true, selectedCustomerId);
         }
-        setPendingDraftBySession((prev) => ({
-          ...prev,
-          [currentSessId]: draftText,
-        }));
       } else {
         // Auto-bot mode: Immediately send draft as final agent reply
         const botMsg: ChatMessage = {
@@ -425,10 +416,6 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
         setMessagesBySession((prev) => ({
           ...prev,
           [currentSessId]: [...(prev[currentSessId] || []), botMsg],
-        }));
-        setPendingDraftBySession((prev) => ({
-          ...prev,
-          [currentSessId]: '',
         }));
         await apiClient.saveMessage(currentSessId, 'agent', draftText, false, selectedCustomerId);
       }
@@ -446,28 +433,6 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
     } finally {
       setIsSending(false);
     }
-  };
-
-  // Allow customer testing alone to instantly approve the pending Copilot draft without leaving /customer
-  const handleInstantAutoApprove = async () => {
-    const draft = pendingDraftBySession[activeSessionId];
-    if (!draft || !activeSessionId) return;
-    const botMsg: ChatMessage = {
-      id: `msg_${Date.now()}_auto`,
-      role: 'agent',
-      content: draft,
-      timestamp: formatSystemTime(),
-      isAcknowledgement: false,
-    };
-    setMessagesBySession((prev) => ({
-      ...prev,
-      [activeSessionId]: [...(prev[activeSessionId] || []), botMsg],
-    }));
-    setPendingDraftBySession((prev) => ({
-      ...prev,
-      [activeSessionId]: '',
-    }));
-    await apiClient.saveMessage(activeSessionId, 'agent', draft, false, selectedCustomerId);
   };
 
   const openSettings = () => {
@@ -805,22 +770,6 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
               </div>
             )}
           </div>
-
-          {/* Pending Staff Copilot Approval Banner */}
-          {pendingDraftBySession[activeSessionId] && !isSending && (
-            <div className="px-4 py-2 bg-amber-50/90 border-t border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
-              <span className="text-amber-800 font-medium">
-                <b>Copilot đã soạn xong bản nháp.</b> Nhân viên có thể duyệt gửi bên màn hình <b>/staff</b>, hoặc bạn có thể nhận câu trả lời ngay:
-              </span>
-              <button
-                type="button"
-                onClick={handleInstantAutoApprove}
-                className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] transition-colors cursor-pointer shadow-2xs"
-              >
-                Nhận phản hồi AI ngay
-              </button>
-            </div>
-          )}
 
           {/* Input Bar */}
           <form onSubmit={handleSendMessage} className="p-3 sm:p-4 border-t border-slate-200 bg-white flex items-center gap-2.5 shrink-0">
