@@ -76,3 +76,33 @@ def test_gateway_rate_limit_middleware_and_security_endpoints(tmp_path, monkeypa
     body = r_sec.json()
     assert body["security_audit"]["overall_status"] == "PASS"
     assert body["posture"]["external_llm_pii_redaction"] is True
+
+
+def test_load_benchmark_host_spec_and_capacity_summary():
+    from scripts.benchmark_load import collect_host_spec, compute_capacity_summary
+
+    host = collect_host_spec()
+    assert host["cpu_cores"] >= 1
+    assert host["hostname"]
+
+    scenarios = [
+        {
+            "id": "e2e_copilot_query",
+            "runs": [
+                {"concurrency": 10, "success_count": 20, "error_rate_pct": 0.0, "avg_ms": 5400.0, "p95_ms": 7100.0},
+                {"concurrency": 20, "success_count": 40, "error_rate_pct": 0.0, "avg_ms": 6800.0, "p95_ms": 11200.0},
+                {"concurrency": 30, "success_count": 50, "error_rate_pct": 16.7, "avg_ms": 13500.0, "p95_ms": 22000.0},
+            ],
+        },
+        {
+            "id": "fast_ack_write",
+            "runs": [
+                {"concurrency": 50, "success_count": 75, "error_rate_pct": 0.0, "avg_ms": 2400.0, "p95_ms": 3400.0},
+            ],
+        },
+    ]
+    summary = compute_capacity_summary(scenarios, sla_p95_e2e_ms=15000.0, e2e_stop_reason="stopped_at_ccu_30")
+    assert summary["max_sustainable_ccu_e2e"] == 20
+    assert summary["avg_ms_at_max_e2e"] == 6800.0
+    assert summary["peak_tested_ccu_e2e"] == 30
+    assert summary["max_sustainable_ccu_fast_ack"] == 50

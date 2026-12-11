@@ -418,7 +418,11 @@ export const EvaluationOverviewPanel: React.FC<EvaluationOverviewPanelProps> = (
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">Khả năng Chịu tải (Load Benchmark)</h3>
                   <p className="text-[11px] text-slate-500">
-                    {loadBench ? `Đo thực tế (${loadBench.target_base_url})` : 'SQLite WAL • HTTP Connection Pool'}
+                    {loadBench
+                      ? loadBench.host_spec
+                        ? `Đo trên ${loadBench.host_spec.hostname || 'host'} (${loadBench.host_spec.cpu_cores} vCPU • ${loadBench.host_spec.ram_total_gib ?? '?'} GiB RAM) → ${loadBench.target_base_url}`
+                        : `Đo thực tế (${loadBench.target_base_url})`
+                      : 'SQLite WAL • HTTP Connection Pool'}
                   </p>
                 </div>
               </div>
@@ -430,38 +434,88 @@ export const EvaluationOverviewPanel: React.FC<EvaluationOverviewPanelProps> = (
             </div>
 
             {loadBench && Array.isArray(loadBench.scenarios) ? (
-              <div className="overflow-x-auto rounded-lg border border-slate-200">
-                <table className="w-full text-left text-[11px] border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                      <th className="p-2">Kịch bản</th>
-                      <th className="p-2 text-right">CCU</th>
-                      <th className="p-2 text-right">RPS</th>
-                      <th className="p-2 text-right">P95</th>
-                      <th className="p-2 text-right">Lỗi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 tabular-nums">
-                    {loadBench.scenarios.flatMap((sc: any) =>
-                      (sc.runs || []).slice(-2).map((run: any) => (
-                        <tr key={`${sc.id}-${run.concurrency}`} className="hover:bg-slate-50/70">
-                          <td className="p-2 font-medium text-slate-800 truncate max-w-[175px]" title={sc.name}>
-                            {sc.id === 'gateway_health_stats'
-                              ? 'Stats & Cache (Đọc)'
-                              : sc.id === 'fast_ack_write'
-                                ? 'Fast Ack (Ghi WAL)'
-                                : 'E2E Copilot Query'}
-                          </td>
-                          <td className="p-2 text-right font-mono font-bold text-slate-700">{run.concurrency}</td>
-                          <td className="p-2 text-right font-mono font-semibold text-blue-700">{run.throughput_rps}</td>
-                          <td className="p-2 text-right font-mono text-slate-700">{run.p95_ms} ms</td>
-                          <td className="p-2 text-right font-mono text-emerald-700">{run.error_rate_pct}%</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                {(() => {
+                  const cs = loadBench.capacity_summary;
+                  const e2eSc = loadBench.scenarios.find((s: any) => s.id === 'e2e_copilot_query');
+                  const e2eRuns = (e2eSc?.runs || []) as any[];
+                  const passingE2E = e2eRuns.filter((r) => Number(r.error_rate_pct ?? 100) <= 1.0 && (r.success_count ?? 0) > 0);
+                  const bestE2E = passingE2E.length > 0 ? passingE2E[passingE2E.length - 1] : e2eRuns[e2eRuns.length - 1];
+                  const maxCcu = cs?.max_sustainable_ccu_e2e ?? bestE2E?.concurrency;
+                  const avgMs = cs?.avg_ms_at_max_e2e ?? bestE2E?.avg_ms;
+                  const p95Ms = cs?.p95_ms_at_max_e2e ?? bestE2E?.p95_ms;
+                  const thinkSec = loadBench.methodology?.think_time_sec;
+                  return maxCcu ? (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 text-xs">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-blue-900">
+                          Chịu tải thực tế E2E: {maxCcu} CCU
+                        </span>
+                        {typeof thinkSec === 'number' && (
+                          <span className="px-1.5 py-0.5 rounded bg-white border border-blue-200 text-[10px] font-mono text-blue-700">
+                            Think-time {thinkSec}s
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 font-mono text-[11px] text-slate-700">
+                        {avgMs != null && (
+                          <span>
+                            TB: <b className="text-blue-800">{avgMs} ms</b>
+                          </span>
+                        )}
+                        {p95Ms != null && (
+                          <span>
+                            P95: <b className="text-slate-800">{p95Ms} ms</b>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ) : null;
+                })()}
+
+                <div className="overflow-x-auto rounded-lg border border-slate-200">
+                  <table className="w-full text-left text-[11px] border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                        <th className="p-2">Kịch bản</th>
+                        <th className="p-2 text-right">CCU</th>
+                        <th className="p-2 text-right">RPS</th>
+                        <th className="p-2 text-right">TB (Avg)</th>
+                        <th className="p-2 text-right">P95</th>
+                        <th className="p-2 text-right">Lỗi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 tabular-nums">
+                      {loadBench.scenarios.flatMap((sc: any) =>
+                        (sc.runs || []).slice(sc.id === 'e2e_copilot_query' ? -4 : -2).map((run: any) => (
+                          <tr key={`${sc.id}-${run.concurrency}`} className="hover:bg-slate-50/70">
+                            <td className="p-2 font-medium text-slate-800 truncate max-w-[165px]" title={sc.name}>
+                              {sc.id === 'gateway_health_stats'
+                                ? 'Stats & Cache (Đọc)'
+                                : sc.id === 'fast_ack_write'
+                                  ? 'Fast Ack (Ghi WAL)'
+                                  : 'Virtual Users E2E'}
+                            </td>
+                            <td className="p-2 text-right font-mono font-bold text-slate-700">{run.concurrency}</td>
+                            <td className="p-2 text-right font-mono font-semibold text-blue-700">{run.throughput_rps}</td>
+                            <td className="p-2 text-right font-mono font-semibold text-slate-800">
+                              {run.avg_ms != null ? `${run.avg_ms} ms` : '—'}
+                            </td>
+                            <td className="p-2 text-right font-mono text-slate-600">{run.p95_ms} ms</td>
+                            <td
+                              className={`p-2 text-right font-mono ${
+                                Number(run.error_rate_pct ?? 0) > 1 ? 'text-rose-600 font-semibold' : 'text-emerald-700'
+                              }`}
+                            >
+                              {run.error_rate_pct}%
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             ) : (
               <div className="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-500">
                 Chưa có file <code className="font-mono">reports/load_benchmark_summary.json</code>. Chạy{' '}
