@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-04T22:23:51+07:00",
+  "timestamp": "2026-12-11T06:43:32+07:00",
   "corpus": {
     "total_policies": 52,
     "active_policies": 49,
@@ -19,7 +19,7 @@
   "production_bm25": {
     "method": "bm25",
     "include_tags": true,
-    "build_ms": 4.132,
+    "build_ms": 4.079,
     "total_queries": 70,
     "answerable_queries": 65,
     "unanswerable_queries": 5,
@@ -31,8 +31,8 @@
     "trapped_queries_total": 5,
     "trap_guard_catch_rate_pct": 80.0,
     "unanswerable_queries_with_any_result": 5,
-    "latency_p50_ms": 0.243,
-    "latency_p95_ms": 0.369,
+    "latency_p50_ms": 0.257,
+    "latency_p95_ms": 0.417,
     "slices": {
       "direct": {
         "total": 53,
@@ -66,7 +66,7 @@
   "baseline_tfidf": {
     "method": "tfidf",
     "include_tags": false,
-    "build_ms": 9.824,
+    "build_ms": 9.211,
     "total_queries": 70,
     "answerable_queries": 65,
     "unanswerable_queries": 5,
@@ -78,8 +78,8 @@
     "trapped_queries_total": 0,
     "trap_guard_catch_rate_pct": 100.0,
     "unanswerable_queries_with_any_result": 5,
-    "latency_p50_ms": 1.116,
-    "latency_p95_ms": 1.998,
+    "latency_p50_ms": 1.041,
+    "latency_p95_ms": 1.306,
     "slices": {
       "direct": {
         "total": 53,
@@ -121,9 +121,9 @@
       "hit_rate_at_3_pct": 98.46,
       "recall_at_3_pct": 97.69,
       "mrr_at_3": 0.9692,
-      "build_ms": 4.132,
-      "p50_ms": 0.243,
-      "p95_ms": 0.369,
+      "build_ms": 4.079,
+      "p50_ms": 0.257,
+      "p95_ms": 0.417,
       "p95_under_15ms": true,
       "persisted_55q_recall_pct": 99.04,
       "persisted_55q_mrr": 0.9808,
@@ -139,9 +139,9 @@
       "hit_rate_at_3_pct": 98.46,
       "recall_at_3_pct": 97.69,
       "mrr_at_3": 0.9282,
-      "build_ms": 3.732,
-      "p50_ms": 0.245,
-      "p95_ms": 0.349,
+      "build_ms": 3.284,
+      "p50_ms": 0.253,
+      "p95_ms": 0.383,
       "p95_under_15ms": true,
       "persisted_55q_recall_pct": 99.04,
       "persisted_55q_mrr": 0.9808,
@@ -157,9 +157,9 @@
       "hit_rate_at_3_pct": 100.0,
       "recall_at_3_pct": 99.23,
       "mrr_at_3": 0.9436,
-      "build_ms": 9.824,
-      "p50_ms": 1.116,
-      "p95_ms": 1.998,
+      "build_ms": 9.211,
+      "p50_ms": 1.041,
+      "p95_ms": 1.306,
       "p95_under_15ms": true,
       "persisted_55q_recall_pct": 99.04,
       "persisted_55q_mrr": 0.9808,
@@ -175,9 +175,9 @@
       "hit_rate_at_3_pct": 100.0,
       "recall_at_3_pct": 98.46,
       "mrr_at_3": 0.9667,
-      "build_ms": 10.165,
-      "p50_ms": 1.106,
-      "p95_ms": 2.073,
+      "build_ms": 11.024,
+      "p50_ms": 1.037,
+      "p95_ms": 1.339,
       "p95_under_15ms": true,
       "persisted_55q_recall_pct": 99.04,
       "persisted_55q_mrr": 0.9808,
@@ -242,7 +242,7 @@
     "selected_production_method": "bm25",
     "sla_threshold_ms": 15.0,
     "meets_sla_on_cpu": true,
-    "rationale": "Theo Decision Rule 5.3 (P95 < 15ms trên CPU): BM25 đạt Recall@3=97.69% (70 câu) với P95=0.369ms và build=4.132ms. Các phương pháp Dense/Hybrid có P95 > 110ms (và Rerank đạt 3,773ms) nên không đạt SLA CPU."
+    "rationale": "Theo Decision Rule 5.3 (P95 < 15ms trên CPU): BM25 đạt Recall@3=97.69% (70 câu) với P95=0.417ms và build=4.079ms. Các phương pháp Dense/Hybrid có P95 > 110ms (và Rerank đạt 3,773ms) nên không đạt SLA CPU."
   },
   "query_results": [
     {
@@ -266,7 +266,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.207,
+      "latency_ms": 0.214,
       "status": "PASS"
     },
     {
@@ -290,7 +290,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.243,
+      "latency_ms": 0.246,
       "status": "PASS"
     },
     {
@@ -314,7 +314,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.248,
+      "latency_ms": 0.257,
       "status": "PASS"
     },
     {
@@ -338,7 +338,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.221,
+      "latency_ms": 0.223,
       "status": "PASS"
     },
     {
@@ -362,7 +362,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.251,
+      "latency_ms": 0.257,
       "status": "PASS"
     },
     {
@@ -386,7 +386,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.223,
+      "latency_ms": 0.234,
       "status": "PASS"
     },
     {
@@ -410,7 +410,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.24,
+      "latency_ms": 0.239,
       "status": "PASS"
     },
     {
@@ -434,7 +434,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.291,
+      "latency_ms": 0.258,
       "status": "PASS"
     },
     {
@@ -458,7 +458,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.369,
+      "latency_ms": 0.351,
       "status": "PASS"
     },
     {
@@ -482,7 +482,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.206,
+      "latency_ms": 0.199,
       "status": "PASS"
     },
     {
@@ -506,7 +506,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.223,
+      "latency_ms": 0.231,
       "status": "PASS"
     },
     {
@@ -530,7 +530,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.281,
+      "latency_ms": 0.283,
       "status": "PASS"
     },
     {
@@ -554,7 +554,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.274,
+      "latency_ms": 0.287,
       "status": "PASS"
     },
     {
@@ -578,7 +578,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.224,
+      "latency_ms": 0.23,
       "status": "PASS"
     },
     {
@@ -602,7 +602,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.247,
+      "latency_ms": 0.26,
       "status": "PASS"
     },
     {
@@ -626,7 +626,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.235,
+      "latency_ms": 0.252,
       "status": "PASS"
     },
     {
@@ -650,7 +650,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.204,
+      "latency_ms": 0.208,
       "status": "PASS"
     },
     {
@@ -674,7 +674,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.258,
+      "latency_ms": 0.368,
       "status": "PASS"
     },
     {
@@ -698,7 +698,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.24,
+      "latency_ms": 0.246,
       "status": "PASS"
     },
     {
@@ -722,7 +722,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.282,
+      "latency_ms": 0.327,
       "status": "PASS"
     },
     {
@@ -746,7 +746,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.253,
+      "latency_ms": 0.276,
       "status": "PASS"
     },
     {
@@ -770,7 +770,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.223,
+      "latency_ms": 0.256,
       "status": "PASS"
     },
     {
@@ -794,7 +794,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.221,
+      "latency_ms": 0.273,
       "status": "PASS"
     },
     {
@@ -818,7 +818,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.201,
+      "latency_ms": 0.238,
       "status": "PASS"
     },
     {
@@ -842,7 +842,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.22,
+      "latency_ms": 0.256,
       "status": "PASS"
     },
     {
@@ -866,7 +866,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.194,
+      "latency_ms": 0.225,
       "status": "PASS"
     },
     {
@@ -890,7 +890,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.265,
+      "latency_ms": 0.287,
       "status": "PASS"
     },
     {
@@ -914,7 +914,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.214,
+      "latency_ms": 0.224,
       "status": "PASS"
     },
     {
@@ -938,7 +938,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.252,
+      "latency_ms": 0.339,
       "status": "PASS"
     },
     {
@@ -962,7 +962,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.226,
+      "latency_ms": 0.298,
       "status": "PASS"
     },
     {
@@ -986,7 +986,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.255,
+      "latency_ms": 0.276,
       "status": "PASS"
     },
     {
@@ -1010,7 +1010,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.189,
+      "latency_ms": 0.232,
       "status": "PASS"
     },
     {
@@ -1034,7 +1034,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.271,
+      "latency_ms": 0.299,
       "status": "PASS"
     },
     {
@@ -1058,7 +1058,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.276,
+      "latency_ms": 0.279,
       "status": "PASS"
     },
     {
@@ -1082,7 +1082,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.245,
+      "latency_ms": 0.258,
       "status": "PASS"
     },
     {
@@ -1106,7 +1106,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.232,
+      "latency_ms": 0.307,
       "status": "PASS"
     },
     {
@@ -1130,7 +1130,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.247,
+      "latency_ms": 0.25,
       "status": "PASS"
     },
     {
@@ -1154,7 +1154,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.249,
+      "latency_ms": 0.323,
       "status": "PASS"
     },
     {
@@ -1178,7 +1178,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.252,
+      "latency_ms": 0.265,
       "status": "PASS"
     },
     {
@@ -1202,7 +1202,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.236,
+      "latency_ms": 0.241,
       "status": "PASS"
     },
     {
@@ -1226,7 +1226,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.239,
+      "latency_ms": 0.281,
       "status": "PASS"
     },
     {
@@ -1250,7 +1250,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.22,
+      "latency_ms": 0.226,
       "status": "PASS"
     },
     {
@@ -1274,7 +1274,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.256,
+      "latency_ms": 0.26,
       "status": "PASS"
     },
     {
@@ -1298,7 +1298,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.294,
+      "latency_ms": 0.269,
       "status": "PASS"
     },
     {
@@ -1322,7 +1322,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.251,
+      "latency_ms": 0.253,
       "status": "PASS"
     },
     {
@@ -1346,7 +1346,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.225,
+      "latency_ms": 0.227,
       "status": "PASS"
     },
     {
@@ -1370,7 +1370,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.251,
+      "latency_ms": 0.253,
       "status": "PASS"
     },
     {
@@ -1395,7 +1395,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.295,
+      "latency_ms": 0.378,
       "status": "PASS"
     },
     {
@@ -1420,7 +1420,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.318,
+      "latency_ms": 0.363,
       "status": "PASS"
     },
     {
@@ -1445,7 +1445,7 @@
       "mrr": 0.5,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.302,
+      "latency_ms": 0.32,
       "status": "PASS"
     },
     {
@@ -1470,7 +1470,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.259,
+      "latency_ms": 0.284,
       "status": "PASS"
     },
     {
@@ -1496,7 +1496,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": false,
-      "latency_ms": 0.256,
+      "latency_ms": 0.275,
       "status": "PASS"
     },
     {
@@ -1518,7 +1518,7 @@
       "mrr": null,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.315,
+      "latency_ms": 0.295,
       "status": "PASS"
     },
     {
@@ -1540,7 +1540,7 @@
       "mrr": null,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.176,
+      "latency_ms": 0.187,
       "status": "PASS"
     },
     {
@@ -1562,7 +1562,7 @@
       "mrr": null,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.221,
+      "latency_ms": 0.23,
       "status": "PASS"
     },
     {
@@ -1586,7 +1586,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.384,
+      "latency_ms": 0.405,
       "status": "PASS"
     },
     {
@@ -1610,7 +1610,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.361,
+      "latency_ms": 0.376,
       "status": "PASS"
     },
     {
@@ -1634,7 +1634,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.208,
+      "latency_ms": 0.251,
       "status": "PASS"
     },
     {
@@ -1658,7 +1658,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.189,
+      "latency_ms": 0.213,
       "status": "PASS"
     },
     {
@@ -1682,7 +1682,7 @@
       "mrr": 0.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.185,
+      "latency_ms": 0.198,
       "status": "FAIL"
     },
     {
@@ -1706,7 +1706,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.159,
+      "latency_ms": 0.174,
       "status": "PASS"
     },
     {
@@ -1730,7 +1730,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.293,
+      "latency_ms": 0.31,
       "status": "PASS"
     },
     {
@@ -1754,7 +1754,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.173,
+      "latency_ms": 0.18,
       "status": "PASS"
     },
     {
@@ -1778,7 +1778,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.164,
+      "latency_ms": 0.171,
       "status": "PASS"
     },
     {
@@ -1802,7 +1802,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.178,
+      "latency_ms": 0.219,
       "status": "PASS"
     },
     {
@@ -1828,7 +1828,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": true,
-      "latency_ms": 0.352,
+      "latency_ms": 0.443,
       "status": "PASS"
     },
     {
@@ -1854,7 +1854,7 @@
       "mrr": 0.5,
       "leaked_inactive": false,
       "guard_caught_trap": true,
-      "latency_ms": 0.402,
+      "latency_ms": 0.514,
       "status": "PASS"
     },
     {
@@ -1880,7 +1880,7 @@
       "mrr": 1.0,
       "leaked_inactive": false,
       "guard_caught_trap": true,
-      "latency_ms": 0.486,
+      "latency_ms": 0.378,
       "status": "PASS"
     },
     {
@@ -1904,7 +1904,7 @@
       "mrr": null,
       "leaked_inactive": false,
       "guard_caught_trap": true,
-      "latency_ms": 0.341,
+      "latency_ms": 0.335,
       "status": "PASS"
     },
     {
@@ -1926,7 +1926,7 @@
       "mrr": null,
       "leaked_inactive": false,
       "guard_caught_trap": null,
-      "latency_ms": 0.266,
+      "latency_ms": 0.263,
       "status": "PASS"
     }
   ]

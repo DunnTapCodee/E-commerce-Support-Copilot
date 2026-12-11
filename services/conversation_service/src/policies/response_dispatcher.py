@@ -155,18 +155,39 @@ class ResponsePolicyDispatcher:
             )
             return guard, reply, reply, "🟢 XÃ GIAO: Khách hàng chào hỏi / cảm ơn.", "chitchat_instant"
 
-        # Case 1: Khách đòi gặp người
+        # Case 1: Khách đòi gặp người hoặc phiên đang ở chế độ chat trực tiếp
         if intent_name == "human_agent" or is_live_chat:
+            has_order_mod = detect_order_action_intent(user_query, intent=intent_name) is not None
+            is_financial = intent_name in FINANCIAL_INTENTS
+            guard_reason = "Khách hàng yêu cầu hỗ trợ trực tiếp từ nhân viên."
+            guidance_text = AGENT_GUIDANCE["live_chat"]
+            macro_text: Optional[str] = None
+            if is_financial or has_order_mod:
+                order_id = (order_data.get("order_id") if order_data else None) or "của bạn"
+                guard_reason = (
+                    "Phiên đang chat trực tiếp và có yêu cầu hoàn tiền/thao tác đơn cần nhân viên đối soát."
+                )
+                guidance_text = (
+                    f"{AGENT_GUIDANCE['live_chat']}\n"
+                    "⚠️ CẦN ĐỐI SOÁT ĐƠN/HOÀN TIỀN: Phát hiện yêu cầu tài chính hoặc thao tác đơn trong phiên chat trực tiếp — "
+                    "vui lòng kiểm tra hồ sơ đơn hàng bên dưới khi trao đổi với khách."
+                )
+                if is_financial:
+                    macro_text = (
+                        MACRO_TEMPLATES["refund_pending"].format(order_id=order_id)
+                        if order_id != "của bạn"
+                        else MACRO_TEMPLATES["refund_general"]
+                    )
             guard = GuardrailResult(
                 allow_llm=False,
                 action_type="ESCALATE_HUMAN",
-                reason="Khách hàng yêu cầu hỗ trợ trực tiếp từ nhân viên.",
+                reason=guard_reason,
             )
             return (
                 guard,
                 MACRO_TEMPLATES["live_chat_activated"],
-                None,
-                AGENT_GUIDANCE["live_chat"],
+                macro_text,
+                guidance_text,
                 "live_chat_handover",
             )
 

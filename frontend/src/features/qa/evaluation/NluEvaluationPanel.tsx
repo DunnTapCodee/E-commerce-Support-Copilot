@@ -3,6 +3,7 @@ import { Play, RefreshCw } from 'lucide-react';
 import { QaVisualPayload } from '../../../lib/qa-catalog';
 import { QaVisualRenderer } from '../QaVisualRenderer';
 import { PerClassNluAnalysis } from './PerClassNluAnalysis';
+import { PairwiseNluComparisonPanel } from './PairwiseNluComparisonPanel';
 import { EvalErrorState, EvalLoadingState, KpiCard } from './evalUiHelpers';
 
 interface NluEvaluationPanelProps {
@@ -16,7 +17,7 @@ interface NluEvaluationPanelProps {
   onRetry: () => void;
 }
 
-type NluTabId = 'per_class' | 'heatmap' | 'robustness_calib' | 'errors_latency';
+type NluTabId = 'pairwise' | 'per_class' | 'heatmap' | 'robustness_calib' | 'errors_latency';
 type ModelTrack = 'llm' | 'ml';
 type CalibTrack = 'llm' | 'ml_calibrated' | 'ml_baseline';
 
@@ -53,7 +54,7 @@ export const NluEvaluationPanel: React.FC<NluEvaluationPanelProps> = ({
   onRunLive,
   onRetry,
 }) => {
-  const [activeTab, setActiveTab] = useState<NluTabId>('per_class');
+  const [activeTab, setActiveTab] = useState<NluTabId>('pairwise');
   const [heatTrack, setHeatTrack] = useState<ModelTrack>('llm');
   const [selectedCellKey, setSelectedCellKey] = useState<string>('high_risk_financial|vi_clean');
   const [robustSubTab, setRobustSubTab] = useState<'calib' | 'inv_dir'>('calib');
@@ -95,6 +96,7 @@ export const NluEvaluationPanel: React.FC<NluEvaluationPanelProps> = ({
   const nluTotal = overview?.nlu_total_samples ?? data?.bm_nlu?.total_samples ?? 100;
 
   const tabs: Array<{ id: NluTabId; label: string }> = [
+    { id: 'pairwise', label: 'So sánh Đôi một (Tùy chọn)' },
     { id: 'per_class', label: 'LLM vs ML (17 nhãn)' },
     { id: 'heatmap', label: 'Ma trận Ngôn ngữ' },
     { id: 'robustness_calib', label: 'Độ bền & Ngưỡng 0.60' },
@@ -250,8 +252,8 @@ export const NluEvaluationPanel: React.FC<NluEvaluationPanelProps> = ({
                   <th className="p-2.5">Mã</th>
                   <th className="p-2.5">Câu hỏi</th>
                   <th className="p-2.5">Nhãn đúng</th>
-                  <th className="p-2.5">LLM đoán</th>
-                  <th className="p-2.5">ML đoán</th>
+                  <th className="p-2.5">LLM đoán (self-score)</th>
+                  <th className="p-2.5">ML đoán (softmax)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -558,8 +560,8 @@ export const NluEvaluationPanel: React.FC<NluEvaluationPanelProps> = ({
                   <th className="p-2.5">Mã</th>
                   <th className="p-2.5">Câu hỏi</th>
                   <th className="p-2.5">Nhãn đúng</th>
-                  <th className="p-2.5">LLM đoán</th>
-                  <th className="p-2.5">ML đoán</th>
+                  <th className="p-2.5">LLM đoán (self-score)</th>
+                  <th className="p-2.5">ML đoán (softmax)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -744,6 +746,7 @@ export const NluEvaluationPanel: React.FC<NluEvaluationPanelProps> = ({
         </div>
 
         {/* Single Active Tab Body */}
+        {activeTab === 'pairwise' && <PairwiseNluComparisonPanel nluDataset={nluDataset} />}
         {activeTab === 'per_class' && renderPerClassTab()}
         {activeTab === 'heatmap' && renderHeatmapTab()}
         {activeTab === 'robustness_calib' && renderRobustnessAndCalibTab()}

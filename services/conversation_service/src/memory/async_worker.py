@@ -19,6 +19,7 @@ class MemoryWorker:
         confidence: Optional[float] = None,
         new_facts: Optional[Dict[str, Any]] = None,
         order_data: Optional[Dict[str, Any]] = None,
+        is_live_chat: Optional[bool] = None,
     ) -> None:
         """Asynchronously record turn and refresh summary."""
         # Yield to event loop to avoid delaying immediate response
@@ -27,6 +28,10 @@ class MemoryWorker:
         state = state_store.get_or_create(session_id)
         if intent:
             state.active_intent = intent
+        if is_live_chat is not None:
+            state.is_live_chat = bool(is_live_chat)
+        elif intent == "human_agent":
+            state.is_live_chat = True
         if order_data and isinstance(order_data, dict) and order_data.get("order_id"):
             state.register_order_id(str(order_data["order_id"]))
         state.add_turn(

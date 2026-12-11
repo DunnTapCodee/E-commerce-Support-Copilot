@@ -104,17 +104,38 @@ export function useSessionPollingSync({
           map[cid] = {
             updatedAt,
             hasPendingDraft: hasDraft,
+            isLiveChat: Boolean(s.isLiveChat),
+            needsReconciliation: Boolean(s.needsReconciliation),
+            needsAttention: Boolean(s.needsAttention),
+            guardrailAction: s.guardrailAction ?? null,
+            predictedIntent: s.predictedIntent ?? null,
+            generationMode: s.generationMode ?? null,
             lastTitle: s.title || 'Hội thoại mới',
             messageCount: s.messageCount || 0,
           };
         } else {
+          if (s.isLiveChat) {
+            existing.isLiveChat = true;
+          }
+          if (s.needsReconciliation) {
+            existing.needsReconciliation = true;
+          }
+          if (s.needsAttention) {
+            existing.needsAttention = true;
+          }
           if (updatedAt > existing.updatedAt) {
             existing.updatedAt = updatedAt;
             existing.lastTitle = s.title || existing.lastTitle;
+            existing.guardrailAction = s.guardrailAction ?? existing.guardrailAction;
+            existing.predictedIntent = s.predictedIntent ?? existing.predictedIntent;
+            existing.generationMode = s.generationMode ?? existing.generationMode;
           }
           if (hasDraft) {
             existing.hasPendingDraft = true;
             existing.lastTitle = s.title || existing.lastTitle;
+            existing.guardrailAction = s.guardrailAction ?? existing.guardrailAction;
+            existing.predictedIntent = s.predictedIntent ?? existing.predictedIntent;
+            existing.generationMode = s.generationMode ?? existing.generationMode;
           }
           existing.messageCount += s.messageCount || 0;
         }
@@ -192,6 +213,12 @@ export function useSessionPollingSync({
                 activeDraftInteractionId: prevSess?.activeDraftInteractionId ?? null,
                 pendingDrafts: prevSess?.pendingDrafts,
                 messageCount: ds.messageCount ?? prevSess?.messages.length ?? 0,
+                isLiveChat: ds.isLiveChat ?? prevSess?.isLiveChat,
+                needsReconciliation: ds.needsReconciliation ?? prevSess?.needsReconciliation,
+                needsAttention: ds.needsAttention ?? prevSess?.needsAttention,
+                guardrailAction: ds.guardrailAction ?? prevSess?.guardrailAction,
+                predictedIntent: ds.predictedIntent ?? prevSess?.predictedIntent,
+                generationMode: ds.generationMode ?? prevSess?.generationMode,
               };
             });
 
@@ -276,6 +303,12 @@ export function useSessionPollingSync({
                 activeDraftInteractionId: prevSess?.activeDraftInteractionId ?? null,
                 pendingDrafts: prevSess?.pendingDrafts,
                 messageCount: ds.messageCount ?? prevSess?.messages.length ?? 0,
+                isLiveChat: ds.isLiveChat ?? prevSess?.isLiveChat,
+                needsReconciliation: ds.needsReconciliation ?? prevSess?.needsReconciliation,
+                needsAttention: ds.needsAttention ?? prevSess?.needsAttention,
+                guardrailAction: ds.guardrailAction ?? prevSess?.guardrailAction,
+                predictedIntent: ds.predictedIntent ?? prevSess?.predictedIntent,
+                generationMode: ds.generationMode ?? prevSess?.generationMode,
               };
             });
           }
@@ -310,6 +343,9 @@ export function useSessionPollingSync({
                     editedDraft: nextDraft,
                     isDraftDirty: preserveLocalEdit ? Boolean(s.isDraftDirty) : false,
                     copilotResponse: nextResp,
+                    isLiveChat: details.isLiveChat ?? s.isLiveChat,
+                    needsReconciliation: details.needsReconciliation ?? s.needsReconciliation,
+                    needsAttention: details.needsAttention ?? s.needsAttention,
                     messageCount: Array.isArray(details.messages) ? details.messages.length : s.messageCount,
                   };
                 }
@@ -329,6 +365,9 @@ export function useSessionPollingSync({
                   isDraftDirty: preserveLegacyEdit ? Boolean(s.isDraftDirty) : false,
                   copilotResponse:
                     details.copilotResponse !== undefined ? details.copilotResponse : s.copilotResponse,
+                  isLiveChat: details.isLiveChat ?? s.isLiveChat,
+                  needsReconciliation: details.needsReconciliation ?? s.needsReconciliation,
+                  needsAttention: details.needsAttention ?? s.needsAttention,
                   messageCount: Array.isArray(details.messages) ? details.messages.length : s.messageCount,
                 };
               }

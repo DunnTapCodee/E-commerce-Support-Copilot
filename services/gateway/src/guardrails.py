@@ -85,6 +85,10 @@ def evaluate_intent_guard(
         )
 
     if not DISABLE_CONFIDENCE_GUARD and confidence < INTENT_CONFIDENCE_THRESHOLD:
+        if getattr(intent_resp, "confidence_source", None) == "llm_clarity":
+            return _escalate(
+                "Câu hỏi còn mơ hồ hoặc thiếu ngữ cảnh; cần nhân viên xác nhận ý định."
+            )
         return _escalate(
             f"Độ tin cậy thấp ({confidence:.0%}); "
             "cần nhân viên xác nhận ý định."

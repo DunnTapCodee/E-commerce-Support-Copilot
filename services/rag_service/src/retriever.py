@@ -76,11 +76,17 @@ class PolicyRetriever:
     ):
         self.indexer = indexer
         self.method = method.strip().lower()
+        if self.method == "hybrid_rerank":
+            self.method = "reranked"
         if self.method not in self.METHODS:
             raise ValueError(
                 f"Unknown RETRIEVAL_METHOD '{method}'. Choose one of: {', '.join(sorted(self.METHODS))}."
             )
+        self.active_method = self.method
+        self.fallback_used = False
+        self.last_method_used = self.method
         self.searcher = None
+        self._bm25_searcher = None
         if self.method != "tfidf":
             from services.rag_service.src.search_experiments import (
                 BM25Searcher,
@@ -103,22 +109,31 @@ class PolicyRetriever:
                 for doc in indexer.documents
                 if is_document_temporally_active(doc)
             ]
-            if not active_documents:
-                self.searcher = None
-            elif self.method == "bm25":
-                self.searcher = BM25Searcher(active_documents, include_tags=True)
-            elif self.method == "dense":
-                self.searcher = DenseSearcher(active_documents, model_name=dense_model, device=device)
-            else:
-                hybrid = HybridSearcher(
-                    BM25Searcher(active_documents, include_tags=True),
-                    DenseSearcher(active_documents, model_name=dense_model, device=device),
-                )
-                self.searcher = (
-                    RerankedHybridSearcher(hybrid, model_name=reranker_model, device=device)
-                    if self.method == "reranked"
-                    else hybrid
-                )
+            if active_documents:
+                # Always keep lightweight BM25 in RAM as immediate fallback if neural/rerank searchers fail
+                self._bm25_searcher = BM25Searcher(active_documents, include_tags=True)
+                try:
+                    if self.method == "bm25":
+                        self.searcher = self._bm25_searcher
+                    elif self.method == "dense":
+                        self.searcher = DenseSearcher(active_documents, model_name=dense_model, device=device)
+                    else:
+                        hybrid = HybridSearcher(
+                            self._bm25_searcher,
+                            DenseSearcher(active_documents, model_name=dense_model, device=device),
+                        )
+                        self.searcher = (
+                            RerankedHybridSearcher(hybrid, model_name=reranker_model, device=device)
+                            if self.method == "reranked"
+                            else hybrid
+                        )
+                except Exception as exc:
+                    print(
+                        f"[PolicyRetriever] Init '{self.method}' failed ({exc}); falling back to 'bm25'."
+                    )
+                    self.searcher = self._bm25_searcher
+                    self.active_method = "bm25"
+                    self.fallback_used = True
 
         # Build a lightweight unified lexical index over all documents (active + inactive)
         # so expired/superseded policies with ANY doc_id or year can be surfaced when
@@ -204,25 +219,51 @@ class PolicyRetriever:
         matched_inactive.sort(key=lambda item: item[0], reverse=True)
         return [doc for _, doc in matched_inactive[:top_k]]
 
-    def _search(self, query: str, top_k: int) -> List[RetrievedDocument]:
-        if self.method == "tfidf":
-            scored_docs = self.indexer.search(query, top_k=max(top_k * 2, 6))
-            return [
-                doc.model_copy(update={"score": round(score, 4)})
-                for doc, score in scored_docs
-                if is_document_temporally_active(doc)
-            ][:top_k]
+    def _search_tfidf(self, query: str, top_k: int) -> List[RetrievedDocument]:
+        scored_docs = self.indexer.search(query, top_k=max(top_k * 2, 6))
+        return [
+            doc.model_copy(update={"score": round(score, 4)})
+            for doc, score in scored_docs
+            if is_document_temporally_active(doc)
+        ][:top_k]
 
-        if not self.searcher:
-            return []
-
-        hits = self.searcher.search(query, top_k=top_k)
+    def _run_searcher_active(self, searcher: Any, query: str, top_k: int) -> List[RetrievedDocument]:
+        hits = searcher.search(query, top_k=top_k)
         documents_by_id = {doc.doc_id: doc for doc in self.indexer.documents}
         return [
             documents_by_id[hit.document.doc_id].model_copy(update={"score": round(hit.score, 6)})
             for hit in hits
             if hit.document.doc_id in documents_by_id and is_document_temporally_active(documents_by_id[hit.document.doc_id])
         ]
+
+    def _search(self, query: str, top_k: int) -> List[RetrievedDocument]:
+        if self.active_method == "tfidf" or not self.searcher:
+            self.last_method_used = "tfidf"
+            return self._search_tfidf(query, top_k)
+
+        try:
+            active_hits = self._run_searcher_active(self.searcher, query, top_k)
+            if active_hits:
+                self.last_method_used = self.active_method
+                return active_hits
+        except Exception as exc:
+            print(f"[PolicyRetriever] '{self.active_method}' search error ({exc}); trying fallback cascade.")
+
+        # Cascade fallback: dense/hybrid/reranked -> bm25 -> tfidf
+        if self._bm25_searcher is not None and self.searcher is not self._bm25_searcher:
+            try:
+                bm25_hits = self._run_searcher_active(self._bm25_searcher, query, top_k)
+                if bm25_hits:
+                    self.last_method_used = "bm25"
+                    self.fallback_used = True
+                    return bm25_hits
+            except Exception as exc:
+                print(f"[PolicyRetriever] BM25 fallback error ({exc}); falling back to 'tfidf'.")
+
+        self.last_method_used = "tfidf"
+        if self.method != "tfidf":
+            self.fallback_used = True
+        return self._search_tfidf(query, top_k)
 
     def retrieve(
         self,

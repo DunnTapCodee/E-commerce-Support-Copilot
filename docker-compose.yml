@@ -15,7 +15,7 @@ services:
       - ./ML-model:/app/ML-model
     environment:
       - PORT=8005
-      - INTENT_MODEL_DIR=/app/artifacts/models/intent
+      - INTENT_MODEL_DIR=${INTENT_MODEL_DIR:-/app/artifacts/models/intent}
       - INTENT_ROUTING_MODE=${INTENT_ROUTING_MODE:-router}
       - INTENT_BACKEND=${INTENT_BACKEND:-llm}
       - LLM_PROVIDER=${LLM_PROVIDER:-openai_compatible}

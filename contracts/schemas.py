@@ -66,10 +66,14 @@ class IntentPredictionRequest(BaseModel):
 class IntentPredictionResponse(BaseModel):
     """Prediction output from intent_service."""
     intent: str = Field(..., description="Predicted intent name")
-    confidence: float = Field(ge=0.0, le=1.0, description="Prediction confidence score")
+    confidence: float = Field(ge=0.0, le=1.0, description="Calibrated probability (ML) or clarity-mapped score (LLM)")
     is_in_scope: bool = Field(..., description="Whether intent belongs to operational scope")
     language: Optional[str] = None
     model_name: Optional[str] = None
+    confidence_source: Optional[str] = Field(
+        default=None,
+        description="Origin of confidence: 'llm_clarity', 'calibrated_ml', or 'semantic_fallback'",
+    )
     latency_ms: Optional[float] = Field(default=None, ge=0)
     all_probabilities: Dict[str, float] = Field(
         default_factory=dict,

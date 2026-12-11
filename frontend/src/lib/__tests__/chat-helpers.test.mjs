@@ -217,3 +217,85 @@ test('computeTourPopoverPosition places tooltip cleanly beside target and clamps
   assert.ok(fallbackPos.left >= 16 && fallbackPos.left + popover.width <= viewport.width - 16);
   assert.ok(fallbackPos.top >= 16 && fallbackPos.top + popover.height <= viewport.height - 16);
 });
+
+
+test('resolveSessionAttentionStatus and resolveSessionBadges support parallel live_chat + needs_reconciliation', () => {
+  const combinedBadges = helpers.resolveSessionBadges({
+    hasPendingDraft: true,
+    isLiveChat: true,
+    needsReconciliation: true,
+    predictedIntent: 'human_agent',
+    guardrailAction: 'ESCALATE_HUMAN',
+  });
+  assert.deepEqual(
+    combinedBadges.map((b) => b.shortLabel),
+    ['Chat trực tiếp', 'Cần đối soát']
+  );
+
+  const liveOnlyBadges = helpers.resolveSessionBadges({
+    hasPendingDraft: true,
+    isLiveChat: true,
+    needsReconciliation: false,
+    predictedIntent: 'human_agent',
+    guardrailAction: 'ESCALATE_HUMAN',
+  });
+  assert.deepEqual(liveOnlyBadges.map((b) => b.shortLabel), ['Chat trực tiếp']);
+
+  const refundStatus = helpers.resolveSessionAttentionStatus({
+    hasPendingDraft: true,
+    isLiveChat: false,
+    guardrailAction: 'DIRECT_REFUND_FORM',
+  });
+  assert.equal(refundStatus.kind, 'needs_reconciliation');
+  assert.equal(refundStatus.shortLabel, 'Cần đối soát');
+
+  const escStatus = helpers.resolveSessionAttentionStatus({
+    hasPendingDraft: true,
+    isLiveChat: false,
+    guardrailAction: 'ESCALATE_HUMAN',
+    predictedIntent: 'track_order',
+  });
+  assert.equal(escStatus.kind, 'needs_attention');
+  assert.equal(escStatus.shortLabel, 'Cần xử lý');
+
+  const draftStatus = helpers.resolveSessionAttentionStatus({
+    hasPendingDraft: true,
+    isLiveChat: false,
+    guardrailAction: 'PROCEED_TO_LLM',
+  });
+  assert.equal(draftStatus.kind, 'pending_draft');
+  assert.equal(draftStatus.shortLabel, 'Chờ duyệt');
+});
+
+test('formatIntentConfidenceLabel distinguishes LLM clarity from calibrated ML probability', () => {
+  assert.equal(
+    helpers.formatIntentConfidenceLabel({
+      intent: 'track_order',
+      confidence: 1.0,
+      is_in_scope: true,
+      model_name: 'huutantv1/deepseek-v4.1-flash',
+      confidence_source: 'llm_clarity',
+    }),
+    'Rõ ý (LLM)'
+  );
+  assert.equal(
+    helpers.formatIntentConfidenceLabel({
+      intent: 'track_order',
+      confidence: 0.45,
+      is_in_scope: true,
+      model_name: 'huutantv1/deepseek-v4.1-flash',
+      confidence_source: 'llm_clarity',
+    }),
+    'Mơ hồ (LLM)'
+  );
+  assert.equal(
+    helpers.formatIntentConfidenceLabel({
+      intent: 'track_order',
+      confidence: 0.78,
+      is_in_scope: true,
+      model_name: 'tfidf_logreg_numpy_vi',
+      confidence_source: 'calibrated_ml',
+    }),
+    '78% (ML calibrated)'
+  );
+});

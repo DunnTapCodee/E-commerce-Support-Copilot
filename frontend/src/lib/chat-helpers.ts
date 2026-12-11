@@ -1,10 +1,178 @@
-import type { ChatMessage } from '../types';
+import type { ChatMessage, GatewayResponse, IntentPredictionResponse } from '../types';
 
 export interface CustomerActivityMeta {
   updatedAt: string;
   hasPendingDraft: boolean;
+  isLiveChat?: boolean;
+  needsReconciliation?: boolean;
+  needsAttention?: boolean;
+  guardrailAction?: string | null;
+  predictedIntent?: string | null;
+  generationMode?: string | null;
   lastTitle?: string;
   messageCount?: number;
+}
+
+export type SessionAttentionKind =
+  | 'live_chat'
+  | 'needs_reconciliation'
+  | 'needs_attention'
+  | 'pending_draft'
+  | 'idle';
+
+export interface SessionAttentionStatus {
+  kind: SessionAttentionKind;
+  shortLabel: string;
+  customerBannerLabel: string;
+  requiresAction: boolean;
+}
+
+export interface SessionBadgeItem {
+  kind: Exclude<SessionAttentionKind, 'idle'>;
+  shortLabel: string;
+  bannerLabel: string;
+}
+
+const RECONCILIATION_INTENTS = new Set([
+  'request_refund',
+  'payment_issue',
+  'cancel_order',
+  'return_product',
+]);
+
+export function hasReconciliationInResponse(resp?: Partial<GatewayResponse> | null): boolean {
+  if (!resp) return false;
+  return (
+    resp.guardrail?.action_type === 'DIRECT_REFUND_FORM' ||
+    Boolean(resp.pending_action) ||
+    RECONCILIATION_INTENTS.has(String(resp.intent?.intent || ''))
+  );
+}
+
+/**
+ * Derive parallel operational badges (communication channel + pending business task):
+ * - 'live_chat': customer asked for human agent or staff enabled live chat mode
+ * - 'needs_reconciliation': financial lock (DIRECT_REFUND_FORM) or return/cancel/refund order check
+ * - 'needs_attention': non-live-chat safety escalation (ESCALATE_HUMAN)
+ * - 'pending_draft': normal AI Copilot draft ready for staff review
+ */
+export function resolveSessionBadges(input: {
+  hasPendingDraft?: boolean;
+  isLiveChat?: boolean;
+  needsReconciliation?: boolean;
+  needsAttention?: boolean;
+  guardrailAction?: string | null;
+  predictedIntent?: string | null;
+  generationMode?: string | null;
+  hasPendingOrderAction?: boolean;
+}): SessionBadgeItem[] {
+  const badges: SessionBadgeItem[] = [];
+  const isLive =
+    Boolean(input.isLiveChat) ||
+    input.generationMode === 'live_chat_handover' ||
+    (input.guardrailAction === 'ESCALATE_HUMAN' && input.predictedIntent === 'human_agent');
+
+  const needsRecon =
+    Boolean(input.needsReconciliation) ||
+    input.guardrailAction === 'DIRECT_REFUND_FORM' ||
+    Boolean(input.hasPendingOrderAction) ||
+    RECONCILIATION_INTENTS.has(String(input.predictedIntent || ''));
+
+  const hasDraft = Boolean(input.hasPendingDraft);
+  const needsAttn =
+    Boolean(input.needsAttention) ||
+    (hasDraft &&
+      input.guardrailAction === 'ESCALATE_HUMAN' &&
+      input.predictedIntent !== 'human_agent' &&
+      input.generationMode !== 'live_chat_handover');
+
+  if (isLive) {
+    badges.push({
+      kind: 'live_chat',
+      shortLabel: 'Chat trực tiếp',
+      bannerLabel: 'Đang chat trực tiếp với nhân viên',
+    });
+  }
+  if (needsRecon) {
+    badges.push({
+      kind: 'needs_reconciliation',
+      shortLabel: 'Cần đối soát',
+      bannerLabel: 'Cần nhân viên đối soát đơn / hoàn tiền',
+    });
+  } else if (needsAttn) {
+    badges.push({
+      kind: 'needs_attention',
+      shortLabel: 'Cần xử lý',
+      bannerLabel: 'Cần nhân viên xử lý trực tiếp',
+    });
+  } else if (hasDraft && !isLive) {
+    badges.push({
+      kind: 'pending_draft',
+      shortLabel: 'Chờ duyệt',
+      bannerLabel: 'Có bản nháp chờ duyệt',
+    });
+  }
+
+  return badges;
+}
+
+/**
+ * Primary single-status summary derived from resolveSessionBadges().
+ */
+export function resolveSessionAttentionStatus(input: {
+  hasPendingDraft?: boolean;
+  isLiveChat?: boolean;
+  needsReconciliation?: boolean;
+  needsAttention?: boolean;
+  guardrailAction?: string | null;
+  predictedIntent?: string | null;
+  generationMode?: string | null;
+  hasPendingOrderAction?: boolean;
+}): SessionAttentionStatus {
+  const badges = resolveSessionBadges(input);
+  if (badges.length === 0) {
+    return {
+      kind: 'idle',
+      shortLabel: '',
+      customerBannerLabel: '',
+      requiresAction: false,
+    };
+  }
+  const primary = badges[0];
+  return {
+    kind: primary.kind,
+    shortLabel: primary.shortLabel,
+    customerBannerLabel: primary.bannerLabel,
+    requiresAction: true,
+  };
+}
+
+/**
+ * Format Intent confidence honestly:
+ * - Calibrated ML backend shows temperature-scaled probability (%)
+ * - Primary LLM backend shows qualitative clarity ('Rõ ý' / 'Mơ hồ') instead of pseudo-probabilities
+ */
+export function formatIntentConfidenceLabel(
+  intent?: Partial<IntentPredictionResponse> | null
+): string {
+  if (!intent) return '—';
+  const modelLow = String(intent.model_name || '').toLowerCase();
+  const isCalibratedMl =
+    intent.confidence_source === 'calibrated_ml' ||
+    modelLow.includes('tfidf') ||
+    modelLow.includes('numpy') ||
+    modelLow.includes('onnx') ||
+    modelLow.includes('sklearn') ||
+    modelLow.includes('legacy_baseline');
+
+  const conf = Number(intent.confidence ?? 0);
+  if (isCalibratedMl) {
+    return `${Math.round(conf * 100)}% (ML calibrated)`;
+  }
+  if (!intent.is_in_scope || intent.intent === 'out_of_scope') {
+    return 'Ngoài phạm vi (LLM)';
+  }
+  return conf >= 0.6 ? 'Rõ ý (LLM)' : 'Mơ hồ (LLM)';
 }
 
 /**
@@ -55,8 +223,10 @@ export function sortCustomersByNewestActivity<T extends { id?: string; customer_
   return [...customers].sort((a, b) => {
     const actA = activityMap[getKey(a)];
     const actB = activityMap[getKey(b)];
-    if (actA?.hasPendingDraft && !actB?.hasPendingDraft) return -1;
-    if (!actA?.hasPendingDraft && actB?.hasPendingDraft) return 1;
+    const attA = actA ? resolveSessionAttentionStatus(actA).requiresAction : false;
+    const attB = actB ? resolveSessionAttentionStatus(actB).requiresAction : false;
+    if (attA && !attB) return -1;
+    if (!attA && attB) return 1;
     const timeA = actA?.updatedAt ? new Date(actA.updatedAt).getTime() : 0;
     const timeB = actB?.updatedAt ? new Date(actB.updatedAt).getTime() : 0;
     if (timeA !== timeB) return timeB - timeA;

@@ -188,24 +188,41 @@ class IntentPredictor:
 
         self.backends = {}
         self.metadata = {}
+        self.fallback_backends = {}
+        self.fallback_metadata = {}
         self.legacy_model = None
         self.is_legacy = False
 
-        router_dir = self.model_dir / 'router'
-        if router_dir.exists() and (router_dir / 'meta.json').exists():
-            self.router = LanguageRouter.load(router_dir)
-            for lang in (('multi',) if self.routing_mode == 'multilingual' else ('vi', 'en')):
-                path = self.model_dir / lang
-                if (path / 'meta.json').exists():
-                    meta = json.loads((path / 'meta.json').read_text())
-                    if meta.get('backend') in BACKENDS:
-                        self.backends[lang] = BACKENDS[meta['backend']](path, meta)
-                        self.metadata[lang] = meta
-            if not self.backends:
-                self._load_legacy_model(raw_source)
-        else:
-            self.router = LanguageRouter()
+        router, self.backends, self.metadata = self._load_routed_dir(self.model_dir)
+        self.router = router or LanguageRouter()
+
+        if model_source is None:
+            fallback_dir = Path(os.getenv('INTENT_FALLBACK_MODEL_DIR', str(ROOT / 'artifacts/models/intent')))
+            if fallback_dir.exists() and fallback_dir.resolve() != self.model_dir.resolve():
+                _, self.fallback_backends, self.fallback_metadata = self._load_routed_dir(fallback_dir)
+            if not self.fallback_backends:
+                self._load_legacy_model(None)
+        elif not self.backends:
             self._load_legacy_model(raw_source)
+
+    def _load_routed_dir(self, base_dir: Path):
+        """Load LanguageRouter and calibrated backends from a routed model directory."""
+        router_dir = base_dir / 'router'
+        if not (router_dir.exists() and (router_dir / 'meta.json').exists()):
+            return None, {}, {}
+        router = LanguageRouter.load(router_dir)
+        backends, metadata = {}, {}
+        for lang in (('multi',) if self.routing_mode == 'multilingual' else ('vi', 'en')):
+            path = base_dir / lang
+            if (path / 'meta.json').exists():
+                meta = json.loads((path / 'meta.json').read_text(encoding='utf-8'))
+                if meta.get('backend') in BACKENDS:
+                    try:
+                        backends[lang] = BACKENDS[meta['backend']](path, meta)
+                        metadata[lang] = meta
+                    except Exception as exc:
+                        logger.warning("[IntentPredictor] Failed to load %s backend at %s: %s", lang, path, exc)
+        return router, backends, metadata
 
     def _load_legacy_model(self, model_source):
         """Fallback to local model (3-component or single-pipeline) if Module 1 artifacts are not yet deployed."""
@@ -260,15 +277,19 @@ class IntentPredictor:
         """Return True when at least one local ML artifact backend is loaded."""
         if is_fault_active("intent_ml_unavailable"):
             return False
-        return bool(self.backends) or (self.legacy_model is not None)
+        return bool(self.backends) or bool(self.fallback_backends) or (self.legacy_model is not None)
 
     @property
     def models(self):
         openai_model = get_default_openai_model()
         ml_models = (
             {lang: meta["method"] for lang, meta in self.metadata.items()}
-            if (not self.is_legacy and self.metadata)
-            else ({"legacy": "baseline_sklearn"} if self.legacy_model is not None else {})
+            if self.metadata
+            else (
+                {lang: meta["method"] for lang, meta in self.fallback_metadata.items()}
+                if self.fallback_metadata
+                else ({"legacy": "baseline_sklearn"} if self.legacy_model is not None else {})
+            )
         )
         if self.intent_backend == "llm":
             info: dict = {"primary": f"openai_compatible:{openai_model}"}
@@ -286,35 +307,51 @@ class IntentPredictor:
     def is_loaded(self):
         return (self.intent_backend in {"llm", "hybrid"}) or self.has_ml_artifacts
 
+    @staticmethod
+    def _infer_routed_backend(backend, meta: dict, text: str, language: str, start: float) -> IntentPredictionResponse:
+        """Execute a single routed ML backend and build a calibrated IntentPredictionResponse."""
+        probs = np.asarray(backend.predict_proba(text), dtype=float)
+        if probs.shape != (len(meta['classes']),) or not np.isfinite(probs).all() or (probs < 0).any():
+            raise ValueError('Backend returned invalid probabilities')
+        best = int(probs.argmax())
+        intent = meta['classes'][best]
+        conf = float(probs[best])
+        top_probs = {meta['classes'][i]: round(float(probs[i]), 4) for i in np.argsort(probs)[::-1][:5]}
+        return IntentPredictionResponse(
+            intent=intent,
+            confidence=conf,
+            is_in_scope=intent in TARGET_INTENTS and intent != OOS_LABEL,
+            all_probabilities=top_probs,
+            language=language,
+            model_name=meta.get('method', 'module1_model'),
+            confidence_source="calibrated_ml",
+            latency_ms=(time.perf_counter() - start) * 1000,
+        )
+
     def _predict_ml(self, query: str) -> IntentPredictionResponse:
-        """Execute legacy/module 1 ML model pipeline with unaccented normalizer."""
+        """Execute primary routed ML backend (ONNX), falling back to TF-IDF/LinearSVC on failure."""
         start = time.perf_counter()
         raw_text = query.strip()
         norm_text, was_norm = normalize_vietnamese_query(raw_text)
         text = preprocess(norm_text) if callable(globals().get("preprocess")) else norm_text
         language = self.router.detect(raw_text)
+        key = 'multi' if self.routing_mode == 'multilingual' else language
 
-        # 1. Module 1 Multi-backend inference
-        if not self.is_legacy and self.backends:
-            key = 'multi' if self.routing_mode == 'multilingual' else language
-            meta = self.metadata.get(key)
-            if meta:
-                probs = np.asarray(self.backends[key].predict_proba(text), dtype=float)
-                if probs.shape != (len(meta['classes']),) or not np.isfinite(probs).all() or (probs < 0).any():
-                    raise ValueError('Backend returned invalid probabilities')
-                best = int(probs.argmax())
-                intent = meta['classes'][best]
-                conf = float(probs[best])
-                top_probs = {meta['classes'][i]: round(float(probs[i]), 4) for i in np.argsort(probs)[::-1][:5]}
-                return IntentPredictionResponse(
-                    intent=intent,
-                    confidence=conf,
-                    is_in_scope=intent in TARGET_INTENTS and intent != OOS_LABEL,
-                    all_probabilities=top_probs,
-                    language=language,
-                    model_name=meta.get('method', 'module1_model'),
-                    latency_ms=(time.perf_counter() - start) * 1000,
+        # 1. Primary routed backend (e.g. xlmr_vi_direct / roberta ONNX)
+        if key in self.backends and key in self.metadata:
+            try:
+                return self._infer_routed_backend(self.backends[key], self.metadata[key], text, language, start)
+            except Exception as exc:
+                logger.warning("[IntentPredictor] Primary ML backend '%s' failed (%s); falling back to TF-IDF.", key, exc)
+
+        # 1b. Secondary routed fallback (numpy_linear TF-IDF)
+        if key in self.fallback_backends and key in self.fallback_metadata:
+            try:
+                return self._infer_routed_backend(
+                    self.fallback_backends[key], self.fallback_metadata[key], text, language, start
                 )
+            except Exception as exc:
+                logger.warning("[IntentPredictor] Secondary TF-IDF backend '%s' failed (%s).", key, exc)
 
         # 2. Legacy baseline inference
         if self.legacy_model is not None:
@@ -363,6 +400,7 @@ class IntentPredictor:
                 all_probabilities=top_probs,
                 language=language,
                 model_name="legacy_baseline",
+                confidence_source="calibrated_ml",
                 latency_ms=(time.perf_counter() - start) * 1000,
             )
 

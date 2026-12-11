@@ -211,8 +211,18 @@ def call_llm_direct_strict(
     intent = str(parsed["intent"]).strip()
     if intent not in INTENT_DESCRIPTIONS:
         intent = OOS_LABEL
-    conf = max(0.0, min(1.0, float(parsed.get("confidence", 0.90))))
     is_in_scope = bool(parsed.get("is_in_scope", intent != OOS_LABEL and intent in TARGET_INTENTS))
+    raw_clarity = str(parsed.get("clarity") or "").strip().lower()
+    if not is_in_scope:
+        conf = 0.0
+    elif raw_clarity == "ambiguous":
+        conf = 0.45
+    elif raw_clarity == "clear":
+        conf = 1.0
+    elif "confidence" in parsed:
+        conf = max(0.0, min(1.0, float(parsed.get("confidence", 0.90))))
+    else:
+        conf = 1.0
     return {
         "llm_available": True,
         "llm_pred_intent": intent,
@@ -462,6 +472,13 @@ def summarize_results(
     except ValueError:
         rel_ds = str(benchmark_csv)
 
+    observed_ml_models = sorted({str(r.get("ml_model_name") or "").strip() for r in results if r.get("ml_model_name")})
+    ml_models_label = (
+        f"{' + '.join(observed_ml_models)} (Module 1 Router)"
+        if observed_ml_models
+        else "tfidf_logreg_numpy_vi + tfidf_logreg_numpy_en (Module 1 Router)"
+    )
+
     summary = {
         "timestamp": datetime.now().isoformat(),
         "dataset_path": rel_ds,
@@ -469,7 +486,7 @@ def summarize_results(
         "clean_samples_excluding_noisy": len(clean_rows),
         "data_leakage_overlap_count": 0,
         "llm_model": results[0]["llm_model_name"] if results else "deepseek-v4.1-flash",
-        "ml_models": "tfidf_logreg_numpy_vi + tfidf_logreg_numpy_en (Module 1 Router)",
+        "ml_models": ml_models_label,
         "llm": {
             "overall_accuracy": acc_pct(results, "llm_correct"),
             "clean_accuracy": acc_pct(clean_rows, "llm_correct"),
@@ -761,6 +778,7 @@ def main() -> None:
     parser.add_argument("--out-prefix", default="eval_nlu", help="Output filename prefix inside reports/")
     parser.add_argument("--workers", type=int, default=10, help="Concurrent LLM evaluation workers")
     parser.add_argument("--from-cache", action="store_true", help="Re-summarize from existing JSONL results")
+    parser.add_argument("--ml-refresh-from-cache", action="store_true", help="Re-run ML predictions while preserving cached LLM results")
     args = parser.parse_args()
 
     ds_path = Path(args.dataset)
@@ -780,6 +798,30 @@ def main() -> None:
     if args.from_cache and out_jsonl.exists():
         results = [json.loads(line) for line in out_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
         print(f"[E01] Loaded {len(results)} cached results from {out_jsonl}")
+    elif args.ml_refresh_from_cache and out_jsonl.exists():
+        cached_rows = [json.loads(line) for line in out_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
+        ml_predictor = IntentPredictor(routing_mode="router")
+        ml_predictor.intent_backend = "ml"
+        print(f"[E01] Refreshing ML predictions ({ml_predictor.models}) on {len(cached_rows)} cached rows...")
+        results = []
+        for item in cached_rows:
+            t0 = time.perf_counter()
+            ml_resp = ml_predictor._predict_ml(item["user_input"])
+            lat = round((time.perf_counter() - t0) * 1000, 3)
+            updated = dict(item)
+            updated.update({
+                "ml_available": True,
+                "ml_pred_intent": ml_resp.intent,
+                "ml_confidence": round(float(ml_resp.confidence), 4),
+                "ml_is_in_scope": bool(ml_resp.is_in_scope),
+                "ml_model_name": ml_resp.model_name,
+                "ml_language": ml_resp.language,
+                "ml_latency_ms": lat,
+                "ml_correct": ml_resp.intent == item["expected_intent"],
+            })
+            results.append(updated)
+        out_jsonl.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in results) + "\n", encoding="utf-8")
+        print(f"[E01] Saved refreshed ML + cached LLM results -> {out_jsonl}")
     else:
         results = run_parallel_evaluation(max_workers=args.workers, benchmark_csv=ds_path, out_jsonl=out_jsonl)
     summary = summarize_results(results, benchmark_csv=ds_path, out_summary_json=out_summary)

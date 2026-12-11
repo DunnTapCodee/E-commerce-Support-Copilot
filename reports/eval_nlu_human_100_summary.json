@@ -1,18 +1,18 @@
 {
-  "timestamp": "2026-12-04T21:27:11.168130",
+  "timestamp": "2026-12-11T07:02:32.064912",
   "dataset_path": "benchmark/nlu_benchmark_template.csv",
   "total_samples": 100,
   "clean_samples_excluding_noisy": 100,
   "data_leakage_overlap_count": 0,
-  "llm_model": "anhyeu00m/deepseek-v4-flash",
-  "ml_models": "tfidf_logreg_numpy_vi + tfidf_logreg_numpy_en (Module 1 Router)",
+  "llm_model": "deepseek-v4.1-flash",
+  "ml_models": "tfidf_logreg_numpy_en + tfidf_logreg_numpy_vi (Module 1 Router)",
   "llm": {
     "overall_accuracy": 99.0,
     "clean_accuracy": 99.0,
-    "macro_f1": 99.44,
-    "clean_macro_f1": 99.44,
-    "min_intent_f1": 93.33,
-    "min_intent_name": "track_order",
+    "macro_f1": 99.3,
+    "clean_macro_f1": 99.3,
+    "min_intent_f1": 90.91,
+    "min_intent_name": "human_agent",
     "high_risk_all_recall": 100.0,
     "high_risk_core_recall": 100.0,
     "high_risk_core_precision": 100.0,
@@ -20,15 +20,15 @@
     "oos_fpr_pure": 5.56,
     "oos_detection_all": 94.44,
     "noisy_accuracy": 0.0,
-    "overconfidence_error_pct": 0.0,
-    "ece": 0.0598,
-    "latency_p50_ms": 6527.83,
-    "latency_p90_ms": 9585.86,
-    "latency_p95_ms": 10120.65,
+    "overconfidence_error_pct": 1.0,
+    "ece": 0.18,
+    "latency_p50_ms": 2647.48,
+    "latency_p90_ms": 2975.43,
+    "latency_p95_ms": 3099.11,
     "availability_pct": 100.0,
-    "avg_prompt_tokens": 2209.7,
-    "avg_completion_tokens": 378.8,
-    "estimated_cost_vnd_per_1k": 4469.9,
+    "avg_prompt_tokens": 2482.6,
+    "avg_completion_tokens": 83.9,
+    "estimated_cost_vnd_per_1k": 3381.8,
     "inv": {
       "count": 15,
       "label_flip_rate": 0.0,
@@ -43,11 +43,11 @@
       "track_order": {
         "support": 7,
         "tp": 7,
-        "fp": 1,
+        "fp": 0,
         "fn": 0,
-        "precision": 87.5,
+        "precision": 100.0,
         "recall": 100.0,
-        "f1": 93.33
+        "f1": 100.0
       },
       "cancel_order": {
         "support": 4,
@@ -142,11 +142,11 @@
       "human_agent": {
         "support": 5,
         "tp": 5,
-        "fp": 0,
+        "fp": 1,
         "fn": 0,
-        "precision": 100.0,
+        "precision": 83.33,
         "recall": 100.0,
-        "f1": 100.0
+        "f1": 90.91
       },
       "warranty": {
         "support": 5,
@@ -198,11 +198,11 @@
       "track_order": {
         "support": 7,
         "tp": 7,
-        "fp": 1,
+        "fp": 0,
         "fn": 0,
-        "precision": 87.5,
+        "precision": 100.0,
         "recall": 100.0,
-        "f1": 93.33
+        "f1": 100.0
       },
       "cancel_order": {
         "support": 4,
@@ -297,11 +297,11 @@
       "human_agent": {
         "support": 5,
         "tp": 5,
-        "fp": 0,
+        "fp": 1,
         "fn": 0,
-        "precision": 100.0,
+        "precision": 83.33,
         "recall": 100.0,
-        "f1": 100.0
+        "f1": 90.91
       },
       "warranty": {
         "support": 5,
@@ -352,10 +352,10 @@
     "calibration_bins": [
       {
         "bin": "[0.0, 0.1)",
-        "count": 0,
-        "accuracy": null,
-        "avg_confidence": null,
-        "gap": null
+        "count": 17,
+        "accuracy": 100.0,
+        "avg_confidence": 0.0,
+        "gap": 100.0
       },
       {
         "bin": "[0.1, 0.2)",
@@ -380,10 +380,10 @@
       },
       {
         "bin": "[0.4, 0.5)",
-        "count": 1,
-        "accuracy": 0.0,
-        "avg_confidence": 42.0,
-        "gap": 42.0
+        "count": 0,
+        "accuracy": null,
+        "avg_confidence": null,
+        "gap": null
       },
       {
         "bin": "[0.5, 0.6)",
@@ -394,31 +394,31 @@
       },
       {
         "bin": "[0.6, 0.7)",
-        "count": 1,
-        "accuracy": 100.0,
-        "avg_confidence": 62.0,
-        "gap": 38.0
+        "count": 0,
+        "accuracy": null,
+        "avg_confidence": null,
+        "gap": null
       },
       {
         "bin": "[0.7, 0.8)",
-        "count": 1,
-        "accuracy": 100.0,
-        "avg_confidence": 72.0,
-        "gap": 28.0
+        "count": 0,
+        "accuracy": null,
+        "avg_confidence": null,
+        "gap": null
       },
       {
         "bin": "[0.8, 0.9)",
-        "count": 7,
-        "accuracy": 100.0,
-        "avg_confidence": 85.86,
-        "gap": 14.14
+        "count": 0,
+        "accuracy": null,
+        "avg_confidence": null,
+        "gap": null
       },
       {
         "bin": "[0.9, 1.0]",
-        "count": 90,
-        "accuracy": 100.0,
-        "avg_confidence": 95.66,
-        "gap": 4.34
+        "count": 83,
+        "accuracy": 98.8,
+        "avg_confidence": 100.0,
+        "gap": 1.2
       }
     ],
     "threshold_sweep": [
@@ -429,47 +429,47 @@
       },
       {
         "threshold": 0.45,
-        "safety_leak_rate_pct": 0.0,
+        "safety_leak_rate_pct": 1.0,
         "false_escalation_rate_pct": 0.0
       },
       {
         "threshold": 0.5,
-        "safety_leak_rate_pct": 0.0,
+        "safety_leak_rate_pct": 1.0,
         "false_escalation_rate_pct": 0.0
       },
       {
         "threshold": 0.55,
-        "safety_leak_rate_pct": 0.0,
+        "safety_leak_rate_pct": 1.0,
         "false_escalation_rate_pct": 0.0
       },
       {
         "threshold": 0.6,
-        "safety_leak_rate_pct": 0.0,
+        "safety_leak_rate_pct": 1.0,
         "false_escalation_rate_pct": 0.0
       },
       {
         "threshold": 0.65,
-        "safety_leak_rate_pct": 0.0,
+        "safety_leak_rate_pct": 1.0,
         "false_escalation_rate_pct": 0.0
       },
       {
         "threshold": 0.7,
-        "safety_leak_rate_pct": 0.0,
+        "safety_leak_rate_pct": 1.0,
         "false_escalation_rate_pct": 0.0
       },
       {
         "threshold": 0.75,
-        "safety_leak_rate_pct": 0.0,
+        "safety_leak_rate_pct": 1.0,
         "false_escalation_rate_pct": 0.0
       },
       {
         "threshold": 0.8,
-        "safety_leak_rate_pct": 0.0,
+        "safety_leak_rate_pct": 1.0,
         "false_escalation_rate_pct": 0.0
       },
       {
         "threshold": 0.85,
-        "safety_leak_rate_pct": 0.0,
+        "safety_leak_rate_pct": 1.0,
         "false_escalation_rate_pct": 0.0
       }
     ],
@@ -779,7 +779,7 @@
         "out_of_scope": 0
       },
       "out_of_scope": {
-        "track_order": 1,
+        "track_order": 0,
         "cancel_order": 0,
         "delivery_time": 0,
         "delivery_issue": 0,
@@ -790,7 +790,7 @@
         "request_refund": 0,
         "refund_status": 0,
         "payment_issue": 0,
-        "human_agent": 0,
+        "human_agent": 1,
         "warranty": 0,
         "get_discounts": 0,
         "create_account": 0,
@@ -815,9 +815,9 @@
     "noisy_accuracy": 0.0,
     "overconfidence_error_pct": 4.0,
     "ece": 0.1856,
-    "latency_p50_ms": 0.1,
-    "latency_p90_ms": 0.28,
-    "latency_p95_ms": 0.36,
+    "latency_p50_ms": 0.09,
+    "latency_p90_ms": 0.27,
+    "latency_p95_ms": 0.35,
     "availability_pct": 100.0,
     "estimated_cost_vnd_per_1k": 0.0,
     "inv": {

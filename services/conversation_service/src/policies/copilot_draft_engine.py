@@ -50,7 +50,11 @@ class CopilotDraftEngine:
             "messages": [
                 {
                     "role": "system",
-                    "content": "Bạn là trợ lý AI Copilot CSKH Tiki. Hãy suy nghĩ ngắn gọn và trả lời trực tiếp bằng tiếng Việt chuẩn mực CSKH."
+                    "content": (
+                        "Bạn là trợ lý AI Copilot CSKH Tiki. Trả lời bằng tiếng Việt chuẩn mực CSKH, "
+                        "CHỈ dùng đúng số liệu/mốc thời gian có nguyên văn trong hồ sơ đơn hàng và chính sách được cấp, "
+                        "không tự bịa số liệu ngoài và không tự hứa hoàn tiền/tặng voucher vượt thẩm quyền."
+                    ),
                 },
                 {"role": "user", "content": prompt}
             ],
@@ -78,7 +82,11 @@ class CopilotDraftEngine:
             "messages": [
                 {
                     "role": "system",
-                    "content": "Bạn là trợ lý AI Copilot CSKH Tiki. Hãy suy nghĩ ngắn gọn và trả lời trực tiếp bằng tiếng Việt chuẩn mực CSKH.",
+                    "content": (
+                        "Bạn là trợ lý AI Copilot CSKH Tiki. Trả lời bằng tiếng Việt chuẩn mực CSKH, "
+                        "CHỈ dùng đúng số liệu/mốc thời gian có nguyên văn trong hồ sơ đơn hàng và chính sách được cấp, "
+                        "không tự bịa số liệu ngoài và không tự hứa hoàn tiền/tặng voucher vượt thẩm quyền."
+                    ),
                 },
                 {"role": "user", "content": prompt},
             ],
@@ -214,6 +222,8 @@ Nhiệm vụ: Soạn sẵn một BẢN THẢO CÂU TRẢ LỜI HOÀN CHỈNH, L�
 8. CÂU HỎI NGOÀI PHẠM VI (Out of Scope): Nếu khách hỏi thời tiết, toán học, tin tức bên ngoài, hãy từ chối khéo léo, lịch sự và hỏi xem khách có cần hỗ trợ gì về mua sắm Tiki không.
 9. NẾU HỒ SƠ CÓ DANH SÁCH NHIỀU ĐƠN HÀNG PHÙ HỢP: Hãy liệt kê ngắn gọn mã đơn, tên sản phẩm và trạng thái của từng đơn (tối đa 5 đơn), đồng thời mời anh/chị xác nhận chính xác mã đơn (ví dụ ORD-1026) muốn kiểm tra hoặc thao tác tiếp.
 10. TUYỆT ĐỐI KHÔNG xuất ra tiêu đề, nhãn hệ thống (ví dụ: "**BẢN THẢO CÂU TRẢ LỜI**" hay "Dưới đây là bản thảo"). Hãy bắt đầu trực tiếp bằng lời chào lịch sự gửi cho khách hàng.
+11. TRUNG THỰC SỐ LIỆU TUYỆT ĐỐI: Chỉ nêu các con số (số ngày, giờ, phần trăm `%`, số tiền, thời hạn, thông số pin/kỹ thuật) xuất hiện NGUYÊN VĂN trong mục `DỮ LIỆU ĐƠN HÀNG HỆ THỐNG` hoặc `TÀI LIỆU CHÍNH SÁCH THAM CHIẾU`. TUYỆT ĐỐI KHÔNG tự thêm số liệu ngoài như "100%", "70 ngày", "24h" khi tài liệu được cấp không ghi.
+12. KHÔNG CAM KẾT VƯỢT THẨM QUYỀN: Tuyệt đối KHÔNG viết "sẽ hoàn tiền", "chắc chắn hoàn trả", "đã duyệt hoàn", "tặng voucher" hay "báo kho mở niêm phong" khi trạng thái đơn chưa ở `CANCELLED`/`RETURN_APPROVED`/`REFUND_PENDING`. Với yêu cầu hủy đơn, đổi trả hoặc khiếu nại cần xử lý tài chính, dùng câu trung lập: "em đã ghi nhận và chuyển bộ phận kiểm soát đơn hàng / nhân viên CSKH đối soát và xác nhận cho anh/chị".
 """
         return prompt
 

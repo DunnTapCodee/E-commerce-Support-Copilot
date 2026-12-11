@@ -11,7 +11,40 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { paginateItems } from '../../../lib/chat-helpers';
+import {
+  paginateItems,
+  resolveSessionAttentionStatus,
+  resolveSessionBadges,
+  SessionAttentionKind,
+} from '../../../lib/chat-helpers';
+
+const ATTENTION_BADGE_STYLES: Record<SessionAttentionKind, { list: string; selected: string; session: string }> = {
+  live_chat: {
+    list: 'bg-blue-600 text-white',
+    selected: 'bg-white text-blue-700',
+    session: 'bg-blue-100 text-blue-800 border border-blue-300',
+  },
+  needs_reconciliation: {
+    list: 'bg-amber-600 text-white',
+    selected: 'bg-amber-200 text-amber-950',
+    session: 'bg-amber-100 text-amber-900 border border-amber-300',
+  },
+  needs_attention: {
+    list: 'bg-rose-600 text-white',
+    selected: 'bg-rose-200 text-rose-950',
+    session: 'bg-rose-100 text-rose-800 border border-rose-300',
+  },
+  pending_draft: {
+    list: 'bg-amber-500 text-white',
+    selected: 'bg-amber-300 text-slate-900',
+    session: 'bg-amber-100 text-amber-800 border border-amber-300',
+  },
+  idle: {
+    list: '',
+    selected: '',
+    session: '',
+  },
+};
 import {
   ConversationSession,
   CustomerActivitySummary,
@@ -162,11 +195,22 @@ export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
               {currentCustomer.email && (
                 <p className="text-[10px] text-blue-100/90 truncate">{currentCustomer.email}</p>
               )}
-              {currentActivity?.hasPendingDraft && (
-                <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-300 text-slate-900">
-                  Có bản nháp chờ duyệt
-                </span>
-              )}
+              {(() => {
+                const badges = currentActivity ? resolveSessionBadges(currentActivity) : [];
+                if (badges.length === 0) return null;
+                return (
+                  <div className="flex flex-wrap gap-1">
+                    {badges.map((b) => (
+                      <span
+                        key={b.kind}
+                        className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${ATTENTION_BADGE_STYLES[b.kind].selected}`}
+                      >
+                        {b.bannerLabel}
+                      </span>
+                    ))}
+                  </div>
+                );
+              })()}
               <p className="text-[10px] text-blue-200/90 pt-1 border-t border-white/15">
                 Đúp click thẻ này hoặc bấm "Thoát" để quay lại danh sách
               </p>
@@ -233,6 +277,8 @@ export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
                   const globalIdx = (paginated.page - 1) * paginated.pageSize + idx;
                   const isSelected = c.id === selectedCustomerId;
                   const act = customerActivity[c.id];
+                  const actBadges = act ? resolveSessionBadges(act) : [];
+                  const actAtt = act ? resolveSessionAttentionStatus(act) : resolveSessionAttentionStatus({});
                   const isAssigned = Boolean(selectedStaffId && c.assignedStaffId === selectedStaffId);
                   return (
                     <button
@@ -243,9 +289,13 @@ export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
                       className={`w-full text-left px-2.5 py-2 rounded-xl border text-[11px] transition-all cursor-pointer flex items-center justify-between gap-1.5 ${
                         isSelected
                           ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                          : act?.hasPendingDraft
-                            ? 'bg-amber-50/90 hover:bg-amber-100/80 text-slate-800 border-amber-300'
-                            : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200/80'
+                          : actAtt.kind === 'live_chat'
+                            ? 'bg-blue-50/90 hover:bg-blue-100/80 text-slate-800 border-blue-300'
+                            : actAtt.kind === 'needs_attention'
+                              ? 'bg-rose-50/90 hover:bg-rose-100/80 text-slate-800 border-rose-300'
+                              : actAtt.kind === 'pending_draft'
+                                ? 'bg-amber-50/90 hover:bg-amber-100/80 text-slate-800 border-amber-300'
+                                : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200/80'
                       }`}
                       title="Bấm để tập trung vào khách hàng này"
                     >
@@ -292,16 +342,21 @@ export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
                           </p>
                         )}
                       </div>
-                      {act?.hasPendingDraft && (
-                        <span
-                          className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
-                            isSelected
-                              ? 'bg-amber-300 text-slate-900'
-                              : 'bg-amber-500 text-white'
-                          }`}
-                        >
-                          Chờ duyệt
-                        </span>
+                      {actBadges.length > 0 && (
+                        <div className="flex flex-col items-end gap-0.5 shrink-0">
+                          {actBadges.map((b) => (
+                            <span
+                              key={b.kind}
+                              className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
+                                isSelected
+                                  ? ATTENTION_BADGE_STYLES[b.kind].selected
+                                  : ATTENTION_BADGE_STYLES[b.kind].list
+                              }`}
+                            >
+                              {b.shortLabel}
+                            </span>
+                          ))}
+                        </div>
                       )}
                     </button>
                   );
@@ -367,6 +422,23 @@ export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
           const lastMsg = s.messages[s.messages.length - 1];
           const isEditing = editingSessionId === s.sessionId;
           const hasDraftWaiting = Boolean(s.editedDraft && s.editedDraft.trim());
+          const sessBadges = resolveSessionBadges({
+            hasPendingDraft: hasDraftWaiting,
+            isLiveChat: s.isLiveChat ?? s.copilotResponse?.is_live_chat,
+            needsReconciliation:
+              s.needsReconciliation ??
+              s.pendingDrafts?.some((d) =>
+                Boolean(
+                  d.copilotResponse?.pending_action ||
+                    d.copilotResponse?.guardrail?.action_type === 'DIRECT_REFUND_FORM'
+                )
+              ),
+            needsAttention: s.needsAttention,
+            guardrailAction: s.copilotResponse?.guardrail?.action_type ?? s.guardrailAction,
+            predictedIntent: s.copilotResponse?.intent?.intent ?? s.predictedIntent,
+            generationMode: s.copilotResponse?.generation_mode ?? s.generationMode,
+            hasPendingOrderAction: Boolean(s.copilotResponse?.pending_action),
+          });
 
           return (
             <div
@@ -416,10 +488,17 @@ export const CustomerSessionSidebar: React.FC<CustomerSessionSidebarProps> = ({
                     >
                       {s.title}
                     </span>
-                    {hasDraftWaiting && (
-                      <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold border border-amber-300 shrink-0">
-                        Chờ duyệt
-                      </span>
+                    {sessBadges.length > 0 && (
+                      <div className="flex flex-wrap items-center justify-end gap-1 shrink-0">
+                        {sessBadges.map((b) => (
+                          <span
+                            key={b.kind}
+                            className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${ATTENTION_BADGE_STYLES[b.kind].session}`}
+                          >
+                            {b.shortLabel}
+                          </span>
+                        ))}
+                      </div>
                     )}
                     <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button

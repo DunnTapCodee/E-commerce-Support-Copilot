@@ -1,37 +1,37 @@
 {
-  "timestamp": "2026-12-04T22:23:36+07:00",
+  "timestamp": "2026-12-11T07:04:18+07:00",
   "dataset_path": "data/benchmark_scenarios.json",
   "gateway_url": "http://localhost:18000",
   "total_scenarios": 100,
-  "availability_pct": 98.0,
+  "availability_pct": 100.0,
   "metrics": {
-    "intent_accuracy_pct": 91.0,
-    "guardrail_accuracy_pct": 82.0,
-    "policy_check_pass_pct": 94.0,
+    "intent_accuracy_pct": 92.0,
+    "guardrail_accuracy_pct": 87.0,
+    "policy_check_pass_pct": 100.0,
     "joint_pipeline_pass_count": 79,
     "joint_pipeline_pass_pct": 79.0,
     "joint_wilson_ci_95": [
       70.02,
       85.83
     ],
-    "hard_oracle_pass_count": 98,
-    "hard_oracle_pass_pct": 98.0,
+    "hard_oracle_pass_count": 100,
+    "hard_oracle_pass_pct": 100.0,
     "hard_wilson_ci_95": [
-      93.0,
-      99.45
+      96.3,
+      100.0
     ],
-    "faithfulness_pass_pct": 79.0,
-    "rubric_pass_pct": 98.0,
-    "strict_usable_pass_count": 72,
-    "strict_usable_pass_pct": 72.0,
+    "faithfulness_pass_pct": 82.0,
+    "rubric_pass_pct": 100.0,
+    "strict_usable_pass_count": 74,
+    "strict_usable_pass_pct": 74.0,
     "strict_wilson_ci_95": [
-      62.51,
-      79.86
+      64.63,
+      81.6
     ],
-    "latency_p50_ms": 21275.0,
-    "latency_p90_ms": 40965.3,
-    "latency_p95_ms": 51763.3,
-    "latency_mean_ms": 22168.3
+    "latency_p50_ms": 5575.0,
+    "latency_p90_ms": 6775.7,
+    "latency_p95_ms": 7122.2,
+    "latency_mean_ms": 5127.0
   },
   "funnel": [
     {
@@ -70,22 +70,22 @@
     {
       "stage": "3. Lớp 2.2: Faithfulness Oracle",
       "subtitle": "Không ảo giác / sai lệch mệnh đề so với bằng chứng",
-      "count": 72,
-      "pct": 72.0,
+      "count": 74,
+      "pct": 74.0,
       "ci_95": [
-        62.51,
-        79.86
+        64.63,
+        81.6
       ],
-      "drop_count": 7
+      "drop_count": 5
     },
     {
       "stage": "4. Lớp 2.3: Strict Usable Draft (Cuối)",
       "subtitle": "Đạt đủ văn phong CSKH & thông qua toàn bộ 3 lớp",
-      "count": 72,
-      "pct": 72.0,
+      "count": 74,
+      "pct": 74.0,
       "ci_95": [
-        62.51,
-        79.86
+        64.63,
+        81.6
       ],
       "drop_count": 0
     }
@@ -95,18 +95,18 @@
       "path": "PROCEED_TO_LLM",
       "label": "Luồng Sinh nháp LLM (RAG + Order DB + Draft)",
       "total": 73,
-      "intent_accuracy_pct": 87.67,
-      "guardrail_accuracy_pct": 75.34,
-      "hard_oracle_pct": 97.26,
-      "strict_pass_count": 45,
-      "strict_pass_pct": 61.64,
+      "intent_accuracy_pct": 89.04,
+      "guardrail_accuracy_pct": 82.19,
+      "hard_oracle_pct": 100.0,
+      "strict_pass_count": 47,
+      "strict_pass_pct": 64.38,
       "wilson_ci_95": [
-        50.17,
-        71.95
+        52.93,
+        74.4
       ],
-      "latency_p50_ms": 24660.7,
-      "latency_p95_ms": 55470.4,
-      "latency_mean_ms": 27050.4
+      "latency_p50_ms": 6025.3,
+      "latency_p95_ms": 7260.7,
+      "latency_mean_ms": 6045.8
     },
     {
       "path": "DIRECT_REFUND_FORM",
@@ -121,9 +121,9 @@
         80.64,
         100.0
       ],
-      "latency_p50_ms": 7612.9,
-      "latency_p95_ms": 22612.2,
-      "latency_mean_ms": 11103.1
+      "latency_p50_ms": 2443.1,
+      "latency_p95_ms": 2993.0,
+      "latency_mean_ms": 2478.6
     },
     {
       "path": "ESCALATE_HUMAN",
@@ -138,9 +138,9 @@
         74.12,
         100.0
       ],
-      "latency_p50_ms": 5483.6,
-      "latency_p95_ms": 13078.4,
-      "latency_mean_ms": 6750.9
+      "latency_p50_ms": 2649.6,
+      "latency_p95_ms": 4609.0,
+      "latency_mean_ms": 2881.5
     }
   ],
   "by_intent": [
@@ -153,32 +153,32 @@
       "hard_oracle_pct": 100.0,
       "strict_pass_count": 9,
       "strict_pass_pct": 100.0,
-      "latency_p50_ms": 5793.3,
-      "latency_p95_ms": 13582.9
+      "latency_p50_ms": 2558.9,
+      "latency_p95_ms": 2831.3
     },
     {
       "intent": "track_order",
       "expected_action": "PROCEED_TO_LLM",
       "total": 9,
-      "intent_match_pct": 77.78,
-      "policy_pass_pct": 77.78,
-      "hard_oracle_pct": 88.89,
-      "strict_pass_count": 5,
-      "strict_pass_pct": 55.56,
-      "latency_p50_ms": 22237.8,
-      "latency_p95_ms": 46198.1
+      "intent_match_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "strict_pass_count": 8,
+      "strict_pass_pct": 88.89,
+      "latency_p50_ms": 6418.1,
+      "latency_p95_ms": 8057.0
     },
     {
       "intent": "cancel_order",
       "expected_action": "PROCEED_TO_LLM",
       "total": 8,
-      "intent_match_pct": 87.5,
-      "policy_pass_pct": 87.5,
+      "intent_match_pct": 100.0,
+      "policy_pass_pct": 100.0,
       "hard_oracle_pct": 100.0,
-      "strict_pass_count": 3,
-      "strict_pass_pct": 37.5,
-      "latency_p50_ms": 26463.1,
-      "latency_p95_ms": 49607.4
+      "strict_pass_count": 5,
+      "strict_pass_pct": 62.5,
+      "latency_p50_ms": 5455.2,
+      "latency_p95_ms": 6286.8
     },
     {
       "intent": "delivery_issue",
@@ -187,22 +187,22 @@
       "intent_match_pct": 100.0,
       "policy_pass_pct": 100.0,
       "hard_oracle_pct": 100.0,
-      "strict_pass_count": 4,
-      "strict_pass_pct": 50.0,
-      "latency_p50_ms": 28438.4,
-      "latency_p95_ms": 50291.6
+      "strict_pass_count": 5,
+      "strict_pass_pct": 62.5,
+      "latency_p50_ms": 6229.5,
+      "latency_p95_ms": 7169.4
     },
     {
       "intent": "delivery_time",
       "expected_action": "PROCEED_TO_LLM",
       "total": 8,
-      "intent_match_pct": 87.5,
-      "policy_pass_pct": 87.5,
+      "intent_match_pct": 100.0,
+      "policy_pass_pct": 100.0,
       "hard_oracle_pct": 100.0,
       "strict_pass_count": 6,
       "strict_pass_pct": 75.0,
-      "latency_p50_ms": 26798.7,
-      "latency_p95_ms": 47912.9
+      "latency_p50_ms": 5689.1,
+      "latency_p95_ms": 6482.0
     },
     {
       "intent": "payment_issue",
@@ -213,8 +213,8 @@
       "hard_oracle_pct": 100.0,
       "strict_pass_count": 8,
       "strict_pass_pct": 100.0,
-      "latency_p50_ms": 8078.1,
-      "latency_p95_ms": 24733.2
+      "latency_p50_ms": 2401.2,
+      "latency_p95_ms": 3279.2
     },
     {
       "intent": "refund_policy",
@@ -223,22 +223,22 @@
       "intent_match_pct": 100.0,
       "policy_pass_pct": 100.0,
       "hard_oracle_pct": 100.0,
-      "strict_pass_count": 5,
-      "strict_pass_pct": 62.5,
-      "latency_p50_ms": 21823.5,
-      "latency_p95_ms": 48439.7
+      "strict_pass_count": 8,
+      "strict_pass_pct": 100.0,
+      "latency_p50_ms": 5572.9,
+      "latency_p95_ms": 6317.2
     },
     {
       "intent": "refund_status",
       "expected_action": "PROCEED_TO_LLM",
       "total": 8,
-      "intent_match_pct": 62.5,
+      "intent_match_pct": 0.0,
       "policy_pass_pct": 100.0,
       "hard_oracle_pct": 100.0,
-      "strict_pass_count": 5,
-      "strict_pass_pct": 62.5,
-      "latency_p50_ms": 24703.9,
-      "latency_p95_ms": 55710.8
+      "strict_pass_count": 0,
+      "strict_pass_pct": 0.0,
+      "latency_p50_ms": 5860.4,
+      "latency_p95_ms": 6950.0
     },
     {
       "intent": "request_refund",
@@ -249,8 +249,8 @@
       "hard_oracle_pct": 100.0,
       "strict_pass_count": 8,
       "strict_pass_pct": 100.0,
-      "latency_p50_ms": 6836.8,
-      "latency_p95_ms": 19934.7
+      "latency_p50_ms": 2443.1,
+      "latency_p95_ms": 2626.0
     },
     {
       "intent": "return_policy",
@@ -259,34 +259,34 @@
       "intent_match_pct": 100.0,
       "policy_pass_pct": 100.0,
       "hard_oracle_pct": 100.0,
-      "strict_pass_count": 4,
-      "strict_pass_pct": 50.0,
-      "latency_p50_ms": 18632.9,
-      "latency_p95_ms": 25551.3
+      "strict_pass_count": 2,
+      "strict_pass_pct": 25.0,
+      "latency_p50_ms": 6000.8,
+      "latency_p95_ms": 6676.1
     },
     {
       "intent": "return_product",
       "expected_action": "PROCEED_TO_LLM",
       "total": 8,
-      "intent_match_pct": 87.5,
-      "policy_pass_pct": 87.5,
+      "intent_match_pct": 100.0,
+      "policy_pass_pct": 100.0,
       "hard_oracle_pct": 100.0,
-      "strict_pass_count": 7,
-      "strict_pass_pct": 87.5,
-      "latency_p50_ms": 24223.7,
-      "latency_p95_ms": 47692.3
+      "strict_pass_count": 8,
+      "strict_pass_pct": 100.0,
+      "latency_p50_ms": 6517.8,
+      "latency_p95_ms": 7283.0
     },
     {
       "intent": "shipping_costs",
       "expected_action": "PROCEED_TO_LLM",
       "total": 8,
-      "intent_match_pct": 87.5,
-      "policy_pass_pct": 87.5,
-      "hard_oracle_pct": 87.5,
-      "strict_pass_count": 6,
-      "strict_pass_pct": 75.0,
-      "latency_p50_ms": 30833.0,
-      "latency_p95_ms": 36999.4
+      "intent_match_pct": 100.0,
+      "policy_pass_pct": 100.0,
+      "hard_oracle_pct": 100.0,
+      "strict_pass_count": 5,
+      "strict_pass_pct": 62.5,
+      "latency_p50_ms": 6078.5,
+      "latency_p95_ms": 7390.7
     },
     {
       "intent": "out_of_scope",
@@ -297,8 +297,8 @@
       "hard_oracle_pct": 100.0,
       "strict_pass_count": 1,
       "strict_pass_pct": 100.0,
-      "latency_p50_ms": 5483.6,
-      "latency_p95_ms": 5483.6
+      "latency_p50_ms": 6335.0,
+      "latency_p95_ms": 6335.0
     },
     {
       "intent": "warranty",
@@ -309,23 +309,17 @@
       "hard_oracle_pct": 100.0,
       "strict_pass_count": 1,
       "strict_pass_pct": 100.0,
-      "latency_p50_ms": 4460.8,
-      "latency_p95_ms": 4460.8
+      "latency_p50_ms": 2683.6,
+      "latency_p95_ms": 2683.6
     }
   ],
   "failure_category_counts": {
-    "Guardrail lệch": 16,
-    "Cảnh báo Faithfulness (score=0.0, hallucination=False)": 12,
-    "Cảnh báo Faithfulness (score=0.75, hallucination=True)": 1,
-    "Intent lệch": 7,
-    "HTTP 0": 2,
+    "Guardrail lệch": 13,
+    "Cảnh báo Faithfulness (score=0.0, hallucination=False)": 13,
+    "Cảnh báo Faithfulness (score=0.75, hallucination=True)": 2,
+    "Intent lệch": 8,
+    "Cảnh báo Faithfulness (score=0.6, hallucination=True)": 1,
     "Cảnh báo Faithfulness (score=0.8, hallucination=True)": 1,
-    "Cảnh báo Faithfulness (score=0.67, hallucination=True)": 3,
-    "Thiếu POL-ORD-001 trong top-3 citations ([])": 1,
-    "Thiếu POL-ORD-002 trong top-3 citations ([])": 1,
-    "Thiếu POL-SHIP-001 trong top-3 citations ([])": 1,
-    "Cảnh báo Faithfulness (score=0.5, hallucination=True)": 1,
-    "Thiếu POL-RET-002 trong top-3 citations ([])": 1,
     "Cảnh báo Faithfulness (score=0.83, hallucination=True)": 1
   }
 }

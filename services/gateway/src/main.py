@@ -746,6 +746,17 @@ async def delete_session_proxy(session_id: str):
     return {"status": "deleted", "session_id": session_id}
 
 
+@app.post("/api/v1/copilot/handover")
+async def toggle_session_handover_proxy(payload: Dict[str, Any]):
+    """Toggle human live-chat handover status for a session."""
+    session_id = str(payload.get("session_id") or "").strip()
+    if not session_id:
+        raise HTTPException(status_code=422, detail="session_id is required")
+    is_live_chat = bool(payload.get("is_live_chat", payload.get("enable_live_chat", True)))
+    agent_id = str(payload.get("agent_id") or "agent_01")
+    return await clients.handover_session(session_id=session_id, is_live_chat=is_live_chat, agent_id=agent_id)
+
+
 @app.patch("/api/v1/copilot/session/{session_id}")
 async def update_session_proxy(session_id: str, payload: Dict[str, Any]):
     """Proxy session update (e.g. rename title)."""
@@ -831,6 +842,27 @@ def run_tier1_evaluation(dataset: str = "human_100"):
         return get_tier1_evaluation_payload(force_refresh=True, nlu_dataset=dataset)
     except Exception as exc:
         print(f"[Gateway] run_tier1_evaluation error: {exc}")
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.get("/api/v1/copilot/evaluation/nlu/compare")
+def get_pairwise_nlu_comparison(
+    model_a: Optional[str] = None,
+    model_b: Optional[str] = None,
+    dataset: str = "human_100",
+    common_intents_only: bool = True,
+):
+    """Compare any two NLU models pairwise with optional shared-intent filtering."""
+    try:
+        from evaluation.evaluation_suite.nlu_pairwise import compute_pairwise_nlu_comparison
+        return compute_pairwise_nlu_comparison(
+            model_a_id=model_a,
+            model_b_id=model_b,
+            dataset=dataset,
+            common_intents_only=common_intents_only,
+        )
+    except Exception as exc:
+        print(f"[Gateway] get_pairwise_nlu_comparison error: {exc}")
         raise HTTPException(status_code=500, detail=str(exc))
 
 

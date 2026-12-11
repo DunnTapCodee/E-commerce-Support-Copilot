@@ -806,7 +806,7 @@ export const TelemetryDashboardView: React.FC = () => {
                   <th className="p-2.5">Câu gốc (đã che PII)</th>
                   <th className="p-2.5">Câu viết lại (Rewrite)</th>
                   <th className="p-2.5">Loại / Intent</th>
-                  <th className="p-2.5 text-right">Conf</th>
+                  <th className="p-2.5 text-right">Clarity / Prob</th>
                   <th className="p-2.5">Duyệt nháp</th>
                 </tr>
               </thead>
@@ -836,7 +836,11 @@ export const TelemetryDashboardView: React.FC = () => {
                       </div>
                     </td>
                     <td className="p-2.5 text-right font-mono tabular-nums text-slate-600">
-                      {row.confidence}
+                      {row.confidence === '1.0' || Number(row.confidence) === 1
+                        ? 'Rõ ý'
+                        : row.confidence === '0.45' || Number(row.confidence) === 0.45
+                          ? 'Mơ hồ'
+                          : row.confidence}
                     </td>
                     <td className="p-2.5">
                       <Badge

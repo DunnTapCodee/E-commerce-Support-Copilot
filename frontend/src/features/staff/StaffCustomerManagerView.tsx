@@ -9,9 +9,14 @@ import {
   Send,
 } from 'lucide-react';
 import { apiClient } from '../../lib/api-client';
-import { ChatMessage, CustomerOrderRecord, CustomerProfileRecord } from '../../types';
+import { ChatMessage, CustomerActivitySummary, CustomerOrderRecord, CustomerProfileRecord } from '../../types';
 import { formatSystemTime } from '../../lib/time';
-import { paginateItems, sortCustomersByNewestActivity } from '../../lib/chat-helpers';
+import {
+  paginateItems,
+  resolveSessionAttentionStatus,
+  resolveSessionBadges,
+  sortCustomersByNewestActivity,
+} from '../../lib/chat-helpers';
 import { OrderDetailsCard } from '../../components/orders/OrderDetailsCard';
 
 interface StaffCustomerManagerViewProps {
@@ -58,15 +63,13 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
   const [isSendingReply, setIsSendingReply] = useState(false);
 
   // Activity map across all customers to sort newest questions to top
-  const [customerActivity, setCustomerActivity] = useState<
-    Record<string, { updatedAt: string; hasPendingDraft: boolean; lastTitle: string }>
-  >({});
+  const [customerActivity, setCustomerActivity] = useState<Record<string, CustomerActivitySummary>>({});
 
   const refreshCustomerActivity = async () => {
     try {
       const allSess = await apiClient.listSessions();
       if (!Array.isArray(allSess)) return;
-      const map: Record<string, { updatedAt: string; hasPendingDraft: boolean; lastTitle: string }> = {};
+      const map: Record<string, CustomerActivitySummary> = {};
       for (const s of allSess) {
         const cid = s.customerId;
         if (!cid) continue;
@@ -77,17 +80,40 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
           map[cid] = {
             updatedAt,
             hasPendingDraft: hasDraft,
+            isLiveChat: Boolean(s.isLiveChat),
+            needsReconciliation: Boolean(s.needsReconciliation),
+            needsAttention: Boolean(s.needsAttention),
+            guardrailAction: s.guardrailAction ?? null,
+            predictedIntent: s.predictedIntent ?? null,
+            generationMode: s.generationMode ?? null,
             lastTitle: s.title || 'Hội thoại mới',
+            messageCount: s.messageCount || 0,
           };
         } else {
+          if (s.isLiveChat) {
+            existing.isLiveChat = true;
+          }
+          if (s.needsReconciliation) {
+            existing.needsReconciliation = true;
+          }
+          if (s.needsAttention) {
+            existing.needsAttention = true;
+          }
           if (updatedAt > existing.updatedAt) {
             existing.updatedAt = updatedAt;
             existing.lastTitle = s.title || existing.lastTitle;
+            existing.guardrailAction = s.guardrailAction ?? existing.guardrailAction;
+            existing.predictedIntent = s.predictedIntent ?? existing.predictedIntent;
+            existing.generationMode = s.generationMode ?? existing.generationMode;
           }
           if (hasDraft) {
             existing.hasPendingDraft = true;
             existing.lastTitle = s.title || existing.lastTitle;
+            existing.guardrailAction = s.guardrailAction ?? existing.guardrailAction;
+            existing.predictedIntent = s.predictedIntent ?? existing.predictedIntent;
+            existing.generationMode = s.generationMode ?? existing.generationMode;
           }
+          existing.messageCount += s.messageCount || 0;
         }
       }
       setCustomerActivity(map);
@@ -283,6 +309,8 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
                 const globalIdx = (paginatedCustomers.page - 1) * paginatedCustomers.pageSize + idx;
                 const isSelected = c.customer_id === selectedCustomerId;
                 const act = customerActivity[c.customer_id];
+                const actBadges = act ? resolveSessionBadges(act) : [];
+                const actAtt = act ? resolveSessionAttentionStatus(act) : resolveSessionAttentionStatus({});
                 return (
                   <div
                     key={c.customer_id}
@@ -290,9 +318,15 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
                     className={`p-3 rounded-xl cursor-pointer transition-all border ${
                       isSelected
                         ? 'bg-indigo-50/90 border-indigo-400 shadow-xs'
-                        : act?.hasPendingDraft
-                          ? 'bg-amber-50/80 hover:bg-amber-100/70 border-amber-300'
-                          : 'bg-white hover:bg-slate-50 border-slate-100'
+                        : actAtt.kind === 'live_chat'
+                          ? 'bg-blue-50/80 hover:bg-blue-100/70 border-blue-300'
+                          : actAtt.kind === 'needs_reconciliation'
+                            ? 'bg-amber-50/90 hover:bg-amber-100/80 border-amber-300'
+                            : actAtt.kind === 'needs_attention'
+                              ? 'bg-rose-50/80 hover:bg-rose-100/70 border-rose-300'
+                              : actAtt.kind === 'pending_draft'
+                                ? 'bg-amber-50/80 hover:bg-amber-100/70 border-amber-300'
+                                : 'bg-white hover:bg-slate-50 border-slate-100'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1 gap-1">
@@ -311,12 +345,25 @@ export const StaffCustomerManagerView: React.FC<StaffCustomerManagerViewProps> =
                     {act?.lastTitle && (
                       <p className="text-[11px] text-slate-600 truncate mb-1">{act.lastTitle}</p>
                     )}
-                    <div className="flex items-center justify-between text-[11px] text-slate-500">
-                      <span>{c.phone || 'Chưa có SĐT'}</span>
-                      {act?.hasPendingDraft ? (
-                        <span className="inline-flex items-center text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
-                          Chờ trả lời
-                        </span>
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <span className="shrink-0">{c.phone || 'Chưa có SĐT'}</span>
+                      {actBadges.length > 0 ? (
+                        <div className="flex flex-wrap items-center justify-end gap-1">
+                          {actBadges.map((b) => (
+                            <span
+                              key={b.kind}
+                              className={`inline-flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                b.kind === 'live_chat'
+                                  ? 'text-blue-800 bg-blue-100 border-blue-300'
+                                  : b.kind === 'needs_attention'
+                                    ? 'text-rose-800 bg-rose-100 border-rose-300'
+                                    : 'text-amber-800 bg-amber-100 border-amber-300'
+                              }`}
+                            >
+                              {b.kind === 'pending_draft' ? 'Chờ trả lời' : b.shortLabel}
+                            </span>
+                          ))}
+                        </div>
                       ) : (
                         <span className="inline-flex items-center text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
                           Đang hoạt động

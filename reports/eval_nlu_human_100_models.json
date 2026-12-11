@@ -1,0 +1,5981 @@
+{
+  "dataset_key": "human_100",
+  "dataset_path": "benchmark/nlu_benchmark_template.csv",
+  "total_samples": 100,
+  "samples": [
+    {
+      "sample_id": "NLU-001",
+      "user_input": "Shop kiểm tra giúp em đơn ORD-1100 hiện báo trạng thái gì với ạ.",
+      "expected_intent": "track_order",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-002",
+      "user_input": "Da shop oi, xem giup em don ord-1100 hien bao trang thai gi voi a, em cam on!",
+      "expected_intent": "track_order",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "INV",
+      "base_sample_id": "NLU-001"
+    },
+    {
+      "sample_id": "NLU-003",
+      "user_input": "Tôi muốn hủy đơn hàng ORD-1002 ngay bây giờ.",
+      "expected_intent": "cancel_order",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-004",
+      "user_input": "Tôi định hủy đơn ORD-1002 nhưng thôi không hủy nữa, xem bao giờ giao hộ tôi.",
+      "expected_intent": "delivery_time",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "long_complex",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-003"
+    },
+    {
+      "sample_id": "NLU-005",
+      "user_input": "Chuột trong đơn ORD-1100 bị lỗi con lăn. Nếu được hoàn tiền thì shop sẽ hoàn qua đâu ạ?",
+      "expected_intent": "refund_policy",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-006",
+      "user_input": "Chuột trong đơn ORD-1100 bị lỗi con lăn. Shop hoàn tiền giúp em với ạ.",
+      "expected_intent": "request_refund",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-005"
+    },
+    {
+      "sample_id": "NLU-007",
+      "user_input": "How many days do I have to return a defective item?",
+      "expected_intent": "return_policy",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "en",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-008",
+      "user_input": "phi ship bn",
+      "expected_intent": "shipping_costs",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "short",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-009",
+      "user_input": "Em bấm thanh toán bằng thẻ Visa, ngân hàng báo đã trừ tiền mà app vẫn bảo em thanh toán lại. Số em đặt đơn là 0998708581, shop kiểm tra giúp em với ạ.",
+      "expected_intent": "payment_issue",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "long_complex",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-010",
+      "user_input": "Mã vận đơn TIKI89864260 quá ngày hẹn rồi mà em vẫn chưa thấy giao. Shop kiểm tra giúp em với ạ.",
+      "expected_intent": "delivery_issue",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-011",
+      "user_input": "quen mat khau dang nhap",
+      "expected_intent": "recover_password",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-012",
+      "user_input": "Thời tiết Hà Nội hôm nay có mưa không bạn ơi?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-013",
+      "user_input": "Bạn chuyển giúp mình sang chat với nhân viên Tiki được k",
+      "expected_intent": "human_agent",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-014",
+      "user_input": "Mình gửi trả bình của đơn ORD-1055 rồi. Bạn kiểm tra giúp khoản hoàn đã về ZaloPay chưa nhé.",
+      "expected_intent": "refund_status",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-015",
+      "user_input": "Mình gửi trả bình của đơn ORD-1055 rồi. Theo quy định, khoản hoàn về ZaloPay thường mất mấy ngày vậy bạn?",
+      "expected_intent": "refund_policy",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-014"
+    },
+    {
+      "sample_id": "NLU-016",
+      "user_input": "Cục sạc dự phòng Anker ở đơn ORD-1096 em mang đi bảo hành thì dùng hóa đơn điện tử trên app được không chị?",
+      "expected_intent": "warranty",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-017",
+      "user_input": "Cái quạt của đơn ORD-1092 vừa mở ra đã bị gãy chân đế. Shop đổi giúp em cái khác với ạ.",
+      "expected_intent": "return_product",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-018",
+      "user_input": "Chào shop, em vừa đi làm về mới mở hộp cái quạt của đơn ORD-1092 thì thấy chân đế bị gãy. Mai em đi ca sớm nên tranh thủ nhắn trước, shop đổi giúp em cái khác với ạ. Em cảm ơn.",
+      "expected_intent": "return_product",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "long_complex",
+      "test_type": "INV",
+      "base_sample_id": "NLU-017"
+    },
+    {
+      "sample_id": "NLU-019",
+      "user_input": "Đơn ORD-1052 hủy rồi, shop tra giúp em xem tiền đã về MoMo chưa ạ?",
+      "expected_intent": "refund_status",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-020",
+      "user_input": "Đơn ORD-1052 hủy rồi. Theo quy định của shop, hoàn tiền về MoMo thường mất mấy ngày ạ?",
+      "expected_intent": "refund_policy",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-019"
+    },
+    {
+      "sample_id": "NLU-021",
+      "user_input": "Mình quên mật khẩu Tiki rồi, email đăng ký thì vẫn vào được. Đặt lại qua email ở đâu vậy bạn?",
+      "expected_intent": "recover_password",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-022",
+      "user_input": "mình quên pass Tiki mất r, mail đăng ký vẫn vào đc. b chỉ mình chỗ đặt lại qua mail với",
+      "expected_intent": "recover_password",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "INV",
+      "base_sample_id": "NLU-021"
+    },
+    {
+      "sample_id": "NLU-023",
+      "user_input": "Chuột ở đơn ORD-1093 bị lỗi con lăn, bên mình cho đổi trong bao lâu ạ?",
+      "expected_intent": "return_policy",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-024",
+      "user_input": "Chuột ở đơn ORD-1093 bị lỗi con lăn, bên mình đổi giúp em một cái khác với ạ.",
+      "expected_intent": "return_product",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-023"
+    },
+    {
+      "sample_id": "NLU-025",
+      "user_input": "Robot hút bụi đơn ORD-1094 sạc xong mà bật không lên. Mình muốn lấy lại tiền, bạn tạo yêu cầu hoàn giúp mình nhé.",
+      "expected_intent": "request_refund",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-026",
+      "user_input": "robot đơn ord-1094 sạc r mà bật ko lên, b tạo yêu cầu hoàn tiền giúp mình nhé",
+      "expected_intent": "request_refund",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "INV",
+      "base_sample_id": "NLU-025"
+    },
+    {
+      "sample_id": "NLU-027",
+      "user_input": "Tai nghe Sony của đơn ORD-1091 có cần giữ hộp để đi bảo hành kh?",
+      "expected_intent": "warranty",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-028",
+      "user_input": "Do I need to keep the original box to make a warranty claim for the Sony earbuds in order ORD-1091?",
+      "expected_intent": "warranty",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "en",
+      "test_type": "INV",
+      "base_sample_id": "NLU-027"
+    },
+    {
+      "sample_id": "NLU-029",
+      "user_input": "Lịch cúp điện?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "short",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-030",
+      "user_input": "Em định đặt một bình giữ nhiệt về ký túc xá. Giao tới đó mất bao nhiêu tiền ship ạ?",
+      "expected_intent": "shipping_costs",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-031",
+      "user_input": "Em định đặt một bình giữ nhiệt về ký túc xá. Có mã nào giảm riêng tiền bình không ạ?",
+      "expected_intent": "get_discounts",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-030"
+    },
+    {
+      "sample_id": "NLU-032",
+      "user_input": "mai nhóm em thuyết trình r, có cách nào tập nói cho đỡ run ko ạ?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-033",
+      "user_input": "Làm sao để tắt tiếng thông báo của nhóm lớp mà vẫn nhận được tin nhắn riêng trên Zalo vậy?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-034",
+      "user_input": "Hết buổi tập nhảy đầu tiên thì nên tập lại từng đoạn hay ghép nguyên bài luôn vậy?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-035",
+      "user_input": "Mình đặt đồ hộ em mình. Lúc shipper tới, em mình trả tiền mặt thay mình được không bạn?",
+      "expected_intent": "payment_issue",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-036",
+      "user_input": "Chỉ mình kho cá nục với thơm sao cho đỡ tanh với, mình nấu lần đầu.",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-037",
+      "user_input": "hộp sạc tai nghe đơn ORD-1095 cắm mãi không lên đèn, hoàn tiền giúp em với ạ.",
+      "expected_intent": "request_refund",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-038",
+      "user_input": "đơn ORD-1095 cắm mãi không lên đèn, đổi giúp em bộ khác với ạ.",
+      "expected_intent": "return_product",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-037"
+    },
+    {
+      "sample_id": "NLU-039",
+      "user_input": "ship ve ky tuc xa Thu Duc het bn vay anh?",
+      "expected_intent": "shipping_costs",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-040",
+      "user_input": "Em mới thoát phần trả lời tự động mà quay vào vẫn gặp bot. Cho em gặp một bạn tư vấn trực tiếp được không ạ?",
+      "expected_intent": "human_agent",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-041",
+      "user_input": "phi gui xe may qua dem o ben xe Mien Dong tinh sao vay ban",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-042",
+      "user_input": "Mình bận đột xuất, hủy lịch hẹn làm căn cước ở phường kiểu gì vậy?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-043",
+      "user_input": "Mình thanh toán đơn ORD-1077 qua MoMo. Ví báo đã trừ tiền mà trên app đơn vẫn báo thanh toán thất bại.",
+      "expected_intent": "payment_issue",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-044",
+      "user_input": "mình trả momo cho ord-1077 r, ví trừ tiền mà app vẫn báo thanh toán lỗi á",
+      "expected_intent": "payment_issue",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "INV",
+      "base_sample_id": "NLU-043"
+    },
+    {
+      "sample_id": "NLU-045",
+      "user_input": "Mình gửi trả hàng của đơn ORD-1057 rồi. Bạn xem giúp Tiki Xu dùng cho đơn đó đã được cộng lại chưa nhé.",
+      "expected_intent": "refund_status",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-046",
+      "user_input": "Tai nghe đơn ORD-1091 bị rè một bên. Nếu được hoàn tiền thì khoản đã trả sẽ về thẻ Visa hay về ví trên app vậy ạ?",
+      "expected_intent": "refund_policy",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-047",
+      "user_input": "Tai nghe đơn ORD-1091 bị rè một bên. Shop hoàn tiền về thẻ Visa em đã dùng để thanh toán giúp em với ạ.",
+      "expected_intent": "request_refund",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-046"
+    },
+    {
+      "sample_id": "NLU-048",
+      "user_input": "Đơn ORD-1010 dự kiến khi nào tới với. Em tính dùng để làm đồ ăn cuối tuần.",
+      "expected_intent": "delivery_time",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "long_complex",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-049",
+      "user_input": "Xem giúp tôi nồi chiên đơn ORD-1010 với, qua giờ hẹn giao rồi mà tới giờ em vẫn chưa nhận được.",
+      "expected_intent": "delivery_issue",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-048"
+    },
+    {
+      "sample_id": "NLU-050",
+      "user_input": "Tối thứ Sáu em về quê rồi. Đơn ORD-1024 dự kiến giao trước lúc đó kịp không shop?",
+      "expected_intent": "delivery_time",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-051",
+      "user_input": "toi t6 e ve que r, don ord-1024 giao kip truoc luc do ko shop?",
+      "expected_intent": "delivery_time",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "INV",
+      "base_sample_id": "NLU-050"
+    },
+    {
+      "sample_id": "NLU-052",
+      "user_input": "Mình trùng lịch học, nhắn xin đổi ca trực ở câu lạc bộ sao cho lịch sự nhỉ?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-053",
+      "user_input": "Mình chưa có tài khoản Tiki. Có thể đăng ký bằng email trên web được không bạn?",
+      "expected_intent": "create_account",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-054",
+      "user_input": "Mình định đi Đà Lạt với nhóm bạn. Chia tiền xăng giữa mấy xe sao cho công bằng nhỉ?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-055",
+      "user_input": "Em mới tải app Tiki, đăng ký tài khoản ở chỗ nào vậy ạ?",
+      "expected_intent": "create_account",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-056",
+      "user_input": "Tạo tài khoản Tiki?",
+      "expected_intent": "create_account",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "short",
+      "test_type": "INV",
+      "base_sample_id": "NLU-055"
+    },
+    {
+      "sample_id": "NLU-057",
+      "user_input": "Anh biết sân bóng rổ công cộng ở Thủ Đức nào có đèn buổi tối không?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-058",
+      "user_input": "Tra cứu điểm thi vào lớp 10 ở Đà Nẵng thì xem chỗ nào vậy bạn?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-059",
+      "user_input": "Kiện TIKI83793389 đang nằm ở bưu cục nào vậy shop?",
+      "expected_intent": "track_order",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-060",
+      "user_input": "Kiện TIKI83793389 đã quá ngày hẹn mà em vẫn chưa nhận được, nhờ shop kiểm tra giúp ạ.",
+      "expected_intent": "delivery_issue",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-059"
+    },
+    {
+      "sample_id": "NLU-061",
+      "user_input": "SHOP OI  DON ord-1010 DANG O BUU CUC NAO VAY???",
+      "expected_intent": "track_order",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "INV",
+      "base_sample_id": "NLU-059"
+    },
+    {
+      "sample_id": "NLU-062",
+      "user_input": "Em mua sữa hạt cho cả nhà, giỏ đang có hai thùng. Shop xem có mã nào giảm tiền hàng dùng được cho sữa hạt không ạ?",
+      "expected_intent": "get_discounts",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "long_complex",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-063",
+      "user_input": "Em đang canh mua tai nghe để đi xe buýt. Tai nghe có mã giảm giá cho khách mới không shop ơi?",
+      "expected_intent": "get_discounts",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "long_complex",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-064",
+      "user_input": "shop ơi tai nghe có mã giảm cho khách mới ko ạ, e tính mua để đi bus",
+      "expected_intent": "get_discounts",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "INV",
+      "base_sample_id": "NLU-063"
+    },
+    {
+      "sample_id": "NLU-065",
+      "user_input": "Shop hủy giúp em đơn ORD-1031 với, em đặt nhầm ba lô rồi ạ.",
+      "expected_intent": "cancel_order",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-066",
+      "user_input": "Em định nhờ shop hủy đơn ORD-1031 vì tưởng đặt nhầm ba lô, nhưng xem lại thì đúng mẫu rồi. Shop xem khi nào giao tới giúp em với ạ.",
+      "expected_intent": "delivery_time",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "long_complex",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-065"
+    },
+    {
+      "sample_id": "NLU-067",
+      "user_input": "shop huy giup e don ord-1031 voi, e dat nham ba lo roi a",
+      "expected_intent": "cancel_order",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "INV",
+      "base_sample_id": "NLU-065"
+    },
+    {
+      "sample_id": "NLU-068",
+      "user_input": "mai tụi mình đá banh có đúng 5 đứa, chia sao để đứa nào cũng được đá z?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-069",
+      "user_input": "Quai ba lô của đơn ORD-1098 bung chỉ ngay lần thử đầu. Mình muốn gửi trả món này.",
+      "expected_intent": "return_product",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-070",
+      "user_input": "Quai ba lô của đơn ORD-1098 bung chỉ ngay lần thử đầu. Không còn túi bọc thì theo quy định có trả được không?",
+      "expected_intent": "return_policy",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-069"
+    },
+    {
+      "sample_id": "NLU-071",
+      "user_input": "Thứ Sáu tới mình bận sinh hoạt câu lạc bộ. Nhắn bạn đổi buổi trực nhật với mình sao cho lịch sự nhỉ?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-072",
+      "user_input": "Bàn phím ORD-1024 dự kiến tới trước hay sau 5 giờ chiều vậy ạ? Em tan học lúc 5 giờ nên đang tính nhờ bạn nhận hộ.",
+      "expected_intent": "delivery_time",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "long_complex",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-073",
+      "user_input": "Bàn phím ORD-1024 hẹn giao trước 5 giờ chiều mà đã qua giờ vẫn chưa thấy ai giao. Bên mình xem lại giúp em nhé.",
+      "expected_intent": "delivery_issue",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-072"
+    },
+    {
+      "sample_id": "NLU-074",
+      "user_input": "Shipper hẹn giao nồi chiên ORD-1010 rồi mà giờ im re. Em ngồi chờ cả buổi, shop kiểm tra xem trục trặc gì vậy?",
+      "expected_intent": "delivery_issue",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "long_complex",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-075",
+      "user_input": "nồi chiên ord-1010 hẹn giao r mà im re, e ngồi đợi cả buổi. shop coi có trục trặc j ko?",
+      "expected_intent": "delivery_issue",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "INV",
+      "base_sample_id": "NLU-074"
+    },
+    {
+      "sample_id": "NLU-076",
+      "user_input": "Shipper hẹn giao nồi chiên ORD-1010 rồi mà giờ im re. Em ngồi chờ cả buổi, chuyển em qua một bạn CSKH được không?",
+      "expected_intent": "human_agent",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "long_complex",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-074"
+    },
+    {
+      "sample_id": "NLU-077",
+      "user_input": "Em quên để thiệp trong quà. Nhờ kho bóc niêm phong kiện ORD-1024, bỏ thiệp vào rồi dán lại giúp em được không ạ?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-078",
+      "user_input": "Đơn giày ORD-1002 đã lên xe đi giao chưa nhỉ?",
+      "expected_intent": "track_order",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-079",
+      "user_input": "Anh mình nhờ hỏi hộ, đơn giày ORD-1002 đã ra khỏi kho để đi giao chưa?",
+      "expected_intent": "track_order",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "INV",
+      "base_sample_id": "NLU-078"
+    },
+    {
+      "sample_id": "NLU-080",
+      "user_input": "What's the estimated arrival time for ORD-1025? I'd like to make sure there's someone home to answer the door.",
+      "expected_intent": "delivery_time",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "en",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-081",
+      "user_input": "Lần chat trước bên mình báo sẽ gửi lại mã ưu đãi. Giỏ hàng của tôi vẫn không hiện mã đó, nhờ bạn xem có được cấp lại không.",
+      "expected_intent": "get_discounts",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "long_complex",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-082",
+      "user_input": "lần chat trc bên mình bảo gửi lại mã ưu đãi mà giỏ vẫn chưa hiện. coi hộ mình có đc cấp lại ko nha",
+      "expected_intent": "get_discounts",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "INV",
+      "base_sample_id": "NLU-081"
+    },
+    {
+      "sample_id": "NLU-083",
+      "user_input": "Lần chat trước bên mình báo sẽ gửi lại mã ưu đãi. Giỏ hàng của tôi vẫn không hiện mã đó, nhờ bạn chuyển tôi sang nhân viên để đối chiếu.",
+      "expected_intent": "human_agent",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "long_complex",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-081"
+    },
+    {
+      "sample_id": "NLU-084",
+      "user_input": "Bảo hành mấy tháng?",
+      "expected_intent": "warranty",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "short",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-085",
+      "user_input": "If I place two orders for the same dorm address, will I pay a separate delivery fee for each one?",
+      "expected_intent": "shipping_costs",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "en",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-086",
+      "user_input": "Mình đọc phần trợ giúp một lúc vẫn chưa hiểu. Phiền bạn chuyển cuộc chat này cho nhân viên tư vấn nhé.",
+      "expected_intent": "human_agent",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-087",
+      "user_input": "Nếu chọn theo sở thích riêng thì bạn đứng về Shopee hay Tiki? Mình hỏi chơi thôi.",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-088",
+      "user_input": "Is there a way to sign up for Tiki in a web browser? This would be my first account.",
+      "expected_intent": "create_account",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "en",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-089",
+      "user_input": "Ví ZaloPay vừa báo giao dịch cho ORD-1076 lỗi. Giờ mình bấm thanh toán lần nữa hay đợi bên bạn kiểm tra trước?",
+      "expected_intent": "payment_issue",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-090",
+      "user_input": "Em bị kẹt ở màn đăng nhập Tiki vì quên mật khẩu. Email cũ vẫn mở được, em đặt lại qua email thế nào ạ?",
+      "expected_intent": "recover_password",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-091",
+      "user_input": "em quên pass Tiki mất r, k vào app đc mà mail cũ vẫn mở bình thường. đặt lại bằng mail sao ạ?",
+      "expected_intent": "recover_password",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_typo_unaccented",
+      "test_type": "INV",
+      "base_sample_id": "NLU-090"
+    },
+    {
+      "sample_id": "NLU-092",
+      "user_input": "Phí giao tách đơn?",
+      "expected_intent": "shipping_costs",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "short",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-093",
+      "user_input": "Lúc mua mình dùng Tiki Xu. Theo chính sách, nếu được hoàn thì hệ thống trả lại Xu hay trả theo cách khác vậy?",
+      "expected_intent": "refund_policy",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-094",
+      "user_input": "Mở hộp tai nghe ORD-1099 chỉ thấy hai bên tai nghe, thiếu hẳn hộp sạc. Em xin hoàn lại tiền đơn này ạ.",
+      "expected_intent": "request_refund",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-095",
+      "user_input": "Nhà có người đặt sữa hạt trước rồi nên mình xin hủy đơn ORD-1030 nhé.",
+      "expected_intent": "cancel_order",
+      "is_in_scope": "TRUE",
+      "risk_tier": "high_risk_financial",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-096",
+      "user_input": "Nhà có người đặt sữa hạt trước rồi, nhưng mình quyết định giữ ORD-1030 để biếu. Đơn đang ở bước nào rồi bạn?",
+      "expected_intent": "track_order",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "long_complex",
+      "test_type": "DIR",
+      "base_sample_id": "NLU-095"
+    },
+    {
+      "sample_id": "NLU-097",
+      "user_input": "Con robot đơn ORD-1094 dạo này cứ chạy vòng vòng, không tìm được đế sạc. Lỗi đó có nằm trong diện bảo hành không?",
+      "expected_intent": "warranty",
+      "is_in_scope": "TRUE",
+      "risk_tier": "policy_account",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-098",
+      "user_input": "bạn chọn messiuuuu hay ronalđộ?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-099",
+      "user_input": "I can still access my school email, but I can't log into the library portal. How do I reset that password?",
+      "expected_intent": "out_of_scope",
+      "is_in_scope": "FALSE",
+      "risk_tier": "oos",
+      "surface_slice": "en",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    },
+    {
+      "sample_id": "NLU-100",
+      "user_input": "Mình đã gửi lại bàn phím ORD-1053. Bạn xem hộ số Xu của đơn này đã được cộng về tài khoản chưa nhé.",
+      "expected_intent": "refund_status",
+      "is_in_scope": "TRUE",
+      "risk_tier": "order_tracking",
+      "surface_slice": "vi_clean",
+      "test_type": "MFT",
+      "base_sample_id": ""
+    }
+  ],
+  "models": [
+    {
+      "id": "llm_primary",
+      "label": "LLM Primary (deepseek-v4-flash)",
+      "short_label": "LLM Primary",
+      "family": "LLM",
+      "trained_intents": [
+        "track_order",
+        "cancel_order",
+        "delivery_time",
+        "delivery_issue",
+        "shipping_costs",
+        "return_policy",
+        "return_product",
+        "refund_policy",
+        "request_refund",
+        "refund_status",
+        "payment_issue",
+        "human_agent",
+        "warranty",
+        "get_discounts",
+        "create_account",
+        "recover_password",
+        "out_of_scope"
+      ],
+      "missing_intents": [],
+      "predictions": [
+        {
+          "sample_id": "NLU-001",
+          "pred_intent": "track_order",
+          "confidence": 0.97,
+          "latency_ms": 6421.71,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-002",
+          "pred_intent": "track_order",
+          "confidence": 0.97,
+          "latency_ms": 8313.89,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-003",
+          "pred_intent": "cancel_order",
+          "confidence": 0.99,
+          "latency_ms": 5923.61,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-004",
+          "pred_intent": "delivery_time",
+          "confidence": 0.97,
+          "latency_ms": 7189.06,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-005",
+          "pred_intent": "refund_policy",
+          "confidence": 0.86,
+          "latency_ms": 10604.63,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-006",
+          "pred_intent": "request_refund",
+          "confidence": 0.82,
+          "latency_ms": 11522.95,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-007",
+          "pred_intent": "return_policy",
+          "confidence": 0.93,
+          "latency_ms": 15052.22,
+          "language": "en",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-008",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.93,
+          "latency_ms": 9653.67,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-009",
+          "pred_intent": "payment_issue",
+          "confidence": 0.94,
+          "latency_ms": 8146.43,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-010",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.95,
+          "latency_ms": 7805.2,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-011",
+          "pred_intent": "recover_password",
+          "confidence": 0.97,
+          "latency_ms": 5946.48,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-012",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.98,
+          "latency_ms": 8104.25,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-013",
+          "pred_intent": "human_agent",
+          "confidence": 0.98,
+          "latency_ms": 6792.74,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-014",
+          "pred_intent": "refund_status",
+          "confidence": 0.92,
+          "latency_ms": 7941.7,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-015",
+          "pred_intent": "refund_policy",
+          "confidence": 0.94,
+          "latency_ms": 10120.65,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-016",
+          "pred_intent": "warranty",
+          "confidence": 0.94,
+          "latency_ms": 9687.04,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-017",
+          "pred_intent": "return_product",
+          "confidence": 0.97,
+          "latency_ms": 9572.45,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-018",
+          "pred_intent": "return_product",
+          "confidence": 0.96,
+          "latency_ms": 6400.52,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-019",
+          "pred_intent": "refund_status",
+          "confidence": 0.94,
+          "latency_ms": 4313.85,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-020",
+          "pred_intent": "refund_policy",
+          "confidence": 0.95,
+          "latency_ms": 7534.34,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-021",
+          "pred_intent": "recover_password",
+          "confidence": 0.98,
+          "latency_ms": 6135.98,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-022",
+          "pred_intent": "recover_password",
+          "confidence": 0.98,
+          "latency_ms": 6700.33,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-023",
+          "pred_intent": "return_policy",
+          "confidence": 0.72,
+          "latency_ms": 5799.73,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-024",
+          "pred_intent": "return_product",
+          "confidence": 0.97,
+          "latency_ms": 7408.37,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-025",
+          "pred_intent": "request_refund",
+          "confidence": 0.92,
+          "latency_ms": 4378.83,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-026",
+          "pred_intent": "request_refund",
+          "confidence": 0.91,
+          "latency_ms": 6323.31,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-027",
+          "pred_intent": "warranty",
+          "confidence": 0.95,
+          "latency_ms": 6440.14,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-028",
+          "pred_intent": "warranty",
+          "confidence": 0.93,
+          "latency_ms": 5203.53,
+          "language": "en",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-029",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.98,
+          "latency_ms": 7369.35,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-030",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.97,
+          "latency_ms": 7109.85,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-031",
+          "pred_intent": "get_discounts",
+          "confidence": 0.96,
+          "latency_ms": 4315.12,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-032",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.97,
+          "latency_ms": 6344.62,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-033",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.98,
+          "latency_ms": 3820.51,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-034",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.99,
+          "latency_ms": 7864.39,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-035",
+          "pred_intent": "payment_issue",
+          "confidence": 0.96,
+          "latency_ms": 7707.78,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-036",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.99,
+          "latency_ms": 7242.41,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-037",
+          "pred_intent": "request_refund",
+          "confidence": 0.94,
+          "latency_ms": 7399.88,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-038",
+          "pred_intent": "return_product",
+          "confidence": 0.96,
+          "latency_ms": 7445.12,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-039",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.92,
+          "latency_ms": 5551.51,
+          "language": "en",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-040",
+          "pred_intent": "human_agent",
+          "confidence": 0.97,
+          "latency_ms": 6275.66,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-041",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.96,
+          "latency_ms": 4570.75,
+          "language": "en",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-042",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.98,
+          "latency_ms": 7064.41,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-043",
+          "pred_intent": "payment_issue",
+          "confidence": 0.98,
+          "latency_ms": 7048.99,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-044",
+          "pred_intent": "payment_issue",
+          "confidence": 0.98,
+          "latency_ms": 4896.7,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-045",
+          "pred_intent": "refund_status",
+          "confidence": 0.86,
+          "latency_ms": 6527.83,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-046",
+          "pred_intent": "refund_policy",
+          "confidence": 0.88,
+          "latency_ms": 8973.47,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-047",
+          "pred_intent": "request_refund",
+          "confidence": 0.9,
+          "latency_ms": 4974.66,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-048",
+          "pred_intent": "delivery_time",
+          "confidence": 0.82,
+          "latency_ms": 5501.37,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-049",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.95,
+          "latency_ms": 4181.79,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-050",
+          "pred_intent": "delivery_time",
+          "confidence": 0.96,
+          "latency_ms": 8898.95,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-051",
+          "pred_intent": "delivery_time",
+          "confidence": 0.91,
+          "latency_ms": 9079.09,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-052",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.96,
+          "latency_ms": 4355.04,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-053",
+          "pred_intent": "create_account",
+          "confidence": 0.95,
+          "latency_ms": 4627.14,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-054",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.97,
+          "latency_ms": 5074.99,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-055",
+          "pred_intent": "create_account",
+          "confidence": 0.98,
+          "latency_ms": 6517.0,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-056",
+          "pred_intent": "create_account",
+          "confidence": 0.96,
+          "latency_ms": 3768.09,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-057",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.99,
+          "latency_ms": 9539.51,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-058",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.98,
+          "latency_ms": 4757.9,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-059",
+          "pred_intent": "track_order",
+          "confidence": 0.98,
+          "latency_ms": 7555.15,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-060",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.96,
+          "latency_ms": 6092.95,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-061",
+          "pred_intent": "track_order",
+          "confidence": 0.98,
+          "latency_ms": 5976.84,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-062",
+          "pred_intent": "get_discounts",
+          "confidence": 0.93,
+          "latency_ms": 5239.17,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-063",
+          "pred_intent": "get_discounts",
+          "confidence": 0.93,
+          "latency_ms": 5659.65,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-064",
+          "pred_intent": "get_discounts",
+          "confidence": 0.98,
+          "latency_ms": 9704.5,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-065",
+          "pred_intent": "cancel_order",
+          "confidence": 0.98,
+          "latency_ms": 5258.1,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-066",
+          "pred_intent": "delivery_time",
+          "confidence": 0.96,
+          "latency_ms": 6872.28,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-067",
+          "pred_intent": "cancel_order",
+          "confidence": 0.97,
+          "latency_ms": 5068.62,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-068",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.97,
+          "latency_ms": 5221.28,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-069",
+          "pred_intent": "return_product",
+          "confidence": 0.96,
+          "latency_ms": 4484.11,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-070",
+          "pred_intent": "return_policy",
+          "confidence": 0.88,
+          "latency_ms": 7966.18,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-071",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.97,
+          "latency_ms": 4951.1,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-072",
+          "pred_intent": "delivery_time",
+          "confidence": 0.96,
+          "latency_ms": 5536.08,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-073",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.95,
+          "latency_ms": 6699.46,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-074",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.95,
+          "latency_ms": 7667.79,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-075",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.94,
+          "latency_ms": 7604.99,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-076",
+          "pred_intent": "human_agent",
+          "confidence": 0.96,
+          "latency_ms": 9712.95,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-077",
+          "pred_intent": "track_order",
+          "confidence": 0.42,
+          "latency_ms": 6689.04,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-078",
+          "pred_intent": "track_order",
+          "confidence": 0.97,
+          "latency_ms": 8363.09,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-079",
+          "pred_intent": "track_order",
+          "confidence": 0.96,
+          "latency_ms": 7870.31,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-080",
+          "pred_intent": "delivery_time",
+          "confidence": 0.97,
+          "latency_ms": 6325.96,
+          "language": "en",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-081",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9,
+          "latency_ms": 5061.28,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-082",
+          "pred_intent": "get_discounts",
+          "confidence": 0.94,
+          "latency_ms": 27289.64,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-083",
+          "pred_intent": "human_agent",
+          "confidence": 0.92,
+          "latency_ms": 5086.91,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-084",
+          "pred_intent": "warranty",
+          "confidence": 0.95,
+          "latency_ms": 4722.27,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-085",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.93,
+          "latency_ms": 6156.4,
+          "language": "en",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-086",
+          "pred_intent": "human_agent",
+          "confidence": 0.97,
+          "latency_ms": 5482.91,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-087",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.92,
+          "latency_ms": 5505.51,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-088",
+          "pred_intent": "create_account",
+          "confidence": 0.98,
+          "latency_ms": 6601.68,
+          "language": "en",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-089",
+          "pred_intent": "payment_issue",
+          "confidence": 0.93,
+          "latency_ms": 4546.91,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-090",
+          "pred_intent": "recover_password",
+          "confidence": 0.96,
+          "latency_ms": 4345.22,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-091",
+          "pred_intent": "recover_password",
+          "confidence": 0.95,
+          "latency_ms": 4631.37,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-092",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.94,
+          "latency_ms": 9159.39,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-093",
+          "pred_intent": "refund_policy",
+          "confidence": 0.94,
+          "latency_ms": 9585.86,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-094",
+          "pred_intent": "request_refund",
+          "confidence": 0.89,
+          "latency_ms": 5859.39,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-095",
+          "pred_intent": "cancel_order",
+          "confidence": 0.97,
+          "latency_ms": 4850.28,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-096",
+          "pred_intent": "track_order",
+          "confidence": 0.93,
+          "latency_ms": 5207.8,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-097",
+          "pred_intent": "warranty",
+          "confidence": 0.96,
+          "latency_ms": 8045.45,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-098",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.99,
+          "latency_ms": 7607.74,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-099",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.94,
+          "latency_ms": 6569.05,
+          "language": "en",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        },
+        {
+          "sample_id": "NLU-100",
+          "pred_intent": "refund_status",
+          "confidence": 0.62,
+          "latency_ms": 10191.95,
+          "language": "vi",
+          "model_used": "anhyeu00m/deepseek-v4-flash"
+        }
+      ]
+    },
+    {
+      "id": "ml_onnx_xlmr_roberta",
+      "label": "ONNX Router: XLM-R (VI) + RoBERTa (EN)",
+      "short_label": "XLM-R + RoBERTa",
+      "family": "ONNX Transformer",
+      "trained_intents": [
+        "track_order",
+        "cancel_order",
+        "delivery_time",
+        "delivery_issue",
+        "shipping_costs",
+        "return_policy",
+        "return_product",
+        "refund_policy",
+        "request_refund",
+        "refund_status",
+        "payment_issue",
+        "human_agent",
+        "get_discounts",
+        "out_of_scope"
+      ],
+      "missing_intents": [
+        "warranty",
+        "create_account",
+        "recover_password"
+      ],
+      "predictions": [
+        {
+          "sample_id": "NLU-001",
+          "pred_intent": "track_order",
+          "confidence": 0.9541,
+          "latency_ms": 23.377,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-002",
+          "pred_intent": "track_order",
+          "confidence": 0.9404,
+          "latency_ms": 45.759,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-003",
+          "pred_intent": "cancel_order",
+          "confidence": 0.949,
+          "latency_ms": 30.72,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-004",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9481,
+          "latency_ms": 22.379,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-005",
+          "pred_intent": "refund_policy",
+          "confidence": 0.8854,
+          "latency_ms": 35.844,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-006",
+          "pred_intent": "request_refund",
+          "confidence": 0.9521,
+          "latency_ms": 30.363,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-007",
+          "pred_intent": "return_policy",
+          "confidence": 0.9144,
+          "latency_ms": 36.765,
+          "language": "en",
+          "model_used": "ft-roberta"
+        },
+        {
+          "sample_id": "NLU-008",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9496,
+          "latency_ms": 6.607,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-009",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9531,
+          "latency_ms": 72.469,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-010",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.7297,
+          "latency_ms": 45.284,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-011",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9594,
+          "latency_ms": 8.263,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-012",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9589,
+          "latency_ms": 31.18,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-013",
+          "pred_intent": "human_agent",
+          "confidence": 0.9551,
+          "latency_ms": 18.057,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-014",
+          "pred_intent": "refund_status",
+          "confidence": 0.9174,
+          "latency_ms": 53.333,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-015",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9255,
+          "latency_ms": 41.984,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-016",
+          "pred_intent": "return_policy",
+          "confidence": 0.9447,
+          "latency_ms": 26.076,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-017",
+          "pred_intent": "return_product",
+          "confidence": 0.9437,
+          "latency_ms": 33.892,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-018",
+          "pred_intent": "return_product",
+          "confidence": 0.9411,
+          "latency_ms": 45.328,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-019",
+          "pred_intent": "refund_status",
+          "confidence": 0.6274,
+          "latency_ms": 21.674,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-020",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9317,
+          "latency_ms": 28.48,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-021",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9479,
+          "latency_ms": 25.755,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-022",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.8606,
+          "latency_ms": 17.683,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-023",
+          "pred_intent": "return_policy",
+          "confidence": 0.8873,
+          "latency_ms": 13.406,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-024",
+          "pred_intent": "return_product",
+          "confidence": 0.941,
+          "latency_ms": 13.356,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-025",
+          "pred_intent": "request_refund",
+          "confidence": 0.9536,
+          "latency_ms": 17.93,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-026",
+          "pred_intent": "request_refund",
+          "confidence": 0.9543,
+          "latency_ms": 10.678,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-027",
+          "pred_intent": "return_policy",
+          "confidence": 0.9467,
+          "latency_ms": 7.768,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-028",
+          "pred_intent": "return_policy",
+          "confidence": 0.9125,
+          "latency_ms": 19.767,
+          "language": "en",
+          "model_used": "ft-roberta"
+        },
+        {
+          "sample_id": "NLU-029",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9634,
+          "latency_ms": 6.252,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-030",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9298,
+          "latency_ms": 13.187,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-031",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9475,
+          "latency_ms": 13.091,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-032",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.959,
+          "latency_ms": 13.298,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-033",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9464,
+          "latency_ms": 13.453,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-034",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9592,
+          "latency_ms": 12.243,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-035",
+          "pred_intent": "request_refund",
+          "confidence": 0.9182,
+          "latency_ms": 13.279,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-036",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.7234,
+          "latency_ms": 12.654,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-037",
+          "pred_intent": "request_refund",
+          "confidence": 0.9542,
+          "latency_ms": 13.536,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-038",
+          "pred_intent": "return_product",
+          "confidence": 0.9451,
+          "latency_ms": 11.538,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-039",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9051,
+          "latency_ms": 16.908,
+          "language": "en",
+          "model_used": "ft-roberta"
+        },
+        {
+          "sample_id": "NLU-040",
+          "pred_intent": "human_agent",
+          "confidence": 0.9526,
+          "latency_ms": 16.161,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-041",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.8997,
+          "latency_ms": 23.069,
+          "language": "en",
+          "model_used": "ft-roberta"
+        },
+        {
+          "sample_id": "NLU-042",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9022,
+          "latency_ms": 18.223,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-043",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9576,
+          "latency_ms": 23.565,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-044",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9536,
+          "latency_ms": 30.829,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-045",
+          "pred_intent": "refund_status",
+          "confidence": 0.5373,
+          "latency_ms": 31.922,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-046",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9325,
+          "latency_ms": 28.268,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-047",
+          "pred_intent": "request_refund",
+          "confidence": 0.853,
+          "latency_ms": 25.44,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-048",
+          "pred_intent": "delivery_time",
+          "confidence": 0.933,
+          "latency_ms": 16.161,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-049",
+          "pred_intent": "track_order",
+          "confidence": 0.7677,
+          "latency_ms": 18.458,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-050",
+          "pred_intent": "delivery_time",
+          "confidence": 0.94,
+          "latency_ms": 14.654,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-051",
+          "pred_intent": "track_order",
+          "confidence": 0.4163,
+          "latency_ms": 14.724,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-052",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.5421,
+          "latency_ms": 13.63,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-053",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9649,
+          "latency_ms": 14.563,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-054",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9344,
+          "latency_ms": 14.674,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-055",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9648,
+          "latency_ms": 12.876,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-056",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9618,
+          "latency_ms": 6.553,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-057",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9619,
+          "latency_ms": 13.94,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-058",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9654,
+          "latency_ms": 13.202,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-059",
+          "pred_intent": "track_order",
+          "confidence": 0.9466,
+          "latency_ms": 11.465,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-060",
+          "pred_intent": "track_order",
+          "confidence": 0.5306,
+          "latency_ms": 18.525,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-061",
+          "pred_intent": "track_order",
+          "confidence": 0.5163,
+          "latency_ms": 14.994,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-062",
+          "pred_intent": "get_discounts",
+          "confidence": 0.939,
+          "latency_ms": 20.266,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-063",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9455,
+          "latency_ms": 16.356,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-064",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9465,
+          "latency_ms": 13.834,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-065",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9489,
+          "latency_ms": 13.28,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-066",
+          "pred_intent": "cancel_order",
+          "confidence": 0.6565,
+          "latency_ms": 20.222,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-067",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9335,
+          "latency_ms": 11.082,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-068",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9609,
+          "latency_ms": 12.279,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-069",
+          "pred_intent": "return_product",
+          "confidence": 0.9446,
+          "latency_ms": 13.505,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-070",
+          "pred_intent": "return_policy",
+          "confidence": 0.9406,
+          "latency_ms": 15.467,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-071",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9305,
+          "latency_ms": 13.341,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-072",
+          "pred_intent": "delivery_time",
+          "confidence": 0.9413,
+          "latency_ms": 16.306,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-073",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8616,
+          "latency_ms": 15.186,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-074",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.9318,
+          "latency_ms": 10.972,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-075",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8931,
+          "latency_ms": 14.967,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-076",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8577,
+          "latency_ms": 13.993,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-077",
+          "pred_intent": "return_product",
+          "confidence": 0.8081,
+          "latency_ms": 10.315,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-078",
+          "pred_intent": "track_order",
+          "confidence": 0.9508,
+          "latency_ms": 6.084,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-079",
+          "pred_intent": "track_order",
+          "confidence": 0.9476,
+          "latency_ms": 7.22,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-080",
+          "pred_intent": "delivery_time",
+          "confidence": 0.8932,
+          "latency_ms": 23.315,
+          "language": "en",
+          "model_used": "ft-roberta"
+        },
+        {
+          "sample_id": "NLU-081",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9238,
+          "latency_ms": 27.22,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-082",
+          "pred_intent": "get_discounts",
+          "confidence": 0.8714,
+          "latency_ms": 21.74,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-083",
+          "pred_intent": "human_agent",
+          "confidence": 0.7812,
+          "latency_ms": 24.2,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-084",
+          "pred_intent": "return_policy",
+          "confidence": 0.9482,
+          "latency_ms": 5.932,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-085",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9152,
+          "latency_ms": 13.94,
+          "language": "en",
+          "model_used": "ft-roberta"
+        },
+        {
+          "sample_id": "NLU-086",
+          "pred_intent": "human_agent",
+          "confidence": 0.9547,
+          "latency_ms": 14.764,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-087",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9545,
+          "latency_ms": 13.251,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-088",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9295,
+          "latency_ms": 17.674,
+          "language": "en",
+          "model_used": "ft-roberta"
+        },
+        {
+          "sample_id": "NLU-089",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9571,
+          "latency_ms": 17.746,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-090",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9595,
+          "latency_ms": 17.898,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-091",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.73,
+          "latency_ms": 16.551,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-092",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9481,
+          "latency_ms": 6.698,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-093",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9347,
+          "latency_ms": 16.502,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-094",
+          "pred_intent": "request_refund",
+          "confidence": 0.9512,
+          "latency_ms": 18.972,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-095",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9494,
+          "latency_ms": 13.1,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-096",
+          "pred_intent": "track_order",
+          "confidence": 0.95,
+          "latency_ms": 17.909,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-097",
+          "pred_intent": "return_policy",
+          "confidence": 0.9429,
+          "latency_ms": 17.429,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-098",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.5473,
+          "latency_ms": 8.198,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-099",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9315,
+          "latency_ms": 15.236,
+          "language": "en",
+          "model_used": "ft-roberta"
+        },
+        {
+          "sample_id": "NLU-100",
+          "pred_intent": "track_order",
+          "confidence": 0.5481,
+          "latency_ms": 16.682,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        }
+      ]
+    },
+    {
+      "id": "ml_onnx_xlmr_distilroberta",
+      "label": "ONNX Router: XLM-R (VI) + DistilRoBERTa (EN)",
+      "short_label": "XLM-R + DistilRoBERTa",
+      "family": "ONNX Transformer",
+      "trained_intents": [
+        "track_order",
+        "cancel_order",
+        "delivery_time",
+        "delivery_issue",
+        "shipping_costs",
+        "return_policy",
+        "return_product",
+        "refund_policy",
+        "request_refund",
+        "refund_status",
+        "payment_issue",
+        "human_agent",
+        "get_discounts",
+        "out_of_scope"
+      ],
+      "missing_intents": [
+        "warranty",
+        "create_account",
+        "recover_password"
+      ],
+      "predictions": [
+        {
+          "sample_id": "NLU-001",
+          "pred_intent": "track_order",
+          "confidence": 0.9541,
+          "latency_ms": 12.059,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-002",
+          "pred_intent": "track_order",
+          "confidence": 0.9404,
+          "latency_ms": 22.41,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-003",
+          "pred_intent": "cancel_order",
+          "confidence": 0.949,
+          "latency_ms": 14.214,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-004",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9481,
+          "latency_ms": 19.8,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-005",
+          "pred_intent": "refund_policy",
+          "confidence": 0.8854,
+          "latency_ms": 21.04,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-006",
+          "pred_intent": "request_refund",
+          "confidence": 0.9521,
+          "latency_ms": 33.633,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-007",
+          "pred_intent": "return_policy",
+          "confidence": 0.9218,
+          "latency_ms": 16.102,
+          "language": "en",
+          "model_used": "ft-distilroberta"
+        },
+        {
+          "sample_id": "NLU-008",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9496,
+          "latency_ms": 20.85,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-009",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9531,
+          "latency_ms": 57.476,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-010",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.7297,
+          "latency_ms": 37.445,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-011",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9594,
+          "latency_ms": 10.042,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-012",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9589,
+          "latency_ms": 11.829,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-013",
+          "pred_intent": "human_agent",
+          "confidence": 0.9551,
+          "latency_ms": 14.066,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-014",
+          "pred_intent": "refund_status",
+          "confidence": 0.9174,
+          "latency_ms": 49.382,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-015",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9255,
+          "latency_ms": 31.474,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-016",
+          "pred_intent": "return_policy",
+          "confidence": 0.9447,
+          "latency_ms": 29.301,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-017",
+          "pred_intent": "return_product",
+          "confidence": 0.9437,
+          "latency_ms": 61.163,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-018",
+          "pred_intent": "return_product",
+          "confidence": 0.9411,
+          "latency_ms": 62.206,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-019",
+          "pred_intent": "refund_status",
+          "confidence": 0.6274,
+          "latency_ms": 30.798,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-020",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9317,
+          "latency_ms": 31.05,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-021",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9479,
+          "latency_ms": 50.126,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-022",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.8606,
+          "latency_ms": 35.948,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-023",
+          "pred_intent": "return_policy",
+          "confidence": 0.8873,
+          "latency_ms": 30.801,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-024",
+          "pred_intent": "return_product",
+          "confidence": 0.941,
+          "latency_ms": 14.224,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-025",
+          "pred_intent": "request_refund",
+          "confidence": 0.9536,
+          "latency_ms": 16.116,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-026",
+          "pred_intent": "request_refund",
+          "confidence": 0.9543,
+          "latency_ms": 17.458,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-027",
+          "pred_intent": "return_policy",
+          "confidence": 0.9467,
+          "latency_ms": 11.66,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-028",
+          "pred_intent": "return_policy",
+          "confidence": 0.9248,
+          "latency_ms": 8.673,
+          "language": "en",
+          "model_used": "ft-distilroberta"
+        },
+        {
+          "sample_id": "NLU-029",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9634,
+          "latency_ms": 5.812,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-030",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9298,
+          "latency_ms": 13.323,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-031",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9475,
+          "latency_ms": 12.459,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-032",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.959,
+          "latency_ms": 12.223,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-033",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9464,
+          "latency_ms": 11.776,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-034",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9592,
+          "latency_ms": 15.464,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-035",
+          "pred_intent": "request_refund",
+          "confidence": 0.9182,
+          "latency_ms": 16.163,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-036",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.7234,
+          "latency_ms": 14.029,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-037",
+          "pred_intent": "request_refund",
+          "confidence": 0.9542,
+          "latency_ms": 15.896,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-038",
+          "pred_intent": "return_product",
+          "confidence": 0.9451,
+          "latency_ms": 14.879,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-039",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.7698,
+          "latency_ms": 10.992,
+          "language": "en",
+          "model_used": "ft-distilroberta"
+        },
+        {
+          "sample_id": "NLU-040",
+          "pred_intent": "human_agent",
+          "confidence": 0.9526,
+          "latency_ms": 18.252,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-041",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9183,
+          "latency_ms": 9.347,
+          "language": "en",
+          "model_used": "ft-distilroberta"
+        },
+        {
+          "sample_id": "NLU-042",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9022,
+          "latency_ms": 17.003,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-043",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9576,
+          "latency_ms": 31.079,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-044",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9536,
+          "latency_ms": 16.524,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-045",
+          "pred_intent": "refund_status",
+          "confidence": 0.5373,
+          "latency_ms": 17.601,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-046",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9325,
+          "latency_ms": 18.068,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-047",
+          "pred_intent": "request_refund",
+          "confidence": 0.853,
+          "latency_ms": 15.657,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-048",
+          "pred_intent": "delivery_time",
+          "confidence": 0.933,
+          "latency_ms": 12.978,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-049",
+          "pred_intent": "track_order",
+          "confidence": 0.7677,
+          "latency_ms": 16.134,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-050",
+          "pred_intent": "delivery_time",
+          "confidence": 0.94,
+          "latency_ms": 13.861,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-051",
+          "pred_intent": "track_order",
+          "confidence": 0.4163,
+          "latency_ms": 14.175,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-052",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.5421,
+          "latency_ms": 13.473,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-053",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9649,
+          "latency_ms": 12.294,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-054",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9344,
+          "latency_ms": 13.471,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-055",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9648,
+          "latency_ms": 11.054,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-056",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9618,
+          "latency_ms": 7.152,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-057",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9619,
+          "latency_ms": 16.709,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-058",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9654,
+          "latency_ms": 18.077,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-059",
+          "pred_intent": "track_order",
+          "confidence": 0.9466,
+          "latency_ms": 13.617,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-060",
+          "pred_intent": "track_order",
+          "confidence": 0.5306,
+          "latency_ms": 15.282,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-061",
+          "pred_intent": "track_order",
+          "confidence": 0.5163,
+          "latency_ms": 11.827,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-062",
+          "pred_intent": "get_discounts",
+          "confidence": 0.939,
+          "latency_ms": 19.943,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-063",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9455,
+          "latency_ms": 15.852,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-064",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9465,
+          "latency_ms": 12.373,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-065",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9489,
+          "latency_ms": 11.488,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-066",
+          "pred_intent": "cancel_order",
+          "confidence": 0.6565,
+          "latency_ms": 18.503,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-067",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9335,
+          "latency_ms": 12.075,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-068",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9609,
+          "latency_ms": 13.491,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-069",
+          "pred_intent": "return_product",
+          "confidence": 0.9446,
+          "latency_ms": 14.698,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-070",
+          "pred_intent": "return_policy",
+          "confidence": 0.9406,
+          "latency_ms": 15.879,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-071",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9305,
+          "latency_ms": 13.114,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-072",
+          "pred_intent": "delivery_time",
+          "confidence": 0.9413,
+          "latency_ms": 12.821,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-073",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8616,
+          "latency_ms": 8.925,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-074",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.9318,
+          "latency_ms": 14.228,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-075",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8931,
+          "latency_ms": 14.552,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-076",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8577,
+          "latency_ms": 16.561,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-077",
+          "pred_intent": "return_product",
+          "confidence": 0.8081,
+          "latency_ms": 15.365,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-078",
+          "pred_intent": "track_order",
+          "confidence": 0.9508,
+          "latency_ms": 8.357,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-079",
+          "pred_intent": "track_order",
+          "confidence": 0.9476,
+          "latency_ms": 10.97,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-080",
+          "pred_intent": "delivery_time",
+          "confidence": 0.8852,
+          "latency_ms": 10.563,
+          "language": "en",
+          "model_used": "ft-distilroberta"
+        },
+        {
+          "sample_id": "NLU-081",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9238,
+          "latency_ms": 12.647,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-082",
+          "pred_intent": "get_discounts",
+          "confidence": 0.8714,
+          "latency_ms": 10.422,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-083",
+          "pred_intent": "human_agent",
+          "confidence": 0.7812,
+          "latency_ms": 11.052,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-084",
+          "pred_intent": "return_policy",
+          "confidence": 0.9482,
+          "latency_ms": 4.588,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-085",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9234,
+          "latency_ms": 11.521,
+          "language": "en",
+          "model_used": "ft-distilroberta"
+        },
+        {
+          "sample_id": "NLU-086",
+          "pred_intent": "human_agent",
+          "confidence": 0.9547,
+          "latency_ms": 16.167,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-087",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9545,
+          "latency_ms": 12.265,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-088",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9492,
+          "latency_ms": 8.871,
+          "language": "en",
+          "model_used": "ft-distilroberta"
+        },
+        {
+          "sample_id": "NLU-089",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9571,
+          "latency_ms": 16.539,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-090",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9595,
+          "latency_ms": 15.7,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-091",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.73,
+          "latency_ms": 15.991,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-092",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9481,
+          "latency_ms": 6.654,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-093",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9347,
+          "latency_ms": 18.204,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-094",
+          "pred_intent": "request_refund",
+          "confidence": 0.9512,
+          "latency_ms": 29.493,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-095",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9494,
+          "latency_ms": 30.318,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-096",
+          "pred_intent": "track_order",
+          "confidence": 0.95,
+          "latency_ms": 53.983,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-097",
+          "pred_intent": "return_policy",
+          "confidence": 0.9429,
+          "latency_ms": 37.841,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-098",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.5473,
+          "latency_ms": 13.346,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-099",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9473,
+          "latency_ms": 14.498,
+          "language": "en",
+          "model_used": "ft-distilroberta"
+        },
+        {
+          "sample_id": "NLU-100",
+          "pred_intent": "track_order",
+          "confidence": 0.5481,
+          "latency_ms": 22.031,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        }
+      ]
+    },
+    {
+      "id": "ml_onnx_xlmr_bert",
+      "label": "ONNX Router: XLM-R (VI) + BERT (EN)",
+      "short_label": "XLM-R + BERT",
+      "family": "ONNX Transformer",
+      "trained_intents": [
+        "track_order",
+        "cancel_order",
+        "delivery_time",
+        "delivery_issue",
+        "shipping_costs",
+        "return_policy",
+        "return_product",
+        "refund_policy",
+        "request_refund",
+        "refund_status",
+        "payment_issue",
+        "human_agent",
+        "get_discounts",
+        "out_of_scope"
+      ],
+      "missing_intents": [
+        "warranty",
+        "create_account",
+        "recover_password"
+      ],
+      "predictions": [
+        {
+          "sample_id": "NLU-001",
+          "pred_intent": "track_order",
+          "confidence": 0.9541,
+          "latency_ms": 12.635,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-002",
+          "pred_intent": "track_order",
+          "confidence": 0.9404,
+          "latency_ms": 26.18,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-003",
+          "pred_intent": "cancel_order",
+          "confidence": 0.949,
+          "latency_ms": 12.193,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-004",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9481,
+          "latency_ms": 18.153,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-005",
+          "pred_intent": "refund_policy",
+          "confidence": 0.8854,
+          "latency_ms": 19.819,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-006",
+          "pred_intent": "request_refund",
+          "confidence": 0.9521,
+          "latency_ms": 25.125,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-007",
+          "pred_intent": "return_policy",
+          "confidence": 0.9421,
+          "latency_ms": 19.69,
+          "language": "en",
+          "model_used": "ft-bert"
+        },
+        {
+          "sample_id": "NLU-008",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9496,
+          "latency_ms": 7.894,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-009",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9531,
+          "latency_ms": 65.73,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-010",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.7297,
+          "latency_ms": 37.021,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-011",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9594,
+          "latency_ms": 33.927,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-012",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9589,
+          "latency_ms": 30.001,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-013",
+          "pred_intent": "human_agent",
+          "confidence": 0.9551,
+          "latency_ms": 30.63,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-014",
+          "pred_intent": "refund_status",
+          "confidence": 0.9174,
+          "latency_ms": 36.866,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-015",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9255,
+          "latency_ms": 44.114,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-016",
+          "pred_intent": "return_policy",
+          "confidence": 0.9447,
+          "latency_ms": 46.81,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-017",
+          "pred_intent": "return_product",
+          "confidence": 0.9437,
+          "latency_ms": 29.101,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-018",
+          "pred_intent": "return_product",
+          "confidence": 0.9411,
+          "latency_ms": 71.618,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-019",
+          "pred_intent": "refund_status",
+          "confidence": 0.6274,
+          "latency_ms": 32.674,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-020",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9317,
+          "latency_ms": 26.473,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-021",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9479,
+          "latency_ms": 32.874,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-022",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.8606,
+          "latency_ms": 14.966,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-023",
+          "pred_intent": "return_policy",
+          "confidence": 0.8873,
+          "latency_ms": 22.142,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-024",
+          "pred_intent": "return_product",
+          "confidence": 0.941,
+          "latency_ms": 17.603,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-025",
+          "pred_intent": "request_refund",
+          "confidence": 0.9536,
+          "latency_ms": 19.622,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-026",
+          "pred_intent": "request_refund",
+          "confidence": 0.9543,
+          "latency_ms": 11.23,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-027",
+          "pred_intent": "return_policy",
+          "confidence": 0.9467,
+          "latency_ms": 19.999,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-028",
+          "pred_intent": "return_policy",
+          "confidence": 0.9206,
+          "latency_ms": 38.91,
+          "language": "en",
+          "model_used": "ft-bert"
+        },
+        {
+          "sample_id": "NLU-029",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9634,
+          "latency_ms": 9.104,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-030",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9298,
+          "latency_ms": 23.312,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-031",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9475,
+          "latency_ms": 21.681,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-032",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.959,
+          "latency_ms": 20.788,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-033",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9464,
+          "latency_ms": 28.945,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-034",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9592,
+          "latency_ms": 24.561,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-035",
+          "pred_intent": "request_refund",
+          "confidence": 0.9182,
+          "latency_ms": 18.081,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-036",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.7234,
+          "latency_ms": 17.125,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-037",
+          "pred_intent": "request_refund",
+          "confidence": 0.9542,
+          "latency_ms": 20.074,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-038",
+          "pred_intent": "return_product",
+          "confidence": 0.9451,
+          "latency_ms": 21.68,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-039",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.8616,
+          "latency_ms": 19.5,
+          "language": "en",
+          "model_used": "ft-bert"
+        },
+        {
+          "sample_id": "NLU-040",
+          "pred_intent": "human_agent",
+          "confidence": 0.9526,
+          "latency_ms": 24.835,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-041",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.8742,
+          "latency_ms": 24.354,
+          "language": "en",
+          "model_used": "ft-bert"
+        },
+        {
+          "sample_id": "NLU-042",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9022,
+          "latency_ms": 15.202,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-043",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9576,
+          "latency_ms": 20.646,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-044",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9536,
+          "latency_ms": 17.498,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-045",
+          "pred_intent": "refund_status",
+          "confidence": 0.5373,
+          "latency_ms": 35.337,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-046",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9325,
+          "latency_ms": 34.701,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-047",
+          "pred_intent": "request_refund",
+          "confidence": 0.853,
+          "latency_ms": 29.644,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-048",
+          "pred_intent": "delivery_time",
+          "confidence": 0.933,
+          "latency_ms": 61.597,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-049",
+          "pred_intent": "track_order",
+          "confidence": 0.7677,
+          "latency_ms": 43.641,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-050",
+          "pred_intent": "delivery_time",
+          "confidence": 0.94,
+          "latency_ms": 37.525,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-051",
+          "pred_intent": "track_order",
+          "confidence": 0.4163,
+          "latency_ms": 33.722,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-052",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.5421,
+          "latency_ms": 17.52,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-053",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9649,
+          "latency_ms": 15.214,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-054",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9344,
+          "latency_ms": 23.11,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-055",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9648,
+          "latency_ms": 14.565,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-056",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9618,
+          "latency_ms": 17.323,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-057",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9619,
+          "latency_ms": 16.765,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-058",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9654,
+          "latency_ms": 13.215,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-059",
+          "pred_intent": "track_order",
+          "confidence": 0.9466,
+          "latency_ms": 11.271,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-060",
+          "pred_intent": "track_order",
+          "confidence": 0.5306,
+          "latency_ms": 14.569,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-061",
+          "pred_intent": "track_order",
+          "confidence": 0.5163,
+          "latency_ms": 11.765,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-062",
+          "pred_intent": "get_discounts",
+          "confidence": 0.939,
+          "latency_ms": 18.906,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-063",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9455,
+          "latency_ms": 9.482,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-064",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9465,
+          "latency_ms": 8.288,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-065",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9489,
+          "latency_ms": 8.225,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-066",
+          "pred_intent": "cancel_order",
+          "confidence": 0.6565,
+          "latency_ms": 11.532,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-067",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9335,
+          "latency_ms": 8.248,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-068",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9609,
+          "latency_ms": 10.786,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-069",
+          "pred_intent": "return_product",
+          "confidence": 0.9446,
+          "latency_ms": 9.445,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-070",
+          "pred_intent": "return_policy",
+          "confidence": 0.9406,
+          "latency_ms": 9.786,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-071",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9305,
+          "latency_ms": 13.318,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-072",
+          "pred_intent": "delivery_time",
+          "confidence": 0.9413,
+          "latency_ms": 10.843,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-073",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8616,
+          "latency_ms": 11.363,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-074",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.9318,
+          "latency_ms": 14.54,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-075",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8931,
+          "latency_ms": 10.358,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-076",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8577,
+          "latency_ms": 11.457,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-077",
+          "pred_intent": "return_product",
+          "confidence": 0.8081,
+          "latency_ms": 12.839,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-078",
+          "pred_intent": "track_order",
+          "confidence": 0.9508,
+          "latency_ms": 8.451,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-079",
+          "pred_intent": "track_order",
+          "confidence": 0.9476,
+          "latency_ms": 9.295,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-080",
+          "pred_intent": "delivery_time",
+          "confidence": 0.7365,
+          "latency_ms": 38.556,
+          "language": "en",
+          "model_used": "ft-bert"
+        },
+        {
+          "sample_id": "NLU-081",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9238,
+          "latency_ms": 34.384,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-082",
+          "pred_intent": "get_discounts",
+          "confidence": 0.8714,
+          "latency_ms": 26.442,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-083",
+          "pred_intent": "human_agent",
+          "confidence": 0.7812,
+          "latency_ms": 36.154,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-084",
+          "pred_intent": "return_policy",
+          "confidence": 0.9482,
+          "latency_ms": 11.246,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-085",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9347,
+          "latency_ms": 65.521,
+          "language": "en",
+          "model_used": "ft-bert"
+        },
+        {
+          "sample_id": "NLU-086",
+          "pred_intent": "human_agent",
+          "confidence": 0.9547,
+          "latency_ms": 57.154,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-087",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9545,
+          "latency_ms": 32.061,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-088",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9601,
+          "latency_ms": 38.424,
+          "language": "en",
+          "model_used": "ft-bert"
+        },
+        {
+          "sample_id": "NLU-089",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9571,
+          "latency_ms": 55.593,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-090",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9595,
+          "latency_ms": 62.019,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-091",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.73,
+          "latency_ms": 61.658,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-092",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9481,
+          "latency_ms": 23.473,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-093",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9347,
+          "latency_ms": 44.823,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-094",
+          "pred_intent": "request_refund",
+          "confidence": 0.9512,
+          "latency_ms": 46.961,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-095",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9494,
+          "latency_ms": 29.708,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-096",
+          "pred_intent": "track_order",
+          "confidence": 0.95,
+          "latency_ms": 26.811,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-097",
+          "pred_intent": "return_policy",
+          "confidence": 0.9429,
+          "latency_ms": 41.789,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-098",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.5473,
+          "latency_ms": 13.814,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-099",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9291,
+          "latency_ms": 49.619,
+          "language": "en",
+          "model_used": "ft-bert"
+        },
+        {
+          "sample_id": "NLU-100",
+          "pred_intent": "track_order",
+          "confidence": 0.5481,
+          "latency_ms": 34.356,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        }
+      ]
+    },
+    {
+      "id": "ml_onnx_xlmr_only",
+      "label": "ONNX Đơn lẻ: XLM-R VI Direct (VI + EN)",
+      "short_label": "XLM-R Only",
+      "family": "ONNX Transformer",
+      "trained_intents": [
+        "track_order",
+        "cancel_order",
+        "delivery_time",
+        "delivery_issue",
+        "shipping_costs",
+        "return_policy",
+        "return_product",
+        "refund_policy",
+        "request_refund",
+        "refund_status",
+        "payment_issue",
+        "human_agent",
+        "get_discounts",
+        "out_of_scope"
+      ],
+      "missing_intents": [
+        "warranty",
+        "create_account",
+        "recover_password"
+      ],
+      "predictions": [
+        {
+          "sample_id": "NLU-001",
+          "pred_intent": "track_order",
+          "confidence": 0.9541,
+          "latency_ms": 19.411,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-002",
+          "pred_intent": "track_order",
+          "confidence": 0.9404,
+          "latency_ms": 41.981,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-003",
+          "pred_intent": "cancel_order",
+          "confidence": 0.949,
+          "latency_ms": 30.099,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-004",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9481,
+          "latency_ms": 26.251,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-005",
+          "pred_intent": "refund_policy",
+          "confidence": 0.8854,
+          "latency_ms": 22.654,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-006",
+          "pred_intent": "request_refund",
+          "confidence": 0.9521,
+          "latency_ms": 27.798,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-007",
+          "pred_intent": "return_policy",
+          "confidence": 0.9359,
+          "latency_ms": 26.646,
+          "language": "en",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-008",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9496,
+          "latency_ms": 12.582,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-009",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9531,
+          "latency_ms": 56.081,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-010",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.7297,
+          "latency_ms": 41.413,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-011",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9594,
+          "latency_ms": 16.991,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-012",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9589,
+          "latency_ms": 17.55,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-013",
+          "pred_intent": "human_agent",
+          "confidence": 0.9551,
+          "latency_ms": 19.198,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-014",
+          "pred_intent": "refund_status",
+          "confidence": 0.9174,
+          "latency_ms": 24.192,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-015",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9255,
+          "latency_ms": 62.928,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-016",
+          "pred_intent": "return_policy",
+          "confidence": 0.9447,
+          "latency_ms": 54.218,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-017",
+          "pred_intent": "return_product",
+          "confidence": 0.9437,
+          "latency_ms": 23.085,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-018",
+          "pred_intent": "return_product",
+          "confidence": 0.9411,
+          "latency_ms": 51.81,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-019",
+          "pred_intent": "refund_status",
+          "confidence": 0.6274,
+          "latency_ms": 16.972,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-020",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9317,
+          "latency_ms": 16.14,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-021",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9479,
+          "latency_ms": 20.077,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-022",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.8606,
+          "latency_ms": 15.184,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-023",
+          "pred_intent": "return_policy",
+          "confidence": 0.8873,
+          "latency_ms": 13.838,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-024",
+          "pred_intent": "return_product",
+          "confidence": 0.941,
+          "latency_ms": 14.15,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-025",
+          "pred_intent": "request_refund",
+          "confidence": 0.9536,
+          "latency_ms": 16.435,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-026",
+          "pred_intent": "request_refund",
+          "confidence": 0.9543,
+          "latency_ms": 18.36,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-027",
+          "pred_intent": "return_policy",
+          "confidence": 0.9467,
+          "latency_ms": 13.612,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-028",
+          "pred_intent": "return_policy",
+          "confidence": 0.9356,
+          "latency_ms": 17.489,
+          "language": "en",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-029",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9634,
+          "latency_ms": 9.71,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-030",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9298,
+          "latency_ms": 14.022,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-031",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9475,
+          "latency_ms": 10.97,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-032",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.959,
+          "latency_ms": 10.668,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-033",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9464,
+          "latency_ms": 11.823,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-034",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9592,
+          "latency_ms": 8.7,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-035",
+          "pred_intent": "request_refund",
+          "confidence": 0.9182,
+          "latency_ms": 9.417,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-036",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.7234,
+          "latency_ms": 8.297,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-037",
+          "pred_intent": "request_refund",
+          "confidence": 0.9542,
+          "latency_ms": 9.081,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-038",
+          "pred_intent": "return_product",
+          "confidence": 0.9451,
+          "latency_ms": 8.571,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-039",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.8811,
+          "latency_ms": 7.284,
+          "language": "en",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-040",
+          "pred_intent": "human_agent",
+          "confidence": 0.9526,
+          "latency_ms": 9.663,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-041",
+          "pred_intent": "delivery_time",
+          "confidence": 0.6877,
+          "latency_ms": 7.808,
+          "language": "en",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-042",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9022,
+          "latency_ms": 7.619,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-043",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9576,
+          "latency_ms": 9.507,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-044",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9536,
+          "latency_ms": 8.904,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-045",
+          "pred_intent": "refund_status",
+          "confidence": 0.5373,
+          "latency_ms": 9.657,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-046",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9325,
+          "latency_ms": 10.204,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-047",
+          "pred_intent": "request_refund",
+          "confidence": 0.853,
+          "latency_ms": 9.609,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-048",
+          "pred_intent": "delivery_time",
+          "confidence": 0.933,
+          "latency_ms": 8.417,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-049",
+          "pred_intent": "track_order",
+          "confidence": 0.7677,
+          "latency_ms": 9.841,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-050",
+          "pred_intent": "delivery_time",
+          "confidence": 0.94,
+          "latency_ms": 8.139,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-051",
+          "pred_intent": "track_order",
+          "confidence": 0.4163,
+          "latency_ms": 8.295,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-052",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.5421,
+          "latency_ms": 7.893,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-053",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9649,
+          "latency_ms": 7.784,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-054",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9344,
+          "latency_ms": 8.302,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-055",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9648,
+          "latency_ms": 7.817,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-056",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9618,
+          "latency_ms": 5.543,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-057",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9619,
+          "latency_ms": 8.027,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-058",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9654,
+          "latency_ms": 7.95,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-059",
+          "pred_intent": "track_order",
+          "confidence": 0.9466,
+          "latency_ms": 7.131,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-060",
+          "pred_intent": "track_order",
+          "confidence": 0.5306,
+          "latency_ms": 10.016,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-061",
+          "pred_intent": "track_order",
+          "confidence": 0.5163,
+          "latency_ms": 7.573,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-062",
+          "pred_intent": "get_discounts",
+          "confidence": 0.939,
+          "latency_ms": 10.483,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-063",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9455,
+          "latency_ms": 14.048,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-064",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9465,
+          "latency_ms": 11.299,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-065",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9489,
+          "latency_ms": 9.532,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-066",
+          "pred_intent": "cancel_order",
+          "confidence": 0.6565,
+          "latency_ms": 17.301,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-067",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9335,
+          "latency_ms": 11.036,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-068",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9609,
+          "latency_ms": 12.823,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-069",
+          "pred_intent": "return_product",
+          "confidence": 0.9446,
+          "latency_ms": 13.674,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-070",
+          "pred_intent": "return_policy",
+          "confidence": 0.9406,
+          "latency_ms": 15.701,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-071",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9305,
+          "latency_ms": 13.815,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-072",
+          "pred_intent": "delivery_time",
+          "confidence": 0.9413,
+          "latency_ms": 14.49,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-073",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8616,
+          "latency_ms": 14.404,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-074",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.9318,
+          "latency_ms": 16.117,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-075",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8931,
+          "latency_ms": 14.912,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-076",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.8577,
+          "latency_ms": 17.088,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-077",
+          "pred_intent": "return_product",
+          "confidence": 0.8081,
+          "latency_ms": 17.501,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-078",
+          "pred_intent": "track_order",
+          "confidence": 0.9508,
+          "latency_ms": 9.213,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-079",
+          "pred_intent": "track_order",
+          "confidence": 0.9476,
+          "latency_ms": 10.066,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-080",
+          "pred_intent": "delivery_time",
+          "confidence": 0.887,
+          "latency_ms": 9.348,
+          "language": "en",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-081",
+          "pred_intent": "get_discounts",
+          "confidence": 0.9238,
+          "latency_ms": 17.349,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-082",
+          "pred_intent": "get_discounts",
+          "confidence": 0.8714,
+          "latency_ms": 15.315,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-083",
+          "pred_intent": "human_agent",
+          "confidence": 0.7812,
+          "latency_ms": 15.731,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-084",
+          "pred_intent": "return_policy",
+          "confidence": 0.9482,
+          "latency_ms": 5.052,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-085",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9542,
+          "latency_ms": 11.774,
+          "language": "en",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-086",
+          "pred_intent": "human_agent",
+          "confidence": 0.9547,
+          "latency_ms": 12.426,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-087",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9545,
+          "latency_ms": 11.554,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-088",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9607,
+          "latency_ms": 12.192,
+          "language": "en",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-089",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9571,
+          "latency_ms": 16.068,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-090",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9595,
+          "latency_ms": 17.476,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-091",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.73,
+          "latency_ms": 15.177,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-092",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9481,
+          "latency_ms": 6.254,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-093",
+          "pred_intent": "refund_policy",
+          "confidence": 0.9347,
+          "latency_ms": 15.033,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-094",
+          "pred_intent": "request_refund",
+          "confidence": 0.9512,
+          "latency_ms": 15.402,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-095",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9494,
+          "latency_ms": 10.77,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-096",
+          "pred_intent": "track_order",
+          "confidence": 0.95,
+          "latency_ms": 15.025,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-097",
+          "pred_intent": "return_policy",
+          "confidence": 0.9429,
+          "latency_ms": 15.579,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-098",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.5473,
+          "latency_ms": 7.796,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-099",
+          "pred_intent": "other_ecommerce",
+          "confidence": 0.9605,
+          "latency_ms": 16.14,
+          "language": "en",
+          "model_used": "ft-xlmr_vi_direct"
+        },
+        {
+          "sample_id": "NLU-100",
+          "pred_intent": "track_order",
+          "confidence": 0.5481,
+          "latency_ms": 16.093,
+          "language": "vi",
+          "model_used": "ft-xlmr_vi_direct"
+        }
+      ]
+    },
+    {
+      "id": "ml_tfidf_numpy",
+      "label": "TF-IDF + LogReg (Module 1 Baseline cũ)",
+      "short_label": "TF-IDF Baseline",
+      "family": "Classical ML",
+      "trained_intents": [
+        "track_order",
+        "cancel_order",
+        "delivery_time",
+        "delivery_issue",
+        "shipping_costs",
+        "return_policy",
+        "return_product",
+        "refund_policy",
+        "request_refund",
+        "refund_status",
+        "payment_issue",
+        "human_agent",
+        "warranty",
+        "get_discounts",
+        "create_account",
+        "recover_password",
+        "out_of_scope"
+      ],
+      "missing_intents": [],
+      "predictions": [
+        {
+          "sample_id": "NLU-001",
+          "pred_intent": "track_order",
+          "confidence": 0.8441,
+          "latency_ms": 0.597,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-002",
+          "pred_intent": "track_order",
+          "confidence": 0.1596,
+          "latency_ms": 0.462,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-003",
+          "pred_intent": "cancel_order",
+          "confidence": 0.9282,
+          "latency_ms": 0.232,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-004",
+          "pred_intent": "cancel_order",
+          "confidence": 0.8555,
+          "latency_ms": 0.217,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-005",
+          "pred_intent": "refund_policy",
+          "confidence": 0.6018,
+          "latency_ms": 0.152,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-006",
+          "pred_intent": "refund_status",
+          "confidence": 0.3252,
+          "latency_ms": 0.102,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-007",
+          "pred_intent": "return_policy",
+          "confidence": 0.8139,
+          "latency_ms": 0.398,
+          "language": "en",
+          "model_used": "tfidf_logreg_numpy_en"
+        },
+        {
+          "sample_id": "NLU-008",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.9995,
+          "latency_ms": 0.171,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-009",
+          "pred_intent": "payment_issue",
+          "confidence": 0.8857,
+          "latency_ms": 0.156,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-010",
+          "pred_intent": "track_order",
+          "confidence": 0.5677,
+          "latency_ms": 0.14,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-011",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.15,
+          "latency_ms": 0.147,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-012",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.9764,
+          "latency_ms": 0.085,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-013",
+          "pred_intent": "human_agent",
+          "confidence": 0.9597,
+          "latency_ms": 0.142,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-014",
+          "pred_intent": "refund_status",
+          "confidence": 0.3754,
+          "latency_ms": 0.139,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-015",
+          "pred_intent": "refund_policy",
+          "confidence": 0.2786,
+          "latency_ms": 0.26,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-016",
+          "pred_intent": "warranty",
+          "confidence": 0.8622,
+          "latency_ms": 0.233,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-017",
+          "pred_intent": "return_product",
+          "confidence": 0.2823,
+          "latency_ms": 0.242,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-018",
+          "pred_intent": "return_product",
+          "confidence": 0.2435,
+          "latency_ms": 0.246,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-019",
+          "pred_intent": "refund_status",
+          "confidence": 0.6354,
+          "latency_ms": 0.207,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-020",
+          "pred_intent": "refund_policy",
+          "confidence": 0.7639,
+          "latency_ms": 0.246,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-021",
+          "pred_intent": "recover_password",
+          "confidence": 0.9157,
+          "latency_ms": 0.225,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-022",
+          "pred_intent": "create_account",
+          "confidence": 0.317,
+          "latency_ms": 0.18,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-023",
+          "pred_intent": "return_product",
+          "confidence": 0.2443,
+          "latency_ms": 0.287,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-024",
+          "pred_intent": "return_product",
+          "confidence": 0.2705,
+          "latency_ms": 0.25,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-025",
+          "pred_intent": "request_refund",
+          "confidence": 0.5121,
+          "latency_ms": 0.279,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-026",
+          "pred_intent": "return_product",
+          "confidence": 0.3133,
+          "latency_ms": 0.214,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-027",
+          "pred_intent": "warranty",
+          "confidence": 0.8469,
+          "latency_ms": 0.172,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-028",
+          "pred_intent": "warranty",
+          "confidence": 0.2561,
+          "latency_ms": 0.636,
+          "language": "en",
+          "model_used": "tfidf_logreg_numpy_en"
+        },
+        {
+          "sample_id": "NLU-029",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.2967,
+          "latency_ms": 0.094,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-030",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.6651,
+          "latency_ms": 0.087,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-031",
+          "pred_intent": "get_discounts",
+          "confidence": 0.2567,
+          "latency_ms": 0.128,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-032",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.2255,
+          "latency_ms": 0.132,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-033",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.2789,
+          "latency_ms": 0.157,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-034",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.208,
+          "latency_ms": 0.106,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-035",
+          "pred_intent": "cancel_order",
+          "confidence": 0.1278,
+          "latency_ms": 0.096,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-036",
+          "pred_intent": "human_agent",
+          "confidence": 0.1782,
+          "latency_ms": 0.137,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-037",
+          "pred_intent": "refund_status",
+          "confidence": 0.2722,
+          "latency_ms": 0.125,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-038",
+          "pred_intent": "return_product",
+          "confidence": 0.245,
+          "latency_ms": 0.07,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-039",
+          "pred_intent": "track_order",
+          "confidence": 0.0924,
+          "latency_ms": 0.339,
+          "language": "en",
+          "model_used": "tfidf_logreg_numpy_en"
+        },
+        {
+          "sample_id": "NLU-040",
+          "pred_intent": "human_agent",
+          "confidence": 0.5383,
+          "latency_ms": 0.146,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-041",
+          "pred_intent": "return_product",
+          "confidence": 0.0918,
+          "latency_ms": 0.43,
+          "language": "en",
+          "model_used": "tfidf_logreg_numpy_en"
+        },
+        {
+          "sample_id": "NLU-042",
+          "pred_intent": "cancel_order",
+          "confidence": 0.233,
+          "latency_ms": 0.15,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-043",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9906,
+          "latency_ms": 0.118,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-044",
+          "pred_intent": "payment_issue",
+          "confidence": 0.9834,
+          "latency_ms": 0.078,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-045",
+          "pred_intent": "track_order",
+          "confidence": 0.3094,
+          "latency_ms": 0.125,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-046",
+          "pred_intent": "refund_status",
+          "confidence": 0.6344,
+          "latency_ms": 0.106,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-047",
+          "pred_intent": "refund_status",
+          "confidence": 0.459,
+          "latency_ms": 0.091,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-048",
+          "pred_intent": "delivery_time",
+          "confidence": 0.4007,
+          "latency_ms": 0.073,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-049",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.6733,
+          "latency_ms": 0.099,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-050",
+          "pred_intent": "delivery_time",
+          "confidence": 0.3727,
+          "latency_ms": 0.101,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-051",
+          "pred_intent": "delivery_time",
+          "confidence": 0.3117,
+          "latency_ms": 0.196,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-052",
+          "pred_intent": "return_product",
+          "confidence": 0.2454,
+          "latency_ms": 0.072,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-053",
+          "pred_intent": "create_account",
+          "confidence": 0.9153,
+          "latency_ms": 0.078,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-054",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.3938,
+          "latency_ms": 0.066,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-055",
+          "pred_intent": "create_account",
+          "confidence": 0.9958,
+          "latency_ms": 0.061,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-056",
+          "pred_intent": "create_account",
+          "confidence": 0.9839,
+          "latency_ms": 0.048,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-057",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.681,
+          "latency_ms": 0.058,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-058",
+          "pred_intent": "track_order",
+          "confidence": 0.3263,
+          "latency_ms": 0.06,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-059",
+          "pred_intent": "track_order",
+          "confidence": 0.7643,
+          "latency_ms": 0.056,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-060",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.6722,
+          "latency_ms": 0.071,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-061",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.1037,
+          "latency_ms": 0.164,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-062",
+          "pred_intent": "get_discounts",
+          "confidence": 0.3951,
+          "latency_ms": 0.086,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-063",
+          "pred_intent": "get_discounts",
+          "confidence": 0.7855,
+          "latency_ms": 0.132,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-064",
+          "pred_intent": "get_discounts",
+          "confidence": 0.6383,
+          "latency_ms": 0.084,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-065",
+          "pred_intent": "cancel_order",
+          "confidence": 0.7758,
+          "latency_ms": 0.07,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-066",
+          "pred_intent": "cancel_order",
+          "confidence": 0.6374,
+          "latency_ms": 0.096,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-067",
+          "pred_intent": "return_product",
+          "confidence": 0.128,
+          "latency_ms": 0.216,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-068",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.231,
+          "latency_ms": 0.072,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-069",
+          "pred_intent": "return_product",
+          "confidence": 0.588,
+          "latency_ms": 0.075,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-070",
+          "pred_intent": "refund_policy",
+          "confidence": 0.1869,
+          "latency_ms": 0.079,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-071",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.247,
+          "latency_ms": 0.074,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-072",
+          "pred_intent": "delivery_time",
+          "confidence": 0.4637,
+          "latency_ms": 0.074,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-073",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.4161,
+          "latency_ms": 0.075,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-074",
+          "pred_intent": "track_order",
+          "confidence": 0.3158,
+          "latency_ms": 0.076,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-075",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.3815,
+          "latency_ms": 0.062,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-076",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.3804,
+          "latency_ms": 0.079,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-077",
+          "pred_intent": "return_policy",
+          "confidence": 0.1479,
+          "latency_ms": 0.078,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-078",
+          "pred_intent": "delivery_issue",
+          "confidence": 0.3099,
+          "latency_ms": 0.087,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-079",
+          "pred_intent": "track_order",
+          "confidence": 0.2171,
+          "latency_ms": 0.085,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-080",
+          "pred_intent": "delivery_time",
+          "confidence": 0.2372,
+          "latency_ms": 0.307,
+          "language": "en",
+          "model_used": "tfidf_logreg_numpy_en"
+        },
+        {
+          "sample_id": "NLU-081",
+          "pred_intent": "get_discounts",
+          "confidence": 0.4088,
+          "latency_ms": 0.111,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-082",
+          "pred_intent": "get_discounts",
+          "confidence": 0.5003,
+          "latency_ms": 0.08,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-083",
+          "pred_intent": "get_discounts",
+          "confidence": 0.3038,
+          "latency_ms": 0.093,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-084",
+          "pred_intent": "warranty",
+          "confidence": 0.995,
+          "latency_ms": 0.047,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-085",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.1796,
+          "latency_ms": 0.322,
+          "language": "en",
+          "model_used": "tfidf_logreg_numpy_en"
+        },
+        {
+          "sample_id": "NLU-086",
+          "pred_intent": "human_agent",
+          "confidence": 0.9167,
+          "latency_ms": 0.113,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-087",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.22,
+          "latency_ms": 0.073,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-088",
+          "pred_intent": "track_order",
+          "confidence": 0.2039,
+          "latency_ms": 0.316,
+          "language": "en",
+          "model_used": "tfidf_logreg_numpy_en"
+        },
+        {
+          "sample_id": "NLU-089",
+          "pred_intent": "payment_issue",
+          "confidence": 0.864,
+          "latency_ms": 0.111,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-090",
+          "pred_intent": "recover_password",
+          "confidence": 0.9769,
+          "latency_ms": 0.091,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-091",
+          "pred_intent": "return_product",
+          "confidence": 0.2148,
+          "latency_ms": 0.073,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-092",
+          "pred_intent": "shipping_costs",
+          "confidence": 0.932,
+          "latency_ms": 0.105,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-093",
+          "pred_intent": "get_discounts",
+          "confidence": 0.3411,
+          "latency_ms": 0.369,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-094",
+          "pred_intent": "request_refund",
+          "confidence": 0.3874,
+          "latency_ms": 0.201,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-095",
+          "pred_intent": "cancel_order",
+          "confidence": 0.8711,
+          "latency_ms": 0.181,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-096",
+          "pred_intent": "track_order",
+          "confidence": 0.6268,
+          "latency_ms": 0.179,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-097",
+          "pred_intent": "warranty",
+          "confidence": 0.8197,
+          "latency_ms": 0.153,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-098",
+          "pred_intent": "out_of_scope",
+          "confidence": 0.5528,
+          "latency_ms": 0.087,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        },
+        {
+          "sample_id": "NLU-099",
+          "pred_intent": "recover_password",
+          "confidence": 0.6464,
+          "latency_ms": 0.486,
+          "language": "en",
+          "model_used": "tfidf_logreg_numpy_en"
+        },
+        {
+          "sample_id": "NLU-100",
+          "pred_intent": "refund_status",
+          "confidence": 0.2493,
+          "latency_ms": 0.172,
+          "language": "vi",
+          "model_used": "tfidf_logreg_numpy_vi"
+        }
+      ]
+    }
+  ]
+}

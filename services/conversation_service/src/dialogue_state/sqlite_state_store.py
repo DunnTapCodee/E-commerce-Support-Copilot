@@ -489,6 +489,66 @@ class PersistentStateStore:
             ordered = sorted(rows, key=lambda r: _parse_vn_timestamp(r["updated_at"]), reverse=True)
             return [r["session_id"] for r in ordered]
 
+    _RECONCILIATION_INTENTS = frozenset({
+        "request_refund",
+        "payment_issue",
+        "cancel_order",
+        "return_product",
+    })
+
+    @classmethod
+    def _extract_session_attention_meta(
+        cls,
+        is_live_chat_val: Any,
+        response_json_val: Any,
+        pending_response_dicts: Optional[List[Dict[str, Any]]] = None,
+    ) -> Dict[str, Any]:
+        """Parse live-chat flag, reconciliation need, and safety attention across session & pending queue."""
+        parsed_items: List[Dict[str, Any]] = []
+        if pending_response_dicts:
+            parsed_items.extend(d for d in pending_response_dicts if isinstance(d, dict))
+        head_parsed: Optional[Dict[str, Any]] = None
+        if response_json_val:
+            try:
+                loaded = json.loads(response_json_val)
+                if isinstance(loaded, dict):
+                    head_parsed = loaded
+                    if loaded not in parsed_items:
+                        parsed_items.append(loaded)
+            except Exception:
+                pass
+        elif parsed_items:
+            head_parsed = parsed_items[0]
+
+        guardrail_action = (head_parsed.get("guardrail") or {}).get("action_type") if head_parsed else None
+        predicted_intent = (head_parsed.get("intent") or {}).get("intent") if head_parsed else None
+        generation_mode = head_parsed.get("generation_mode") if head_parsed else None
+
+        is_live = bool(is_live_chat_val)
+        needs_reconciliation = False
+        needs_attention = False
+
+        for item in parsed_items:
+            g_act = (item.get("guardrail") or {}).get("action_type")
+            p_int = (item.get("intent") or {}).get("intent")
+            g_mode = item.get("generation_mode")
+            has_order_action = bool(item.get("pending_action"))
+            if g_act == "ESCALATE_HUMAN" and (p_int == "human_agent" or g_mode == "live_chat_handover"):
+                is_live = True
+            if g_act == "DIRECT_REFUND_FORM" or has_order_action or p_int in cls._RECONCILIATION_INTENTS:
+                needs_reconciliation = True
+            if g_act == "ESCALATE_HUMAN" and p_int != "human_agent" and g_mode != "live_chat_handover":
+                needs_attention = True
+
+        return {
+            "isLiveChat": is_live,
+            "needsReconciliation": needs_reconciliation,
+            "needsAttention": needs_attention,
+            "guardrailAction": guardrail_action,
+            "predictedIntent": predicted_intent,
+            "generationMode": generation_mode,
+        }
+
     def list_sessions_by_customer(self, customer_id: Optional[str] = None) -> List[Dict[str, Any]]:
         """List all persistent conversation sessions for a customer."""
         with get_db_connection(self.db_path) as conn:
@@ -496,7 +556,8 @@ class PersistentStateStore:
                 rows = conn.execute(
                     """
                     SELECT s.session_id, s.customer_id, s.title, s.created_at, s.updated_at,
-                           s.copilot_draft, COUNT(t.id) as message_count,
+                           s.is_live_chat, s.copilot_draft, s.copilot_response_json,
+                           COUNT(t.id) as message_count,
                            (SELECT COUNT(*) FROM copilot_draft_queue q
                             WHERE q.session_id = s.session_id AND q.status = 'PENDING') as pending_draft_count
                     FROM conversation_sessions s
@@ -506,11 +567,22 @@ class PersistentStateStore:
                     """,
                     (customer_id,),
                 ).fetchall()
+                q_rows = conn.execute(
+                    """
+                    SELECT q.session_id, q.response_json
+                    FROM copilot_draft_queue q
+                    JOIN conversation_sessions s ON q.session_id = s.session_id
+                    WHERE q.status = 'PENDING' AND s.customer_id = ?
+                    ORDER BY q.id ASC;
+                    """,
+                    (customer_id,),
+                ).fetchall()
             else:
                 rows = conn.execute(
                     """
                     SELECT s.session_id, s.customer_id, s.title, s.created_at, s.updated_at,
-                           s.copilot_draft, COUNT(t.id) as message_count,
+                           s.is_live_chat, s.copilot_draft, s.copilot_response_json,
+                           COUNT(t.id) as message_count,
                            (SELECT COUNT(*) FROM copilot_draft_queue q
                             WHERE q.session_id = s.session_id AND q.status = 'PENDING') as pending_draft_count
                     FROM conversation_sessions s
@@ -518,10 +590,35 @@ class PersistentStateStore:
                     GROUP BY s.session_id;
                     """
                 ).fetchall()
+                q_rows = conn.execute(
+                    """
+                    SELECT session_id, response_json
+                    FROM copilot_draft_queue
+                    WHERE status = 'PENDING'
+                    ORDER BY id ASC;
+                    """
+                ).fetchall()
+
+            pending_by_session: Dict[str, List[Dict[str, Any]]] = {}
+            for qr in q_rows:
+                if not qr["response_json"]:
+                    continue
+                try:
+                    loaded = json.loads(qr["response_json"])
+                    if isinstance(loaded, dict):
+                        pending_by_session.setdefault(qr["session_id"], []).append(loaded)
+                except Exception:
+                    pass
 
             ordered_rows = sorted(rows, key=lambda r: _parse_vn_timestamp(r["updated_at"]), reverse=True)
-            return [
-                {
+            items: List[Dict[str, Any]] = []
+            for r in ordered_rows:
+                meta = self._extract_session_attention_meta(
+                    r["is_live_chat"],
+                    r["copilot_response_json"],
+                    pending_response_dicts=pending_by_session.get(r["session_id"]),
+                )
+                items.append({
                     "sessionId": r["session_id"],
                     "customerId": r["customer_id"],
                     "title": r["title"],
@@ -530,9 +627,9 @@ class PersistentStateStore:
                     "copilotDraft": r["copilot_draft"] or "",
                     "pendingDraftCount": int(r["pending_draft_count"] or 0),
                     "messageCount": r["message_count"],
-                }
-                for r in ordered_rows
-            ]
+                    **meta,
+                })
+            return items
 
     def get_full_session_details(self, session_id: str) -> Optional[Dict[str, Any]]:
         """Get session metadata and full list of ordered chat messages."""
@@ -612,12 +709,20 @@ class PersistentStateStore:
                 except Exception:
                     pass
 
+            detail_meta = self._extract_session_attention_meta(
+                sess_row["is_live_chat"],
+                sess_row["copilot_response_json"],
+                pending_response_dicts=[d["copilotResponse"] for d in pending_drafts if isinstance(d.get("copilotResponse"), dict)],
+            )
             return {
                 "sessionId": sess_row["session_id"],
                 "customerId": sess_row["customer_id"],
                 "title": sess_row["title"],
                 "createdAt": sess_row["created_at"],
                 "updatedAt": sess_row["updated_at"],
+                "isLiveChat": detail_meta["isLiveChat"],
+                "needsReconciliation": detail_meta["needsReconciliation"],
+                "needsAttention": detail_meta["needsAttention"],
                 "copilotDraft": head_draft,
                 "copilotResponse": copilot_resp,
                 "pendingDrafts": pending_drafts,

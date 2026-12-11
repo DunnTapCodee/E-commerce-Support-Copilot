@@ -3,6 +3,7 @@ import {
   PolicyAuditLogEntry,
   PolicyFilterResult,
   RetrievedDocument,
+  SessionSummaryRecord,
 } from '../types';
 
 const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
@@ -40,7 +41,7 @@ export const apiClient = {
   },
 
   // Persistent Session & Turn Management in SQLite
-  async listSessions(customerId?: string): Promise<Array<{ sessionId: string; customerId: string; title: string; createdAt: string; updatedAt: string; messageCount: number; copilotDraft?: string; pendingDraftCount?: number }>> {
+  async listSessions(customerId?: string): Promise<SessionSummaryRecord[]> {
     try {
       const url = customerId ? `${API_BASE}/sessions?customer_id=${customerId}` : `${API_BASE}/sessions`;
       const res = await fetch(url);
@@ -112,6 +113,20 @@ export const apiClient = {
     }
   },
 
+  async toggleHandover(sessionId: string, isLiveChat: boolean, agentId = 'agent_01'): Promise<boolean> {
+    try {
+      const res = await fetch(`${API_BASE}/handover`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId, is_live_chat: isLiveChat, agent_id: agentId }),
+      });
+      return res.ok;
+    } catch (err) {
+      console.warn('Toggle handover error:', err);
+      return false;
+    }
+  },
+
   async saveMessage(
     sessionId: string,
     role: string,
@@ -163,7 +178,7 @@ export const apiClient = {
       onMeta?: (meta: any) => void;
       onToken?: (token: string) => void;
       onDone?: (data: Pick<GatewayResponse, 'draft_text'> & Partial<Pick<GatewayResponse,
-        'interaction_id' | 'guardrail' | 'agent_guidance' | 'components_used' | 'generation_mode' | 'pending_action'>> & {
+        'interaction_id' | 'guardrail' | 'agent_guidance' | 'components_used' | 'generation_mode' | 'pending_action' | 'is_live_chat'>> & {
         guardrail_result?: GatewayResponse['guardrail'];
       }) => void;
       onError?: (err: any) => void;
@@ -423,6 +438,24 @@ export const apiClient = {
     });
     if (!res.ok) {
       throw new Error(`Run Tier-1 Evaluation Error (${res.status}): ${await res.text()}`);
+    }
+    return res.json();
+  },
+
+  async getPairwiseNluComparison(params: {
+    modelA?: string;
+    modelB?: string;
+    dataset?: string;
+    commonIntentsOnly?: boolean;
+  }): Promise<any> {
+    const qs = new URLSearchParams();
+    if (params.modelA) qs.set('model_a', params.modelA);
+    if (params.modelB) qs.set('model_b', params.modelB);
+    qs.set('dataset', params.dataset || 'human_100');
+    qs.set('common_intents_only', String(params.commonIntentsOnly ?? true));
+    const res = await fetch(`${API_BASE}/evaluation/nlu/compare?${qs.toString()}`);
+    if (!res.ok) {
+      throw new Error(`Pairwise NLU Comparison Error (${res.status}): ${await res.text()}`);
     }
     return res.json();
   },

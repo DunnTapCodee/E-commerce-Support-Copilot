@@ -14,6 +14,7 @@ import {
   ThumbsUp,
 } from 'lucide-react';
 import { apiClient } from '../../../lib/api-client';
+import { formatIntentConfidenceLabel, resolveSessionAttentionStatus, resolveSessionBadges } from '../../../lib/chat-helpers';
 import { Card } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { OrderDetailsCard } from '../../../components/orders/OrderDetailsCard';
@@ -126,6 +127,8 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
   const [intentFeedbackById, setIntentFeedbackById] = useState<Record<string, 'LIKE' | 'DISLIKE' | null>>({});
   const [savingIntentFbId, setSavingIntentFbId] = useState<string | null>(null);
   const [intentFbError, setIntentFbError] = useState<string | null>(null);
+  const [togglingHandover, setTogglingHandover] = useState(false);
+  const [handoverNote, setHandoverNote] = useState<string | null>(null);
 
   const componentsUsed = copilotResponse?.components_used || {};
   const hasAnyFallbackComponent =
@@ -220,6 +223,34 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
 
   const citationsCount = copilotResponse?.citations?.length || 0;
   const hasPendingAction = Boolean(copilotResponse?.pending_action);
+  const badgeInputs = {
+    hasPendingDraft: hasPendingCopilot,
+    isLiveChat: activeSession?.isLiveChat ?? copilotResponse?.is_live_chat,
+    needsReconciliation: activeSession?.needsReconciliation,
+    needsAttention: activeSession?.needsAttention,
+    guardrailAction: copilotResponse?.guardrail?.action_type,
+    predictedIntent: copilotResponse?.intent?.intent,
+    generationMode: copilotResponse?.generation_mode,
+    hasPendingOrderAction: hasPendingAction,
+  };
+  const activeBadges = resolveSessionBadges(badgeInputs);
+  const attentionStatus = resolveSessionAttentionStatus(badgeInputs);
+
+  const handleTurnOffLiveChat = async () => {
+    if (!activeSession?.sessionId) return;
+    setTogglingHandover(true);
+    setHandoverNote(null);
+    try {
+      const ok = await apiClient.toggleHandover(activeSession.sessionId, false);
+      setHandoverNote(
+        ok
+          ? 'Đã bật lại gợi ý AI Copilot cho các lượt nhắn tiếp theo.'
+          : 'Không cập nhật được trạng thái Chat trực tiếp.'
+      );
+    } finally {
+      setTogglingHandover(false);
+    }
+  };
 
   return (
     <div
@@ -311,6 +342,8 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
               copilotResponse.guardrail?.action_type !== 'PROCEED_TO_LLM' &&
               copilotResponse.guardrail?.action_type !== 'CHITCHAT_RESPONSE')) &&
             (() => {
+              const isLiveChatBanner = activeBadges.some((b) => b.kind === 'live_chat');
+              const hasReconInLiveChat = isLiveChatBanner && activeBadges.some((b) => b.kind === 'needs_reconciliation');
               const isSoftGroundingWarning = Boolean(
                 copilotResponse?.guardrail?.allow_llm &&
                   (copilotResponse?.guardrail?.hallucination_detected ||
@@ -321,13 +354,33 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
               return (
                 <div
                   className={`mb-2.5 p-2.5 rounded-xl border text-[11px] space-y-1.5 ${
-                    isSoftGroundingWarning
-                      ? 'bg-amber-50 border-amber-300 text-amber-950'
-                      : 'bg-rose-50 border-rose-200 text-rose-900'
+                    isLiveChatBanner
+                      ? 'bg-blue-50 border-blue-300 text-blue-950'
+                      : isSoftGroundingWarning
+                        ? 'bg-amber-50 border-amber-300 text-amber-950'
+                        : 'bg-rose-50 border-rose-200 text-rose-900'
                   }`}
                 >
                   {copilotResponse?.agent_guidance && (
                     <p className="font-semibold leading-snug">{copilotResponse.agent_guidance}</p>
+                  )}
+                  {hasReconInLiveChat && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">
+                      ⚠️ Kèm yêu cầu cần đối soát đơn / hoàn tiền
+                    </span>
+                  )}
+                  {isLiveChatBanner && activeSession?.sessionId && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={togglingHandover}
+                        onClick={handleTurnOffLiveChat}
+                        className="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-[10px] font-semibold cursor-pointer"
+                      >
+                        {togglingHandover ? 'Đang cập nhật...' : 'Bật lại gợi ý AI cho phiên này'}
+                      </button>
+                      {handoverNote && <span className="text-[10px] text-blue-800">{handoverNote}</span>}
+                    </div>
                   )}
                   {violations.length > 0 && (
                     <div className="space-y-0.5">
@@ -569,6 +622,13 @@ export const CopilotWorkbenchPanel: React.FC<CopilotWorkbenchPanelProps> = ({
                     </div>
                   </div>
                   {intentFbError && <p className="text-[11px] text-rose-600">{intentFbError}</p>}
+
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                    <span className="text-slate-500">Độ rõ ý / Tin cậy NLU:</span>
+                    <span className="font-semibold text-slate-700">
+                      {formatIntentConfidenceLabel(copilotResponse.intent)}
+                    </span>
+                  </div>
 
                   <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                     <span className="text-slate-500">Loại đầu vào:</span>

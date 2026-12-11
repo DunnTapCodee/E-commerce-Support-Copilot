@@ -208,6 +208,29 @@ class TestCredentialAndOfflineIsolation(unittest.TestCase):
                 self.assertEqual(mock_post.call_args.args[0], "https://api.xah.io/v1/chat/completions")
                 self.assertEqual(mock_post.call_args.kwargs["headers"]["Authorization"], "Bearer mock-primary")
 
+    def test_primary_routed_ml_failure_falls_back_to_tfidf_numpy_linear(self):
+        """When primary routed backend (e.g. ONNX) fails at runtime, IntentPredictor falls back to TF-IDF."""
+        with patch.dict(
+            os.environ,
+            {
+                "INTENT_BACKEND": "ml",
+                "INTENT_ROUTING_MODE": "router",
+                "INTENT_MODEL_DIR": "artifacts/models/intent_onnx",
+                "INTENT_FALLBACK_MODEL_DIR": "artifacts/models/intent",
+            },
+            clear=False,
+        ):
+            predictor = IntentPredictor(intent_backend="ml")
+            failing_backend = MagicMock()
+            failing_backend.predict_proba.side_effect = RuntimeError("ONNX session error")
+            predictor.backends["vi"] = failing_backend
+            predictor.metadata["vi"] = {"method": "ft-xlmr_vi_direct", "classes": ["track_order"]}
+
+            resp = predictor.predict("Kiểm tra đơn hàng ORD-1001 giúp tôi")
+            self.assertEqual(resp.intent, "track_order")
+            self.assertEqual(resp.model_name, "tfidf_logreg_numpy_vi")
+            self.assertGreater(resp.confidence, 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -39,7 +39,9 @@ def init_knowledge_base():
     """Load or build vector store index from policies.json."""
     global indexer_instance, retriever_instance
     effective_method = str(get_effective_runtime_config().get("retrieval_method") or RETRIEVAL_METHOD).strip().lower()
-    if effective_method not in {"bm25", "tfidf", "dense", "hybrid", "hybrid_rerank"}:
+    if effective_method == "hybrid_rerank":
+        effective_method = "reranked"
+    if effective_method not in {"bm25", "tfidf", "dense", "hybrid", "reranked"}:
         effective_method = RETRIEVAL_METHOD
     print(f"[rag_service] Loading policies from {POLICIES_PATH.name} (method={effective_method})...")
     docs = load_policy_documents(POLICIES_PATH)
@@ -87,7 +89,9 @@ def health_check():
         "service": "rag_service",
         "documents_indexed": num_docs,
         "index_path": str(INDEX_PATH),
-        "retrieval_method": retriever_instance.method if retriever_instance else RETRIEVAL_METHOD,
+        "retrieval_method": getattr(retriever_instance, "active_method", None) or (retriever_instance.method if retriever_instance else RETRIEVAL_METHOD),
+        "configured_method": retriever_instance.method if retriever_instance else RETRIEVAL_METHOD,
+        "fallback_used": bool(getattr(retriever_instance, "fallback_used", False)),
     }
 
 

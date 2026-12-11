@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { apiClient } from '../../../lib/api-client';
-import { extractPolicyCodes, hasUnansweredWaitingAck } from '../../../lib/chat-helpers';
+import { extractPolicyCodes, hasReconciliationInResponse, hasUnansweredWaitingAck } from '../../../lib/chat-helpers';
 import { formatSystemTime } from '../../../lib/time';
 import {
   ChatMessage,
@@ -119,12 +119,18 @@ export function useCopilotInference({
                     copilotResponse: doneResp,
                   };
                   const updatedQueue = upsertPendingDraft(s.pendingDrafts || [], newItem);
+                  const queueRecon = updatedQueue.some((d) => hasReconciliationInResponse(d.copilotResponse));
                   return {
                     ...s,
                     activeDraftInteractionId: s.activeDraftInteractionId || newItem.interactionId,
                     pendingDrafts: updatedQueue,
                     editedDraft: finalDraft,
                     copilotResponse: doneResp,
+                    isLiveChat: Boolean(data.is_live_chat ?? doneResp?.is_live_chat ?? s.isLiveChat),
+                    needsReconciliation: queueRecon || Boolean(s.needsReconciliation),
+                    guardrailAction: doneResp?.guardrail?.action_type ?? s.guardrailAction,
+                    predictedIntent: doneResp?.intent?.intent ?? s.predictedIntent,
+                    generationMode: data.generation_mode ?? doneResp?.generation_mode ?? s.generationMode,
                   };
                 }),
               };
@@ -148,12 +154,18 @@ export function useCopilotInference({
                     copilotResponse: enriched,
                   };
                   const updatedQueue = upsertPendingDraft(s.pendingDrafts || [], newItem);
+                  const queueRecon = updatedQueue.some((d) => hasReconciliationInResponse(d.copilotResponse));
                   return {
                     ...s,
                     activeDraftInteractionId: s.activeDraftInteractionId || newItem.interactionId,
                     pendingDrafts: updatedQueue,
                     copilotResponse: enriched,
                     editedDraft: resp.draft_text || '',
+                    isLiveChat: Boolean(resp.is_live_chat ?? s.isLiveChat),
+                    needsReconciliation: queueRecon || Boolean(s.needsReconciliation),
+                    guardrailAction: resp.guardrail?.action_type ?? s.guardrailAction,
+                    predictedIntent: resp.intent?.intent ?? s.predictedIntent,
+                    generationMode: resp.generation_mode ?? s.generationMode,
                   };
                 }),
               };

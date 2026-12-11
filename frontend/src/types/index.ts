@@ -19,6 +19,7 @@ export interface IntentPredictionResponse {
   all_probabilities?: Record<string, number>;
   language?: string;
   model_name?: string;
+  confidence_source?: 'llm_clarity' | 'calibrated_ml' | 'semantic_fallback' | string | null;
   latency_ms?: number;
 }
 
@@ -223,6 +224,12 @@ export interface ConversationSession {
   activeDraftInteractionId?: string | null;
   pendingDrafts?: PendingDraftItem[];
   messageCount?: number;
+  isLiveChat?: boolean;
+  needsReconciliation?: boolean;
+  needsAttention?: boolean;
+  guardrailAction?: string | null;
+  predictedIntent?: string | null;
+  generationMode?: string | null;
 }
 
 export interface SessionSummaryRecord {
@@ -234,6 +241,12 @@ export interface SessionSummaryRecord {
   messageCount: number;
   copilotDraft?: string;
   pendingDraftCount?: number;
+  isLiveChat?: boolean;
+  needsReconciliation?: boolean;
+  needsAttention?: boolean;
+  guardrailAction?: string | null;
+  predictedIntent?: string | null;
+  generationMode?: string | null;
 }
 
 export interface SessionDetailsResponse {
@@ -242,6 +255,9 @@ export interface SessionDetailsResponse {
   title?: string;
   createdAt?: string;
   updatedAt?: string;
+  isLiveChat?: boolean;
+  needsReconciliation?: boolean;
+  needsAttention?: boolean;
   messages?: ChatMessage[];
   copilotDraft?: string;
   copilotResponse?: GatewayResponse | null;
@@ -251,6 +267,12 @@ export interface SessionDetailsResponse {
 export interface CustomerActivitySummary {
   updatedAt: string;
   hasPendingDraft: boolean;
+  isLiveChat?: boolean;
+  needsReconciliation?: boolean;
+  needsAttention?: boolean;
+  guardrailAction?: string | null;
+  predictedIntent?: string | null;
+  generationMode?: string | null;
   lastTitle: string;
   messageCount: number;
 }

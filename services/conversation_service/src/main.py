@@ -494,6 +494,8 @@ async def execute_dialogue_preprocessing(
             state,
         )
         state.active_intent = effective_intent
+        if effective_intent == "human_agent":
+            state.is_live_chat = True
 
         _in_scope = is_intent_in_scope(
             effective_intent,
@@ -518,6 +520,7 @@ async def execute_dialogue_preprocessing(
             all_probabilities=ml_intent_resp.all_probabilities if ml_intent_resp else {effective_intent: effective_conf},
             language="vi",
             model_name=getattr(ml_intent_resp, "model_name", None) or "hybrid_dialogue_tracker",
+            confidence_source=getattr(ml_intent_resp, "confidence_source", None),
         )
 
     effective_query_for_rag = rewritten_query if (effective_input_type not in {"chitchat"} and rewritten_query) else customer_query
@@ -736,6 +739,7 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         confidence=effective_conf,
         new_facts=new_facts,
         order_data=order_data,
+        is_live_chat=state.is_live_chat,
     )
 
     latency_ms = int((time.perf_counter() - start_time) * 1000)
@@ -780,6 +784,7 @@ async def process_chat_turn(request: QueryRequest, background_tasks: BackgroundT
         active_facts=state.facts,
         input_type=prep["input_type"],
         order_data=order_data,
+        is_live_chat=state.is_live_chat,
         pending_action=pending_action,
         generation_mode=gen_mode or "not_generated",
     )
@@ -847,6 +852,7 @@ async def process_chat_turn_stream(request: QueryRequest, raw_request: Request):
             "type": "meta",
             "interaction_id": interaction_id,
             "session_id": session_id,
+            "is_live_chat": state.is_live_chat,
             "customer_acknowledgement": prep["customer_ack"],
             "intent": prep["final_intent_resp"].model_dump(),
             "confidence": prep["effective_conf"],
@@ -943,6 +949,7 @@ async def process_chat_turn_stream(request: QueryRequest, raw_request: Request):
         persisted_copilot_resp = {
             "interaction_id": interaction_id,
             "session_id": session_id,
+            "is_live_chat": state.is_live_chat,
             "customer_question": customer_query,
             "customer_acknowledgement": prep["customer_ack"],
             "draft_text": final_draft,
@@ -979,6 +986,7 @@ async def process_chat_turn_stream(request: QueryRequest, raw_request: Request):
                 confidence=prep["effective_conf"],
                 new_facts=prep["new_facts"],
                 order_data=order_data,
+                is_live_chat=state.is_live_chat,
             )
         )
         audit_payload = build_audit_log_payload(
@@ -1003,6 +1011,7 @@ async def process_chat_turn_stream(request: QueryRequest, raw_request: Request):
         done_payload = {
             "type": "done",
             "interaction_id": interaction_id,
+            "is_live_chat": state.is_live_chat,
             "draft_text": final_draft,
             "guardrail_result": guard.model_dump(),
             "guardrail": guard.model_dump(),

@@ -660,32 +660,13 @@ export const CustomerPortalView: React.FC<CustomerPortalViewProps> = ({ onSwitch
               </div>
             </div>
 
-            {/* Reply Mode Switcher */}
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-[11px]">
-              <button
-                type="button"
-                onClick={() => setReplyMode('staff_copilot')}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                  replyMode === 'staff_copilot'
-                    ? 'bg-white text-blue-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-                title="Gửi câu hỏi sang màn hình Nhân viên (/staff) để Copilot soạn nháp và Nhân viên bấm Duyệt"
-              >
-                Nhân viên + Copilot duyệt
-              </button>
-              <button
-                type="button"
-                onClick={() => setReplyMode('auto_bot')}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                  replyMode === 'auto_bot'
-                    ? 'bg-white text-emerald-700 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-                title="Bot AI tự động trả lời ngay lập tức không cần chờ Nhân viên duyệt"
-              >
-                Bot trả lời tự động
-              </button>
+            {/* Customer Portal operates in HITL Staff + Copilot mode (auto_bot hidden for out-of-scope demo) */}
+            <div
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-[11px] font-semibold text-blue-700"
+              title="Mọi câu hỏi được chuyển sang màn hình Nhân viên để Copilot soạn nháp và Nhân viên duyệt gửi"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
+              <span>Nhân viên + Copilot duyệt</span>
             </div>
           </div>
 

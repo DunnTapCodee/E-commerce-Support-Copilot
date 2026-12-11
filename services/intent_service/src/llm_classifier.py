@@ -36,9 +36,9 @@ INTENT_DESCRIPTIONS: Dict[str, str] = {
     "shipping_costs": "Hỏi về biểu phí giao hàng, cước ship, có được miễn phí vận chuyển không (ví dụ: 'phí ship bao nhiêu', 'shipping fee')",
     "return_policy": "Hỏi về quy định, điều kiện, thời hạn, chính sách đổi hoặc trả hàng (ví dụ: 'chính sách đổi trả thế nào', 'đổi trả hàng trong bao nhiêu ngày')",
     "return_product": "Yêu cầu đổi hoặc trả một sản phẩm cụ thể bị lỗi, hỏng hóc hoặc không ưng ý (ví dụ: 'tôi muốn trả lại áo này do rách', 'đổi cái mới do lỗi')",
-    "refund_policy": "Hỏi về quy định, điều kiện, phương thức hoàn lại tiền (ví dụ: 'chính sách hoàn tiền quy định sao', 'hoàn tiền mất bao lâu')",
+    "refund_policy": "Hỏi về quy định, điều kiện, phương thức hoặc bảng thời gian hoàn tiền áp dụng chung (ví dụ: 'chính sách hoàn tiền quy định sao', 'hoàn tiền về ví MoMo mất bao lâu')",
     "request_refund": "Yêu cầu trực tiếp được hoàn tiền, hủy đơn lấy lại tiền (ví dụ: 'hoàn tiền lại cho tôi', 'tôi muốn lấy lại tiền')",
-    "refund_status": "Tra cứu tiến độ hoàn tiền, hỏi tiền đã về thẻ/tài khoản ngân hàng chưa (ví dụ: 'tiền hoàn đã về chưa', 'refund status check')",
+    "refund_status": "Tra cứu tiến độ/trạng thái của một giao dịch hoàn tiền ĐÃ phát sinh/đã gửi yêu cầu từ trước, hỏi tiền đã về thẻ/ví chưa (ví dụ: 'tiền hoàn đã về chưa', 'hôm trước báo hoàn mà chưa thấy tiền vào', 'refund status check')",
     "payment_issue": "Thắc mắc, hướng dẫn, lựa chọn hoặc sự cố thanh toán: các phương thức thanh toán (tiền mặt COD, thẻ ngân hàng, ví MoMo, VNPAY), cách thanh toán khi đặt hàng, lỗi trừ tiền nhiều lần, thẻ bị từ chối (ví dụ: 'chỉ cho thanh toán bằng tiền mặt thì làm sao', 'phương thức thanh toán gồm những gì', 'bị trừ tiền 2 lần')",
     "human_agent": "Yêu cầu gặp trực tiếp nhân viên tư vấn người thật, kết nối tổng đài viên (ví dụ: 'cho tôi gặp nhân viên', 'talk to human agent')",
     "warranty": "Hỏi về chính sách, thời hạn, điều kiện bảo hành, sửa chữa hoặc bảo dưỡng sản phẩm (ví dụ: 'chính sách bảo hành sản phẩm điện tử', 'bảo hành máy hút bụi bao lâu', 'hàng này có được bảo hành không')",
@@ -60,24 +60,21 @@ QUY TẮC PHÂN LOẠI & PHẠM VI (SCOPE BOUNDARY):
    - Hỏi về bảo hành, sửa chữa, bảo dưỡng sản phẩm -> gán `warranty`.
    - Hỏi tạo mới / đăng ký tài khoản -> gán `create_account`; quên / đổi / khôi phục mật khẩu -> gán `recover_password`.
    - Hỏi kiểm tra lại thông tin đơn, xuất hóa đơn VAT, giá đơn hàng -> gán `track_order`.
+   - Phân biệt `refund_policy` vs `refund_status` theo bản chất câu hỏi: hỏi quy tắc/thời gian hoàn tiền chung theo phương thức thanh toán -> `refund_policy`; hỏi kiểm tra giao dịch hoàn tiền đã phát sinh xem tiền đã về tài khoản/ví hay chưa -> `refund_status`.
    - Yêu cầu gặp nhân viên, chuyển máy hỗ trợ -> BẮT BUỘC gán `human_agent`.
 3. TUYỆT ĐỐI CHỈ DÙNG `out_of_scope` khi câu hỏi hoàn toàn không thuộc về mua sắm hay TMĐT (như thời tiết, giải toán, bóng đá, nấu ăn, thơ ca).
 4. XỬ LÝ NGỮ CẢNH HỘI THOẠI & CÂU NỐI NHIỀU VẾ:
    - Nếu được cung cấp `NGỮ CẢNH HỘI THOẠI TRƯỚC ĐÓ` (hoặc các thẻ `[PREV_INTENT: ...]`, `[ORDER: ...]`, `[AWAITING: ...]`), BẮT BUỘC dùng thông tin đơn hàng/sản phẩm và lượt trước để giải nghĩa các từ quy chiếu ('nó', 'cái đó', 'mỗi cái', '2 cái', 'vậy thì...').
    - Nếu câu nói nối nhiều ý trong cùng 1 lượt (ví dụ: 'mỗi cái bao nhiêu tiền à mà giao tới chưa'), phân loại vào intent nghiệp vụ trọng tâm đang cần giải quyết (ví dụ `delivery_time` hoặc `track_order`), TUYỆT ĐỐI KHÔNG gán `out_of_scope` cho câu có hỏi về đơn hàng, sản phẩm hoặc giá.
-   - Nếu câu CHỈ thuần túy chào hỏi/cảm ơn/xác nhận xã giao ('alo', 'hello', 'ok', 'cảm ơn') mà không hỏi gì thêm, gán `out_of_scope` với `confidence <= 0.45` (không tự ý gán `human_agent`).
+   - Nếu câu CHỈ thuần túy chào hỏi/cảm ơn/xác nhận xã giao ('alo', 'hello', 'ok', 'cảm ơn') mà không hỏi gì thêm, gán `out_of_scope` với `clarity: "ambiguous"` (không tự ý gán `human_agent`).
 
 ĐỊNH DẠNG ĐẦU RA:
 Trả về DUY NHẤT một khối JSON hợp lệ theo cấu trúc sau (không kèm markdown ngoài):
 {{
   "intent": "<tên intent thuộc danh sách trên>",
-  "confidence": <số thực từ 0.00 đến 1.00 phản ánh đúng mức độ chắc chắn; chỉ >= 0.85 khi rõ ràng, dưới 0.60 nếu câu hỏi mơ hồ hoặc thiếu ngữ cảnh>,
-  "reasoning": "<lý do ngắn gọn>",
+  "clarity": "<'clear' nếu câu hỏi đủ rõ ý để phân loại dứt khoát; 'ambiguous' nếu câu hỏi mơ hồ hoặc thiếu ngữ cảnh>",
   "is_in_scope": <true nếu thuộc 16 intent, false nếu out_of_scope>,
-  "probabilities": {{
-    "<top_intent_1>": <xác suất>,
-    "<top_intent_2>": <xác suất>
-  }}
+  "reasoning": "<lý do ngắn gọn>"
 }}
 """
 
@@ -149,12 +146,21 @@ class LLMIntentClassifier:
                     if intent not in INTENT_DESCRIPTIONS:
                         intent = "out_of_scope"
 
-                    try:
-                        conf = max(0.0, min(1.0, float(parsed.get("confidence", 0.50))))
-                    except (TypeError, ValueError):
-                        conf = 0.0
                     is_in_scope = intent != OOS_LABEL and intent in TARGET_INTENTS
-                    probs = parsed.get("probabilities", {intent: conf})
+                    raw_clarity = str(parsed.get("clarity") or "").strip().lower()
+                    if not is_in_scope:
+                        conf = 0.0
+                    elif raw_clarity == "ambiguous":
+                        conf = 0.45
+                    elif raw_clarity == "clear":
+                        conf = 1.0
+                    elif "confidence" in parsed:
+                        try:
+                            conf = max(0.0, min(1.0, float(parsed.get("confidence", 0.45))))
+                        except (TypeError, ValueError):
+                            conf = 0.45
+                    else:
+                        conf = 1.0
 
                     return IntentPredictionResponse(
                         intent=intent,
@@ -169,7 +175,8 @@ class LLMIntentClassifier:
                             else "en"
                         ),
                         model_name=model,
-                        all_probabilities=probs,
+                        confidence_source="llm_clarity",
+                        all_probabilities={intent: conf},
                         latency_ms=0.0,
                     )
         return None

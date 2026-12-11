@@ -69,3 +69,21 @@ def test_gateway_tier1_evaluation_endpoints():
         data_post = r_post.json()
         assert data_post["nlu_dataset"] == "human_100"
         assert len(data_post["e05"]["query_results"]) == 70
+
+        r_cmp_fair = client.get(
+            "/api/v1/copilot/evaluation/nlu/compare?model_a=ml_onnx_xlmr_roberta&model_b=ml_tfidf_numpy&dataset=human_100&common_intents_only=true"
+        )
+        assert r_cmp_fair.status_code == 200
+        cmp_fair = r_cmp_fair.json()
+        assert cmp_fair["included_samples"] == 86
+        assert len(cmp_fair["included_intents"]) == 14
+        assert set(cmp_fair["excluded_intents"]) == {"warranty", "create_account", "recover_password"}
+        assert cmp_fair["model_a"]["macro_f1"] > cmp_fair["model_b"]["macro_f1"]
+
+        r_cmp_full = client.get(
+            "/api/v1/copilot/evaluation/nlu/compare?model_a=ml_onnx_xlmr_roberta&model_b=ml_tfidf_numpy&dataset=human_100&common_intents_only=false"
+        )
+        assert r_cmp_full.status_code == 200
+        cmp_full = r_cmp_full.json()
+        assert cmp_full["included_samples"] == 100
+        assert len(cmp_full["included_intents"]) == 17

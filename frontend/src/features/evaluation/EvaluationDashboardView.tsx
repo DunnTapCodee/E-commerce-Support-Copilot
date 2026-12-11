@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { apiClient } from '../../lib/api-client';
+import { formatIntentConfidenceLabel } from '../../lib/chat-helpers';
 import {
   EvaluationModule,
   EvaluationModuleStatus,
@@ -412,7 +413,7 @@ export const EvaluationDashboardView: React.FC = () => {
                       </span>
                     </span>
                     <span className="text-[11px] text-slate-500">
-                      Intent: <strong>{probeResult.intent?.intent}</strong> ({Math.round((probeResult.intent?.confidence || 0) * 100)}%) • {probeResult.latency_ms}ms
+                      Intent: <strong>{probeResult.intent?.intent}</strong> ({formatIntentConfidenceLabel(probeResult.intent)}) • {probeResult.latency_ms}ms
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">

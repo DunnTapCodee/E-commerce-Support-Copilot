@@ -32,6 +32,15 @@ kaggle/datasets/ecom-intent-data/*
 
 # Model comparison artifacts
 artifacts/models/intent_eval_en/
+artifacts/models/intent_onnx/
+artifacts/models/intent/bert/
+artifacts/models/intent/distilroberta/
+artifacts/models/intent/roberta/
+artifacts/models/intent/xlmr_vi_direct/
+*.onnx
+*.safetensors
+*.pt
+*.pth
 
 # Runtime telemetry and conversation databases
 /copilot_telemetry.sqlite3

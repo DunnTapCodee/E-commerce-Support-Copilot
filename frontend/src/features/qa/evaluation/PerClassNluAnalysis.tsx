@@ -18,6 +18,8 @@ interface PerClassNluAnalysisProps {
   nluTotal: number;
   llmModel?: string;
   mlModels?: string;
+  labelA?: string;
+  labelB?: string;
   llmMacroF1?: number;
   mlMacroF1?: number;
 }
@@ -47,6 +49,8 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
   nluTotal,
   llmModel = 'LLM Primary',
   mlModels = 'ML Fallback',
+  labelA = 'LLM Primary',
+  labelB = 'ML Dự phòng',
   llmMacroF1,
   mlMacroF1,
 }) => {
@@ -106,7 +110,7 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
 
   const handleCopyMarkdown = async () => {
     const header =
-      '| Intent | Support | LLM P (%) | LLM R (%) | LLM F1 (%) | ML P (%) | ML R (%) | ML F1 (%) | ΔF1 (%) |';
+      `| Intent | Support | ${labelA} P (%) | ${labelA} R (%) | ${labelA} F1 (%) | ${labelB} P (%) | ${labelB} R (%) | ${labelB} F1 (%) | ΔF1 (%) |`;
     const sep = '|---|---:|---:|---:|---:|---:|---:|---:|---:|';
     const body = sortedRows.map((r) => {
       const tag = HIGH_RISK_INTENTS.has(r.intent) ? `${r.intent}*` : r.intent;
@@ -221,11 +225,11 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
         <div className="flex flex-wrap items-center gap-4 text-slate-700">
           <span className="inline-flex items-center gap-1.5 font-semibold">
             <span className="w-3 h-3 rounded-xs inline-block" style={{ backgroundColor: LLM_COLOR }} />
-            LLM Primary: {fmt2(summaryStats.macroLlmF1)}%
+            {labelA}: {fmt2(summaryStats.macroLlmF1)}%
           </span>
           <span className="inline-flex items-center gap-1.5 font-semibold">
             <span className="w-3 h-3 rounded-xs inline-block" style={{ backgroundColor: ML_COLOR }} />
-            ML Dự phòng: {fmt2(summaryStats.macroMlF1)}%
+            {labelB}: {fmt2(summaryStats.macroMlF1)}%
           </span>
           <span className="inline-flex items-center gap-1.5 text-slate-600">
             <span className="w-4 border-t-2 border-dashed border-slate-700 inline-block" />
@@ -238,9 +242,9 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
 
         {hoveredRow && (
           <div className="font-mono text-[11px] text-slate-800 bg-white px-2.5 py-0.5 rounded border border-slate-200 tabular-nums">
-            <strong>{hoveredRow.intent}</strong> (n={hoveredRow.support}) • LLM F₁{' '}
+            <strong>{hoveredRow.intent}</strong> (n={hoveredRow.support}) • {labelA} F₁{' '}
             <strong style={{ color: LLM_COLOR }}>{fmt2(hoveredRow.llm_f1)}%</strong> (P{' '}
-            {fmt2(hoveredRow.llm_precision)} / R {fmt2(hoveredRow.llm_recall)}) • ML F₁{' '}
+            {fmt2(hoveredRow.llm_precision)} / R {fmt2(hoveredRow.llm_recall)}) • {labelB} F₁{' '}
             <strong style={{ color: ML_COLOR }}>{fmt2(hoveredRow.ml_f1)}%</strong> (P{' '}
             {fmt2(hoveredRow.ml_precision)} / R {fmt2(hoveredRow.ml_recall)}) • Δ{' '}
             <strong>
@@ -270,7 +274,7 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
                 </text>
 
                 <text x={llmStartX} y={20} fontSize="12.5" fontWeight="700" fill="#0f172a">
-                  (a) LLM Primary — F₁ (%)
+                  (a) {labelA} — F₁ (%)
                 </text>
                 <text x={llmStartX} y={36} fontSize="10.5" fill="#475569">
                   Macro-F₁ = {fmt2(summaryStats.macroLlmF1)}% • Min = {fmt2(Math.min(...rows.map((r) => r.llm_f1)))}%
@@ -281,7 +285,7 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
                 </text>
 
                 <text x={mlStartX} y={20} fontSize="12.5" fontWeight="700" fill="#0f172a">
-                  (b) ML Fallback — F₁ (%)
+                  (b) {labelB} — F₁ (%)
                 </text>
                 <text x={mlStartX} y={36} fontSize="10.5" fill="#475569">
                   Macro-F₁ = {fmt2(summaryStats.macroMlF1)}% • Min = {fmt2(Math.min(...rows.map((r) => r.ml_f1)))}%
@@ -333,7 +337,7 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
                   fontWeight="600"
                   fill="#475569"
                 >
-                  LLM F₁-Score (%)
+                  {labelA} F₁-Score (%)
                 </text>
                 <text
                   x={mlStartX + mlSpanW / 2}
@@ -343,7 +347,7 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
                   fontWeight="600"
                   fill="#475569"
                 >
-                  ML F₁-Score (%)
+                  {labelB} F₁-Score (%)
                 </text>
 
                 {/* Data Rows */}
@@ -493,10 +497,10 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
                   n
                 </text>
                 <text x={dbStartX} y={20} fontSize="12.5" fontWeight="700" fill="#0f172a">
-                  Khoảng cách F₁-Score trực tiếp trên cùng trục 0–100%: ML Fallback (●) vs. LLM Primary (◆)
+                  Khoảng cách F₁-Score trực tiếp trên cùng trục 0–100%: {labelB} (●) vs. {labelA} (◆)
                 </text>
                 <text x={dbStartX} y={36} fontSize="10.5" fill="#475569">
-                  Đoạn nối thể hiện mức cải thiện ΔF₁ khi dùng LLM Primary thay cho ML Fallback
+                  Đoạn nối thể hiện mức chênh lệch ΔF₁ = {labelA} − {labelB}
                 </text>
                 <text x={922} y={24} textAnchor="end" fontSize="11.5" fontWeight="700" fill="#0f172a">
                   ΔF₁ (%)
@@ -553,7 +557,7 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
                         strokeDasharray="4 3"
                       />
                       <text x={mlMeanX - 4} y={padTop - 11} textAnchor="end" fontSize="9.5" fontWeight="600" fill={ML_COLOR}>
-                        ML Macro {fmt2(summaryStats.macroMlF1)}%
+                        {labelB} {fmt2(summaryStats.macroMlF1)}%
                       </text>
                       <line
                         x1={llmMeanX}
@@ -566,7 +570,7 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
                         strokeDasharray="4 3"
                       />
                       <text x={llmMeanX - 4} y={padTop - 11} textAnchor="end" fontSize="9.5" fontWeight="600" fill={LLM_COLOR}>
-                        LLM Macro {fmt2(summaryStats.macroLlmF1)}%
+                        {labelA} {fmt2(summaryStats.macroLlmF1)}%
                       </text>
                     </g>
                   );
@@ -688,14 +692,14 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
                   className="pt-2 pb-1 px-2 text-center font-bold border-b border-slate-300"
                   style={{ color: LLM_COLOR }}
                 >
-                  LLM Primary ({llmModel}) (%)
+                  {labelA} ({llmModel}) (%)
                 </th>
                 <th
                   colSpan={3}
                   className="pt-2 pb-1 px-2 text-center font-bold border-b border-slate-300"
                   style={{ color: ML_COLOR }}
                 >
-                  ML Fallback (Module 1 TF-IDF+LR) (%)
+                  {labelB} ({mlModels}) (%)
                 </th>
                 <th rowSpan={2} className="py-2.5 px-3 text-right font-bold align-bottom border-b border-slate-400">
                   ΔF₁ (%)
@@ -775,7 +779,7 @@ export const PerClassNluAnalysis: React.FC<PerClassNluAnalysisProps> = ({
             <tfoot>
               {/* Midrule + Summary Macro-Average Row + Heavy bottom booktabs rule */}
               <tr className="border-t border-slate-400 border-b-2 border-slate-800 bg-slate-100/80 font-bold text-slate-900">
-                <td className="py-2.5 px-3">Macro Average (17 lớp)</td>
+                <td className="py-2.5 px-3">Macro Average ({sortedRows.length} lớp)</td>
                 <td className="py-2.5 px-2.5 text-right tabular-nums">{summaryStats.totalSupport}</td>
                 <td className="py-2.5 px-2.5 text-right tabular-nums">{fmt2(summaryStats.macroLlmP)}</td>
                 <td className="py-2.5 px-2.5 text-right tabular-nums">{fmt2(summaryStats.macroLlmR)}</td>
